@@ -19,7 +19,7 @@ package {
 }
 
 android_library {
-    name: "PersonalContextLibrary",
+    name: "PersonalContextLocalLibrary",
     manifest: "AndroidManifest.xml",
     srcs: [
         "src/**/*.kt",
@@ -41,6 +41,9 @@ android_app {
         optimize: true,
     },
     static_libs: [
-        "PersonalContextLibrary",
+        "PersonalContextLocalLibrary",
+    ],
+    srcs: [
+        ":PersonalContextLibrary",
     ],
 }

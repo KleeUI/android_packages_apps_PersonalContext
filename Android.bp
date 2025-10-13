@@ -16,6 +16,9 @@
 
 package {
     default_applicable_licenses: ["packages_apps_PersonalContext_license"],
+    default_visibility: [
+        "//packages/apps/PersonalContext:__subpackages__",
+    ],
 }
 
 license {
@@ -26,5 +29,13 @@ license {
     ],
     license_text: [
         "NOTICE",
+    ],
+}
+
+filegroup {
+    name: "PersonalContextLibrary",
+    srcs: [
+        "java/**/*.kt",
+        "java/**/*.proto",
     ],
 }
