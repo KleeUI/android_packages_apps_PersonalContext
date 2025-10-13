@@ -15,14 +15,20 @@
  */
 package com.google.android.localtestapp
 
-// kotlin import
+// kotlin import. Keep sorted.
 import com.android.personalcontext.common.concurrent.Background
 import com.android.personalcontext.common.producer.ProducerErrorCode
 import com.android.personalcontext.common.producer.ProducerType
 import com.android.personalcontext.common.task.TaskEvent
+import com.android.personalcontext.common.task.TaskResponse
+
+// proto import. Keep sorted.
+import com.android.personalcontext.common.feature.proto.ChatDataProto.ChatMessage
+import com.android.personalcontext.common.feature.proto.ChatDataProto.ChatMessages
 
 // original import
 import android.os.Bundle
+import android.util.Log
 import androidx.appcompat.app.AppCompatActivity
 
 class PersonalContextActivity : AppCompatActivity() {

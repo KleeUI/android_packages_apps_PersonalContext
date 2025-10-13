@@ -33,6 +33,16 @@ license {
 }
 
 java_library {
+    name: "PersonalContextProtoLib",
+    srcs: [
+        "java/**/*.proto"
+    ],
+    proto: {
+        type: "nano",
+    },
+}
+
+java_library {
     name: "PersonalContextLib",
     srcs: [
         "java/**/*.kt",
@@ -45,6 +55,7 @@ java_library {
         "kotlinx_coroutines",
         "kotlinx_coroutines_android",
         "kotlin-stdlib",
+        "PersonalContextProtoLib",
     ],
     plugins: ["dagger2-compiler"],
 }

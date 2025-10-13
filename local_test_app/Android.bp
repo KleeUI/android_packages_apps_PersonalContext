@@ -27,6 +27,7 @@ android_library {
     static_libs: [
         "androidx.appcompat_appcompat",
         "PersonalContextLib",
+        "PersonalContextProtoLib",
     ],
     resource_dirs: ["res"],
     platform_apis: true,
@@ -43,6 +44,5 @@ android_app {
     },
     static_libs: [
         "PersonalContextLocalLibrary",
-        "PersonalContextLib",
     ],
 }
