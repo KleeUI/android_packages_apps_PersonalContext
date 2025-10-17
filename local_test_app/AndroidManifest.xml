@@ -17,7 +17,7 @@
 */
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.android.personalcontext">
+    package="com.google.android.localtestapp">
 
     <application
         android:label="Personal Context">

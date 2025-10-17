@@ -13,8 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.android.personalcontext
+package com.google.android.localtestapp
 
+// kotlin import
+import com.android.personalcontext.common.concurrent.Background
+import com.android.personalcontext.common.producer.ProducerErrorCode
+import com.android.personalcontext.common.producer.ProducerType
+import com.android.personalcontext.common.task.TaskEvent
+
+// original import
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 
