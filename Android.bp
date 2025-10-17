@@ -32,10 +32,20 @@ license {
     ],
 }
 
-filegroup {
-    name: "PersonalContextLibrary",
+java_library {
+    name: "PersonalContextLib",
     srcs: [
         "java/**/*.kt",
         "java/**/*.proto",
     ],
+    static_libs: [
+        "androidx.annotation_annotation",
+        "dagger2",
+        "jsr330",
+        "kotlinx_coroutines",
+        "kotlinx_coroutines_android",
+        "kotlin-stdlib",
+    ],
+    plugins: ["dagger2-compiler"],
 }
+

@@ -22,10 +22,11 @@ android_library {
     name: "PersonalContextLocalLibrary",
     manifest: "AndroidManifest.xml",
     srcs: [
-        "src/**/*.kt",
+        "com/**/*.kt",
     ],
     static_libs: [
         "androidx.appcompat_appcompat",
+        "PersonalContextLib",
     ],
     resource_dirs: ["res"],
     platform_apis: true,
@@ -42,8 +43,6 @@ android_app {
     },
     static_libs: [
         "PersonalContextLocalLibrary",
-    ],
-    srcs: [
-        ":PersonalContextLibrary",
+        "PersonalContextLib",
     ],
 }
