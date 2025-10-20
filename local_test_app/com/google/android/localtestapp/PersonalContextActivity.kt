@@ -17,8 +17,18 @@ package com.google.android.localtestapp
 
 // kotlin import. Keep sorted.
 import com.android.personalcontext.common.concurrent.Background
+import com.android.personalcontext.common.processor.ProcessorType
+import com.android.personalcontext.common.processor.ValidationResult
+import com.android.personalcontext.common.producer.ErrorProducerOutput
+import com.android.personalcontext.common.producer.NullProducerInput
+import com.android.personalcontext.common.producer.Producer
 import com.android.personalcontext.common.producer.ProducerErrorCode
+import com.android.personalcontext.common.producer.ProducerEvent
+import com.android.personalcontext.common.producer.ProducerInput
+import com.android.personalcontext.common.producer.ProducerMetadata
+import com.android.personalcontext.common.producer.ProducerOutput
 import com.android.personalcontext.common.producer.ProducerType
+import com.android.personalcontext.common.producer.SkipProducerOutput
 import com.android.personalcontext.common.task.TaskEvent
 import com.android.personalcontext.common.task.TaskResponse
 
@@ -28,7 +38,6 @@ import com.android.personalcontext.common.feature.proto.ChatDataProto.ChatMessag
 
 // original import
 import android.os.Bundle
-import android.util.Log
 import androidx.appcompat.app.AppCompatActivity
 
 class PersonalContextActivity : AppCompatActivity() {
