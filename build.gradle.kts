@@ -1,0 +1,63 @@
+
+/*
+ * Copyright (C) 2025 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+plugins {
+    id(libs.plugins.android.application.get().pluginId)
+    id(libs.plugins.kotlin.android.get().pluginId)
+    id(libs.plugins.kotlin.kapt.get().pluginId)
+}
+val androidTop = extra["ANDROID_TOP"].toString()
+val projectDir = "$androidTop/packages/apps/PersonalContext"
+android {
+    namespace = "com.android.personalcontext"
+    testNamespace = "com.android.personalcontext.tests"
+    defaultConfig {
+        applicationId = "com.android.personalcontext"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testApplicationId = "com.android.personalcontext.tests"
+    }
+    sourceSets {
+        named("main") {
+            java.setSrcDirs(listOf("$projectDir/src"))
+            manifest.srcFile("$projectDir/AndroidManifest.xml")
+            res.setSrcDirs(listOf("$projectDir/res"))
+        }
+        named("test") {
+            java.setSrcDirs(listOf("$projectDir/tests/multivalentTests/src"))
+            resources.setSrcDirs(listOf("$projectDir/tests/config"))
+            manifest.srcFile("$projectDir/tests/AndroidManifest.xml")
+            res.setSrcDirs(listOf("$projectDir/tests/multivalentScreenshotTests/res"))
+        }
+    }
+    signingConfigs {
+        getByName("debug") {
+            // This is necessary for platform based application
+            storeFile = file("$androidTop/vendor/google/certs/devkeys/platform.keystore")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+    kotlinOptions { jvmTarget = "1.8" }
+
+    // Exclude META-INF for running test with android studio
+    packagingOptions.resources.excludes.add("META-INF/versions/9/OSGI-INF/MANIFEST.MF")
+}
+dependencies {
+    implementation(libs.androidx.appcompat)
+}

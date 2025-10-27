@@ -15,26 +15,10 @@
  */
 package com.android.personalcontext.common.producer
 
-/** The type of the Producer. */
-interface ProducerType {
-  /** The unique name of the producer type. */
-  val name: String
+import com.android.personalcontext.common.task.TaskEvent
 
-  companion object {
-    /** A default, unknown producer type. */
-    val UNKNOWN: ProducerType =
-      object : ProducerType {
-        override val name: String = "PRODUCER_TYPE_UNKNOWN"
-      }
-
-    val LOAD_DOCUMENT: ProducerType =
-      object : ProducerType {
-        override val name: String = "LOAD_DOCUMENT"
-      }
-
-    val RESPONSE_PROCESSING: ProducerType =
-      object : ProducerType {
-        override val name: String = "RESPONSE_PROCESSING"
-      }
-  }
-}
+/**
+ * The interface that defines the event emitted from a producer. Do not emit the same ProducerEvent
+ * class multiple times in a Producer.
+ */
+interface ProducerEvent : TaskEvent

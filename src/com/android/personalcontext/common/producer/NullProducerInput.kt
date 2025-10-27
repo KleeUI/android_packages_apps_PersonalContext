@@ -15,10 +15,9 @@
  */
 package com.android.personalcontext.common.producer
 
-/** The error code of a Producer execution. */
-interface ProducerErrorCode {
-  /** The unique name of the error code. */
-  val name: String
-  /** The human-readable error message. */
-  val message: String
-}
+/**
+ * The input for the node that provides a [NullProducerOutput].
+ *
+ * @property message The message to be logged.
+ */
+data class NullProducerInput(val message: String = "") : ProducerInput

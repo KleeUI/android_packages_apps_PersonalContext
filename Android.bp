@@ -32,13 +32,14 @@ license {
     ],
 }
 
-java_library {
+android_library {
     name: "PersonalContextLib",
+    manifest: "AndroidManifest.xml",
     srcs: [
-        "java/**/*.kt",
-        "java/**/*.proto",
+        "src/**/*.kt",
     ],
     static_libs: [
+        "androidx.appcompat_appcompat",
         "androidx.annotation_annotation",
         "dagger2",
         "jsr330",
@@ -47,5 +48,20 @@ java_library {
         "kotlin-stdlib",
     ],
     plugins: ["dagger2-compiler"],
+    resource_dirs: ["res"],
+    platform_apis: true,
 }
 
+android_app {
+    name: "PersonalContextApp",
+    certificate: "platform",
+    platform_apis: true,
+    privileged: true,
+    optimize: {
+        enabled: true,
+        optimize: true,
+    },
+    static_libs: [
+        "PersonalContextLib",
+    ],
+}
