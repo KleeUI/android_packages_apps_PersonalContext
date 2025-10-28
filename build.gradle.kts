@@ -17,10 +17,10 @@
 import com.google.protobuf.gradle.proto
 
 plugins {
-    id(libs.plugins.android.application.get().pluginId)
-    id(libs.plugins.kotlin.android.get().pluginId)
-    id(libs.plugins.kotlin.kapt.get().pluginId)
+    id("com.android.application")
     id("com.google.protobuf")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.kapt")
 }
 val androidTop = extra["ANDROID_TOP"].toString()
 val projectDir = "$androidTop/packages/apps/PersonalContext"
@@ -81,4 +81,9 @@ protobuf {
 dependencies {
     implementation(libs.androidx.appcompat)
     implementation("com.google.protobuf:protobuf-javalite:3.25.1")
+    // dagger
+    api(libs.dagger)
+    api(libs.dagger.android)
+    kapt(libs.dagger.compiler)
+    kapt(libs.dagger.android.processor)
 }

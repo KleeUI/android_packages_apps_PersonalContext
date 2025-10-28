@@ -59,6 +59,9 @@ android_library {
         "kotlin-stdlib",
         "PersonalContextProtoLib",
     ],
+    kotlincflags: [
+        "-Xjvm-default=all",
+    ],
     plugins: ["dagger2-compiler"],
     resource_dirs: ["res"],
     platform_apis: true,
