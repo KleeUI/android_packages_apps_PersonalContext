@@ -43,6 +43,7 @@ java_library_static {
 }
 
 android_library {
+    java_version: "1.8",
     name: "PersonalContextLib",
     manifest: "AndroidManifest.xml",
     srcs: [
