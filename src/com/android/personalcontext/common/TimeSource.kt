@@ -19,9 +19,9 @@ package com.android.personalcontext.common
 import java.time.Instant
 
 interface TimeSource {
-  fun instant(): Instant
+    fun instant(): Instant
 }
 
 class TimeSourceImpl : TimeSource {
-  override fun instant(): Instant = Instant.now()
+    override fun instant(): Instant = Instant.now()
 }
