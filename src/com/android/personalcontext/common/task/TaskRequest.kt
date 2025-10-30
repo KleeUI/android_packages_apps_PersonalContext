@@ -16,6 +16,9 @@
 
 package com.android.personalcontext.common.task
 
+import com.android.personalcontext.common.support.EnumConverter
+import com.android.personalcontext.common.support.Mapping
+
 /**
  * The interface of a task request.
  *
@@ -40,5 +43,18 @@ enum class SkippingReason {
     // Unsupported language
     UNSUPPORTED_LANGUAGES,
     // No intent
-    NO_INTENT,
+    NO_INTENT;
+
+    fun toResponseCode(): ResponseCode = SkippingReasonConverter.apply(this)
 }
+
+private object SkippingReasonConverter :
+    EnumConverter<SkippingReason, ResponseCode>(
+        ResponseCode.CODE_UNKNOWN,
+        Mapping(
+            from = SkippingReason::class,
+            to = ResponseCode::class,
+            prefixMapping =
+                arrayOf(Mapping.PrefixMapping(from = "", to = "CODE_SKIP_INVALID_REQUEST_")),
+        ),
+    )
