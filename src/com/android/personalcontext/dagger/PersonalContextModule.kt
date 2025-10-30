@@ -16,17 +16,20 @@
 
 package com.android.personalcontext.dagger
 
+import com.android.personalcontext.common.PersonalContextCoroutineScope
 import com.android.personalcontext.common.TimeSource
 import com.android.personalcontext.common.TimeSourceImpl
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
+import dagger.Reusable
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.asCoroutineDispatcher
 
 @Module
@@ -51,5 +54,12 @@ abstract class PersonalContextModule {
                 )
             return executor.asCoroutineDispatcher()
         }
+
+        @Provides
+        @Reusable
+        @BackgroundExecutor
+        fun providePersonalContextBackgroundScope(
+            @BackgroundContext backgroundContext: CoroutineContext
+        ): CoroutineScope = PersonalContextCoroutineScope(backgroundContext)
     }
 }
