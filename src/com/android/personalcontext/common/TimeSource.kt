@@ -17,11 +17,12 @@
 package com.android.personalcontext.common
 
 import java.time.Instant
+import javax.inject.Inject
 
 interface TimeSource {
     fun instant(): Instant
 }
 
-class TimeSourceImpl : TimeSource {
+class TimeSourceImpl @Inject constructor() : TimeSource {
     override fun instant(): Instant = Instant.now()
 }

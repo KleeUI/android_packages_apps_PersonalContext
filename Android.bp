@@ -54,6 +54,7 @@ android_library {
         "androidx.appcompat_appcompat",
         "androidx.annotation_annotation",
         "dagger2",
+        "hilt_android",
         "jsr330",
         "kotlinx_coroutines",
         "kotlinx_coroutines_android",
