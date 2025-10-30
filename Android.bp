@@ -35,10 +35,13 @@ license {
 java_library_static {
     name: "PersonalContextProtoLib",
     srcs: [
-        "src/**/*.proto",
+        "src/com/android/personalcontext/**/*.proto",
     ],
     proto: {
         type: "lite",
+        local_include_dirs: [
+            "src/com/android/personalcontext",
+        ],
     },
 }
 
@@ -47,8 +50,8 @@ android_library {
     name: "PersonalContextLib",
     manifest: "AndroidManifest.xml",
     srcs: [
+        "src/**/*.java",
         "src/**/*.kt",
-        "src/**/*.proto",
     ],
     static_libs: [
         "androidx.appcompat_appcompat",
