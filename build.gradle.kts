@@ -40,7 +40,7 @@ android {
                 setSrcDirs(listOf("$projectDir/src/com/android/personalcontext/common/task/proto"))
             }
             manifest.srcFile("$projectDir/AndroidManifest.xml")
-            res.setSrcDirs(listOf("$projectDir/res"))
+            res.setSrcDirs(listOf("$projectDir/res", "$projectDir/src/**/res"))
         }
         named("test") {
             java.setSrcDirs(listOf("$projectDir/tests/multivalentTests/src"))

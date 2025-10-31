@@ -65,7 +65,10 @@ android_library {
         "-Xjvm-default=all",
     ],
     plugins: ["dagger2-compiler"],
-    resource_dirs: ["res"],
+    resource_dirs: [
+        "res",
+        "src/**/res",
+    ],
     platform_apis: true,
 }
 
