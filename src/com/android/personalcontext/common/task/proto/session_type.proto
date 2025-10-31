@@ -17,7 +17,7 @@ syntax = "proto3";
 
 package com.android.personalcontext.common.task.proto;
 
-option java_package = "com.google.android.apps.pixel.psi.common.task.proto";
+option java_package = "com.android.personalcontext.common.task.proto";
 option java_outer_classname = "SessionTypeProto";
 
 // Next ID: 51
