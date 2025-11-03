@@ -32,20 +32,37 @@ license {
     ],
 }
 
+java_library_static {
+    name: "PersonalContextProtoLib",
+    srcs: [
+        "src/**/*.proto",
+    ],
+    proto: {
+        type: "lite",
+    },
+}
+
 android_library {
+    java_version: "1.8",
     name: "PersonalContextLib",
     manifest: "AndroidManifest.xml",
     srcs: [
         "src/**/*.kt",
+        "src/**/*.proto",
     ],
     static_libs: [
         "androidx.appcompat_appcompat",
         "androidx.annotation_annotation",
         "dagger2",
+        "hilt_android",
         "jsr330",
         "kotlinx_coroutines",
         "kotlinx_coroutines_android",
         "kotlin-stdlib",
+        "PersonalContextProtoLib",
+    ],
+    kotlincflags: [
+        "-Xjvm-default=all",
     ],
     plugins: ["dagger2-compiler"],
     resource_dirs: ["res"],

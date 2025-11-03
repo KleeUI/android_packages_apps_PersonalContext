@@ -20,7 +20,8 @@
     package="com.android.personalcontext">
 
     <application
-        android:label="Personal Context">
+        android:label="Personal Context"
+        android:name=".PersonalContextApplication">
         <activity android:name=".PersonalContextActivity"
             android:exported="true"
             android:theme="@style/Theme.Transparent">

@@ -14,10 +14,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import com.google.protobuf.gradle.proto
+
 plugins {
-    id(libs.plugins.android.application.get().pluginId)
-    id(libs.plugins.kotlin.android.get().pluginId)
-    id(libs.plugins.kotlin.kapt.get().pluginId)
+    id("com.android.application")
+    id("com.google.protobuf")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.kapt")
+    id("com.google.dagger.hilt.android") version "2.44" apply false
 }
 val androidTop = extra["ANDROID_TOP"].toString()
 val projectDir = "$androidTop/packages/apps/PersonalContext"
@@ -32,6 +36,9 @@ android {
     sourceSets {
         named("main") {
             java.setSrcDirs(listOf("$projectDir/src"))
+            proto {
+                setSrcDirs(listOf("$projectDir/src/com/android/personalcontext/common/task/proto"))
+            }
             manifest.srcFile("$projectDir/AndroidManifest.xml")
             res.setSrcDirs(listOf("$projectDir/res"))
         }
@@ -58,6 +65,35 @@ android {
     // Exclude META-INF for running test with android studio
     packagingOptions.resources.excludes.add("META-INF/versions/9/OSGI-INF/MANIFEST.MF")
 }
+protobuf {
+    protoc {
+        artifact = "com.google.protobuf:protoc:3.25.1"
+    }
+    generateProtoTasks {
+        all().forEach { task ->
+            task.builtins {
+                create("java") {
+                    option("lite")
+                }
+            }
+        }
+    }
+}
 dependencies {
     implementation(libs.androidx.appcompat)
+    implementation("com.google.protobuf:protobuf-javalite:3.25.1")
+    // dagger
+    api(libs.dagger)
+    api(libs.dagger.android)
+    kapt(libs.dagger.compiler)
+    kapt(libs.dagger.android.processor)
+    // hilt
+    kapt(libs.dagger.hilt.compiler)
+    implementation(libs.dagger.hilt) {
+        exclude(group = "com.google.code.findbugs", module = "jsr305")
+    }
+}
+// Allow references to dagger/hilt generated code
+kapt {
+    correctErrorTypes = true
 }
