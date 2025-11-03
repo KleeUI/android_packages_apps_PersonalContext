@@ -16,10 +16,19 @@
 
 package com.android.personalcontext.common.task
 
-import com.android.personalcontext.common.processor.ProcessorErrorReason
+import kotlinx.coroutines.flow.Flow
 
-data class TaskResponseWrapper(
-    val response: TaskResponse?,
-    val responseCode: ResponseCode,
-    val processorErrorReason: ProcessorErrorReason? = null,
+/**
+ * A read-only view of a session.
+ *
+ * @param sessionId the id of the session.
+ * @param sessionMetadata the metadata of the session, including the session type, referenced
+ *   session id, session filter tag, etc.
+ * @param sessionEventFlow the flow of session events. [SessionView.waitUntilCompleted()] can be
+ *   used to wait for the session to complete.
+ */
+data class SessionView(
+    val sessionId: Long,
+    val sessionMetadata: SessionMetadata,
+    val sessionEventFlow: Flow<SessionEvent>,
 )
