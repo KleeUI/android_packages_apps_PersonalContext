@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package com.android.personalcontext.shared.proto;
+
+option java_package = "com.android.personalcontext.shared.proto";
+option java_outer_classname = "DateTimeProto";
+
+message DateTime {
+  // The annotated datetime text.
+  string text = 101;
+
+  // The epoch milliseconds if the annotated text can be converted. Otherwise
+  // is 0.
+  int64 start_ms = 102;
+
+  // The epoch milliseconds if the annotated text can be converted. Otherwise
+  // is 0.
+  int64 end_ms = 103;
+}

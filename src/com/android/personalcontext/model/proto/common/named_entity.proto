@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package com.android.personalcontext.model.proto.common;
+
+option java_package = "com.android.personalcontext.model.proto.common";
+option java_outer_classname = "NamedEntityProto";
+
+// Next ID: 3
+message NamedEntity {
+  // The type of the entity.
+  string type = 1;
+
+  // The data that this entity contains.
+  string data = 2;
+}
+
+message NamedEntityList {
+  repeated NamedEntity named_entity = 1;
+}

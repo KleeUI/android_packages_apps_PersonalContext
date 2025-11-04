@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package com.android.personalcontext.model.proto;
+
+import "task/proto/entity_type.proto";
+import "common/feature/proto/chat_data.proto";
+
+option java_package = "com.android.personalcontext.model.proto";
+option java_outer_classname = "IntentQueryGenerationProto";
+
+message IntentQueryGenerationRequest {
+  oneof usecase {
+    com.android.personalcontext.common.feature.proto.ChatMessages
+        chat_messages = 1;
+  }
+}
+
+message IntentQueryGenerationResponse {
+  string intent_query = 1;
+  repeated com.android.personalcontext.task.proto.EntityTypeFilter
+      entity_type_filters = 2;
+  int32 input_token_length = 3;
+  int32 output_token_length = 4;
+}
