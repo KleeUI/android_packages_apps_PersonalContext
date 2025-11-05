@@ -80,8 +80,6 @@ protobuf {
     }
 }
 dependencies {
-    api(libs.kotlin.stdlib.jdk7)
-
     implementation(libs.androidx.appcompat)
     implementation("com.google.protobuf:protobuf-javalite:3.25.1")
     // dagger

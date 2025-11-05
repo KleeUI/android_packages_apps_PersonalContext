@@ -60,7 +60,6 @@ android_library {
         "kotlinx_coroutines_android",
         "kotlin-stdlib",
         "PersonalContextProtoLib",
-        "services.core",
     ],
     kotlincflags: [
         "-Xjvm-default=all",
