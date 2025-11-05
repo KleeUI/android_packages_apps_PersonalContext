@@ -83,8 +83,6 @@ protobuf {
     }
 }
 dependencies {
-    api(libs.kotlin.stdlib.jdk7)
-
     implementation(libs.androidx.appcompat)
     implementation("com.google.protobuf:protobuf-javalite:4.33.0")
     implementation("com.google.protobuf:protobuf-kotlin-lite:4.33.0")
