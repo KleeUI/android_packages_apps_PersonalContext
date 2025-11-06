@@ -19,11 +19,16 @@ package com.android.personalcontext.common.utils
 import com.android.personalcontext.common.proto.DataSourceProto.DataSource as DataSourceProto
 import com.android.personalcontext.storage.config.DataSource
 
-object EnumConverters {
-    fun dataSourceEnumToProto(dataSource: DataSource): DataSourceProto {
-        return when (dataSource) {
-            DataSource.FOUNDATIONAL -> DataSourceProto.DATA_SOURCE_FOUNDATIONAL
-            else -> DataSourceProto.DATA_SOURCE_UNKNOWN
-        }
+fun dataSourceEnumToProto(dataSource: DataSource): DataSourceProto {
+    return when (dataSource) {
+        DataSource.FOUNDATIONAL -> DataSourceProto.DATA_SOURCE_FOUNDATIONAL
+        else -> DataSourceProto.DATA_SOURCE_UNKNOWN
+    }
+}
+
+fun dataSourceProtoToEnum(dataSourceProto: DataSourceProto): DataSource {
+    return when (dataSourceProto) {
+        DataSourceProto.DATA_SOURCE_FOUNDATIONAL -> DataSource.FOUNDATIONAL
+        else -> DataSource.UNKNOWN
     }
 }
