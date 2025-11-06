@@ -24,5 +24,6 @@ import com.android.personalcontext.common.processor.ProcessorType as IProcessorT
  * The processor type is used to identify the processor for logging.
  */
 enum class ProcessorType : IProcessorType {
-    UNKNOWN
+    UNKNOWN,
+    CHAT_INTENT_CLASSIFICATION,
 }

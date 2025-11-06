@@ -22,6 +22,8 @@ import com.android.personalcontext.common.processor.ProcessorFactory
 import com.android.personalcontext.common.processor.ProcessorType as IProcessorType
 import com.android.personalcontext.common.task.TaskRequest
 import com.android.personalcontext.common.uuidgenerator.UuidGenerator
+import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationProcessor
+import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationRequest
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -34,7 +36,15 @@ internal constructor(
     private val timeSource: TimeSource,
 ) : ProcessorFactory {
 
+    private val chatIntentClassificationProcessor: ChatIntentClassificationProcessor by lazy {
+        ChatIntentClassificationProcessor()
+    }
+
     override fun getProcessor(taskRequest: TaskRequest): Pair<IProcessorType, Processor>? {
-        return null
+        return when (taskRequest) {
+            is ChatIntentClassificationRequest ->
+                ProcessorType.CHAT_INTENT_CLASSIFICATION to chatIntentClassificationProcessor
+            else -> null
+        }
     }
 }
