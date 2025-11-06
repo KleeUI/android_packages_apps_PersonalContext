@@ -24,6 +24,8 @@ import com.android.personalcontext.common.task.TaskRequest
 import com.android.personalcontext.common.uuidgenerator.UuidGenerator
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationProcessor
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationRequest
+import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallProcessor
+import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskRequest
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -40,10 +42,16 @@ internal constructor(
         ChatIntentClassificationProcessor()
     }
 
+    private val chatMagicRecallProcessor: ChatMagicRecallProcessor by lazy {
+        ChatMagicRecallProcessor(timeSource)
+    }
+
     override fun getProcessor(taskRequest: TaskRequest): Pair<IProcessorType, Processor>? {
         return when (taskRequest) {
             is ChatIntentClassificationRequest ->
                 ProcessorType.CHAT_INTENT_CLASSIFICATION to chatIntentClassificationProcessor
+            is ChatMagicRecallTaskRequest ->
+                ProcessorType.CHAT_MAGIC_RECALL to chatMagicRecallProcessor
             else -> null
         }
     }

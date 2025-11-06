@@ -16,6 +16,7 @@
 
 package com.android.personalcontext.task.processor.chatintentclassification
 
+import android.util.Log
 import com.android.personalcontext.common.processor.Node
 import com.android.personalcontext.common.processor.NodeName
 import com.android.personalcontext.common.processor.ProcessorContext
@@ -61,6 +62,7 @@ class ChatIntentClassificationProcessor() : StaticTaskProcessor() {
                 )
                 .response
                 .intentClassesList
+        Log.e(TAG, "onResponse $classificationResult")
 
         return ChatIntentClassificationResponse(
             isNotSafe = false,
@@ -92,9 +94,9 @@ class ChatIntentClassificationProcessor() : StaticTaskProcessor() {
         return isSafe() && hasIntentionRecall()
     }
 
-    companion object {
-        private val TAG = "ChatIntentClassificationProcessor"
-        internal val INTENT_CLASSIFICATION_PROCESSOR_NODE_NAME: NodeName =
+    private companion object {
+        val TAG = "ChatIntentClassificationProcessor"
+        val INTENT_CLASSIFICATION_PROCESSOR_NODE_NAME: NodeName =
             NodeName("IntentClassificationNode")
     }
 }

@@ -16,37 +16,83 @@
 package com.android.personalcontext
 
 import android.util.Log
+import com.android.personalcontext.common.TimeSource
+import com.android.personalcontext.common.task.SessionEventKey
 import com.android.personalcontext.common.task.SessionType
+import com.android.personalcontext.common.task.SkippingTaskRequest
 import com.android.personalcontext.common.task.TaskManager
 import com.android.personalcontext.common.task.TaskName
 import com.android.personalcontext.common.task.waitUntilCompleted
+import com.android.personalcontext.magicrecall.util.MagicRecallUtils.getRecallSkipReason
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessages
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationRequest
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationResponse
+import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskRequest
+import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskResponse
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.currentCoroutineContext
 
-class MagicRecallHandler @Inject internal constructor(private val taskManager: TaskManager) {
+class MagicRecallHandler
+@Inject
+internal constructor(private val taskManager: TaskManager, private val timeSource: TimeSource) {
+
     suspend fun handleRequest(chatMessagesToSubmit: ChatMessages) {
-        val magicActionSessionView =
+        val magicRecallSessionView =
             taskManager.createSession(
                 ttl = 5.minutes,
-                sessionType = SessionType.AMBIENT_CUE,
+                sessionType = SessionType.CHAT_REPLY_RECALL,
                 coroutineContext = currentCoroutineContext(),
             )
         taskManager.submitTask(
-            magicActionSessionView.sessionId,
-            AMBIENT_CUE_ACTION_INTENT_CLASSIFICATION_TASK_NAME,
+            magicRecallSessionView.sessionId,
+            CHAT_INTENT_CLASSIFICATION_TASK_NAME,
             onTaskCreate = { ChatIntentClassificationRequest(chatMessagesToSubmit) },
         )
-        taskManager.sealSession(magicActionSessionView.sessionId)
+        taskManager.submitTask(
+            magicRecallSessionView.sessionId,
+            CHAT_REPLY_RECALL_TASK_NAME,
+            requiredEvents =
+                setOf(
+                    SessionEventKey.SessionTaskCompleteEventKey(
+                        taskName = CHAT_INTENT_CLASSIFICATION_TASK_NAME
+                    )
+                ),
+            onTaskCreate = { sessionResults ->
+                val intentClassificationResult =
+                    sessionResults.getTaskResponseOrNull<ChatIntentClassificationResponse>(
+                        CHAT_INTENT_CLASSIFICATION_TASK_NAME
+                    )
+                Log.i(TAG, "$intentClassificationResult")
 
-        val sessionResults = magicActionSessionView.waitUntilCompleted()
-        val sessionStatus = magicActionSessionView.sessionMetadata
+                // TODO(jiuyu): detected language is a placeholder
+                val detectedLanguage = "en"
+                val recallSkipReason =
+                    getRecallSkipReason(detectedLanguage, intentClassificationResult)
+                if (recallSkipReason != null) {
+                    Log.i(
+                        TAG,
+                        "${CHAT_REPLY_RECALL_TASK_NAME.name} is skipped due to $recallSkipReason",
+                    )
+                    SkippingTaskRequest(recallSkipReason)
+                } else {
+                    // TODO(jiuyu): reformat chat; update requestTimeMs
+                    ChatMagicRecallTaskRequest(
+                        chatMessages = chatMessagesToSubmit,
+                        requestTimeMs = timeSource.instant().toEpochMilli(),
+                        acceptableLatencyInMs = 1500L,
+                        detectedLanguage = detectedLanguage,
+                    )
+                }
+            },
+        )
+        taskManager.sealSession(magicRecallSessionView.sessionId)
+
+        val sessionResults = magicRecallSessionView.waitUntilCompleted()
+        val sessionStatus = magicRecallSessionView.sessionMetadata
         val magicActionsTaskResponse =
-            sessionResults.getTaskResponseOrNull<ChatIntentClassificationResponse>(
-                AMBIENT_CUE_ACTION_INTENT_CLASSIFICATION_TASK_NAME
+            sessionResults.getTaskResponseOrNull<ChatMagicRecallTaskResponse>(
+                CHAT_REPLY_RECALL_TASK_NAME
             )
         Log.i(TAG, "sessionResults: $sessionResults")
         Log.i(TAG, "sessionStatus: $sessionStatus")
@@ -55,7 +101,8 @@ class MagicRecallHandler @Inject internal constructor(private val taskManager: T
 
     private companion object {
         val TAG = "MagicRecallHandler"
-        val AMBIENT_CUE_ACTION_INTENT_CLASSIFICATION_TASK_NAME =
-            TaskName("AmbientCueActionIntentClassificationTask")
+
+        val CHAT_INTENT_CLASSIFICATION_TASK_NAME: TaskName = TaskName("ChatIntentClassification")
+        val CHAT_REPLY_RECALL_TASK_NAME: TaskName = TaskName("ChatReplyRecallTask")
     }
 }
