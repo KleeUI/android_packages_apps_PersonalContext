@@ -2,8 +2,7 @@ syntax = "proto3";
 
 package com.android.personalcontext.shared.proto;
 
-// TODO(b/457388639): Figure out replacement for data attribution dialog in Astrea
-//import "java/com/google/android/apps/miphone/astrea/dataattribution/proto/attribution_dialog.proto";
+import "attribution/proto/attribution_dialog.proto";
 import "common/proto/data_source.proto";
 
 option java_package = "com.android.personalcontext.shared.proto";
@@ -15,8 +14,7 @@ message PsiAttributionDialogData {
   // [AttributionDialogData] used by DUI CUJs to launch the attribution dialog.
   // Requires attributionChipData to be provided by DUI Infra before launching
   // the dialog.
-//  com.google.android.apps.miphone.astrea.dataattribution.proto
-//      .AttributionDialogData dialog = 1;
+  com.android.personalcontext.attribution.proto.AttributionDialogData dialog = 1;
 
   // The data required to populate [PendingIntent] for [AttributionCardData].
   // The order of the deeplinks should match the order of the attributions in
