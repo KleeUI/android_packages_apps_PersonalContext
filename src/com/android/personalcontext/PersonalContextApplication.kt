@@ -31,12 +31,17 @@ public class PersonalContextApplication : Hilt_PersonalContextApplication() {
 
     @Inject lateinit var magicRecallHandler: MagicRecallHandler
 
+    @Inject lateinit var magicActionHandler: MagicActionHandler
+
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {
         super.onCreate()
 
-        applicationScope.launch { magicRecallHandler.handleRequest(buildSampleMRChatMessages()) }
+        applicationScope.launch {
+            magicRecallHandler.handleRequest(buildSampleMRChatMessages())
+            magicActionHandler.handleRequest(buildSampleMAChatMessages())
+        }
     }
 
     private fun buildSampleMRChatMessages(): ChatMessages {
