@@ -34,4 +34,9 @@ interface ProducerModule {
     fun bindIntentClassificationProducer(
         intentClassificationProducer: IntentClassificationProducer
     ): Producer
+
+    @Binds
+    @IntoMap
+    @LazyClassKey(ModelWarmupProducerInput::class)
+    fun bindModelWarmupProducer(modelWarmupProducer: ModelWarmupProducer): Producer
 }

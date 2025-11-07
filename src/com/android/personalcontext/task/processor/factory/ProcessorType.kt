@@ -26,4 +26,5 @@ import com.android.personalcontext.common.processor.ProcessorType as IProcessorT
 enum class ProcessorType : IProcessorType {
     UNKNOWN,
     CHAT_INTENT_CLASSIFICATION,
+    CHAT_MAGIC_RECALL,
 }

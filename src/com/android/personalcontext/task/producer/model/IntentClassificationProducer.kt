@@ -16,6 +16,7 @@
 
 package com.android.personalcontext.task.producer.model
 
+import android.util.Log
 import com.android.personalcontext.common.producer.Producer
 import com.android.personalcontext.common.producer.ProducerErrorCode as IProducerErrorCode
 import com.android.personalcontext.common.producer.ProducerInput
@@ -52,6 +53,7 @@ class IntentClassificationProducer @Inject internal constructor() : Producer {
         } catch (e: InterruptedException) {
             Thread.currentThread().interrupt()
         }
+        Log.i(TAG, "execute $intentClassificationProducerInput")
 
         return IntentClassificationProducerOutput(ALWAYS_POSITIVE_INTENTION_OUTPUT)
     }

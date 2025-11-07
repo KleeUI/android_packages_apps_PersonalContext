@@ -36,10 +36,38 @@ public class PersonalContextApplication : Hilt_PersonalContextApplication() {
     override fun onCreate() {
         super.onCreate()
 
-        applicationScope.launch { magicRecallHandler.handleRequest(buildSampleChatMessages()) }
+        applicationScope.launch { magicRecallHandler.handleRequest(buildSampleMRChatMessages()) }
     }
 
-    private fun buildSampleChatMessages(): ChatMessages {
+    private fun buildSampleMRChatMessages(): ChatMessages {
+        val chatMessagesList: List<ChatMessage> =
+            listOf(
+                ChatMessage.newBuilder()
+                    .apply {
+                        authorName = "User"
+                        isOutgoingMessage = true
+                        text = "Hey!!"
+                    }
+                    .build(),
+                ChatMessage.newBuilder()
+                    .apply {
+                        authorName = "Christoph"
+                        isOutgoingMessage = false
+                        text = "what's up?"
+                    }
+                    .build(),
+                ChatMessage.newBuilder()
+                    .apply {
+                        authorName = "User"
+                        isOutgoingMessage = true
+                        text = "I need to ask your dad for a referral, mind sharing his email?"
+                    }
+                    .build(),
+            )
+        return ChatMessages.newBuilder().apply { addAllChatMessages(chatMessagesList) }.build()
+    }
+
+    private fun buildSampleMAChatMessages(): ChatMessages {
         val chatMessagesList: List<ChatMessage> =
             listOf(
                 ChatMessage.newBuilder()
@@ -53,7 +81,7 @@ public class PersonalContextApplication : Hilt_PersonalContextApplication() {
                     .apply {
                         authorName = "User"
                         isOutgoingMessage = true
-                        text = "Love to see ya today I\\'m at work but could do lunch?"
+                        text = "Love to see ya today I'm at work but could do lunch?"
                     }
                     .build(),
                 ChatMessage.newBuilder()
@@ -67,7 +95,7 @@ public class PersonalContextApplication : Hilt_PersonalContextApplication() {
                     .apply {
                         authorName = "Christoph"
                         isOutgoingMessage = false
-                        text = "I think it\\'s just gonna be you and me"
+                        text = "I think it's just gonna be you and me"
                     }
                     .build(),
                 ChatMessage.newBuilder()
@@ -81,7 +109,7 @@ public class PersonalContextApplication : Hilt_PersonalContextApplication() {
                     .apply {
                         authorName = "User"
                         isOutgoingMessage = true
-                        text = "It\\'s near Panera bread"
+                        text = "It's near Panera bread"
                     }
                     .build(),
                 ChatMessage.newBuilder()
