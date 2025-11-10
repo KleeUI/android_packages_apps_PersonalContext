@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package com.android.personalcontext.common.proto;
+
+option java_package = "com.android.personalcontext.common.proto";
+option java_outer_classname = "DataSourceProto";
+
+/**
+ * PSI data source.
+ */
+enum DataSource {
+  DATA_SOURCE_UNKNOWN = 0;
+  DATA_SOURCE_PIXEL_SCREENSHOT = 1;
+  DATA_SOURCE_GMAIL = 2;
+  DATA_SOURCE_MESSAGE = 3;
+  DATA_SOURCE_KEEP_NOTE = 4;
+  DATA_SOURCE_CONTACT = 5;
+  DATA_SOURCE_CALENDAR_EVENT = 6;
+  DATA_SOURCE_WALLET = 7;
+  DATA_SOURCE_TASK = 8;
+  DATA_SOURCE_WONDER_CARD = 9;
+  DATA_SOURCE_EPHEMERAL = 10;
+  DATA_SOURCE_FOUNDATIONAL = 11;
+}

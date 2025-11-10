@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package com.android.personalcontext.shared.proto;
+
+import "attribution/proto/attribution_dialog.proto";
+import "common/proto/data_source.proto";
+
+option java_package = "com.android.personalcontext.shared.proto";
+option java_outer_classname = "PsiAttributionProto";
+
+// The [AttributionDialogData], and the data required to populate
+// [PendingIntent] for [AttributionCardData].
+message PsiAttributionDialogData {
+  // [AttributionDialogData] used by DUI CUJs to launch the attribution dialog.
+  // Requires attributionChipData to be provided by DUI Infra before launching
+  // the dialog.
+  com.android.personalcontext.attribution.proto.AttributionDialogData dialog = 1;
+
+  // The data required to populate [PendingIntent] for [AttributionCardData].
+  // The order of the deeplinks should match the order of the attributions in
+  // the dialog.
+  repeated PsiAttributionDeeplink deeplinks = 2;
+}
+
+// The data required to populate [PendingIntent] for [AttributionCardData].
+message PsiAttributionDeeplink {
+  // the source package name of the attribution.
+  string source_package_name = 1; //[(datapol.semantic_type) = ST_SOFTWARE_ID];
+
+  // the deeplink of the attribution.
+  string deeplink = 2; // [(datapol.semantic_type) = ST_USER_CONTENT];
+
+  // The data source of the attribution.
+  com.android.personalcontext.common.proto.DataSource data_source = 3;
+}

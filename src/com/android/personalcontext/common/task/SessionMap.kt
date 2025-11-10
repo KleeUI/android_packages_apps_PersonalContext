@@ -16,10 +16,25 @@
 
 package com.android.personalcontext.common.task
 
+import android.util.Log
 import com.android.personalcontext.common.TimeSource
+import com.android.personalcontext.common.task.proto.SessionResultsTagProto.SessionResultsTag
+import com.android.personalcontext.common.task.proto.SessionTagProto.SessionTag
 import com.android.personalcontext.dagger.BackgroundContext
+import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
+import kotlin.time.Duration
+import kotlinx.coroutines.CoroutineName
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class SessionMap
 @Inject
@@ -28,6 +43,108 @@ internal constructor(
     private val timeSource: TimeSource,
     @BackgroundContext private val backgroundContext: CoroutineContext,
 ) {
+    private val sessions = ConcurrentHashMap<Long, Session>()
+    private val sessionLifecycleJobs = ConcurrentHashMap<Long, Job>()
+
+    private val mutex = Mutex()
+
+    suspend fun addSession(
+        sessionId: Long,
+        ttl: Duration,
+        sessionType: SessionType,
+        sessionTag: SessionTag,
+        coroutineContext: CoroutineContext?,
+        generateSessionResultsTag: (SessionResults) -> SessionResultsTag,
+        sessionCreationTime: Instant,
+    ): Pair<Session, Job?> {
+        mutex.withLock {
+            Log.i(TAG, String.format("addSession: %s", sessionId))
+
+            val sessionMetadata =
+                SessionMetadata(sessionId, sessionType, sessionCreationTime, sessionTag)
+            Log.i(TAG, String.format("sessionMetadata: %s", sessionMetadata))
+
+            lifecycleObserver.onSessionStart(sessionId, sessionMetadata)
+
+            val session =
+                Session(
+                    sessionId,
+                    sessionMetadata,
+                    CoroutineScope(
+                        (coroutineContext ?: backgroundContext) +
+                            SupervisorJob() +
+                            CoroutineName("$sessionId")
+                    ),
+                    timeSource,
+                    ttl,
+                    generateSessionResultsTag,
+                )
+
+            return Pair(
+                session,
+                registerSessionAndTTL(
+                    session,
+                    ttl,
+                    coroutineContext ?: backgroundContext,
+                    generateSessionResultsTag,
+                ),
+            )
+        }
+    }
+
+    suspend fun removeSession(sessionId: Long) {
+        mutex.withLock {
+            Log.i(TAG, String.format("removeSession: %s", sessionId))
+            sessions.remove(sessionId)
+        }
+    }
+
+    suspend fun removeAllSessions() {
+        mutex.withLock {
+            Log.i(TAG, "removeAllSessions")
+            sessions.clear()
+        }
+    }
+
+    fun getSession(sessionId: Long): Session? {
+        return sessions[sessionId]
+    }
+
+    fun getAllSessions(): Sequence<Session> {
+        return sessions.values.asSequence()
+    }
+
+    fun getSessionLifecycleJob(sessionId: Long): Job? {
+        return sessionLifecycleJobs[sessionId]
+    }
+
+    fun removeSessionLifecycleJob(sessionId: Long): Job? = sessionLifecycleJobs.remove(sessionId)
+
+    private fun registerSessionAndTTL(
+        session: Session,
+        ttl: Duration,
+        sessionContext: CoroutineContext,
+        generateSessionResultsTag: (SessionResults) -> SessionResultsTag,
+    ): Job {
+        val sessionId = session.sessionId
+        // Create a job to manage the session life cycle. The job will be cancelled when the session
+        // is
+        // destroyed or the session timeout or the parent coroutine is cancelled.
+        val lifecycleJob =
+            CoroutineScope(sessionContext + CoroutineName("${sessionId}")).launch(
+                start = CoroutineStart.LAZY
+            ) {
+                delay(ttl)
+                Log.i(TAG, String.format("Session timeout %s", sessionId))
+            }
+
+        sessionLifecycleJobs[sessionId] = lifecycleJob
+        sessions[sessionId] = session
+
+        Log.i(TAG, String.format("created session: %s", session))
+        return lifecycleJob
+    }
+
     private companion object {
         val TAG = "SessionMap"
     }

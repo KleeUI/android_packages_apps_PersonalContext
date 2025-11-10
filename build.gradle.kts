@@ -35,12 +35,12 @@ android {
     }
     sourceSets {
         named("main") {
-            java.setSrcDirs(listOf("$projectDir/src"))
+            java.srcDir("$projectDir/src")
             proto {
-                setSrcDirs(listOf("$projectDir/src/com/android/personalcontext/common/task/proto"))
+                srcDir("src/com/android/personalcontext")
             }
             manifest.srcFile("$projectDir/AndroidManifest.xml")
-            res.setSrcDirs(listOf("$projectDir/res"))
+            res.setSrcDirs(listOf("$projectDir/res", "$projectDir/src/**/res"))
         }
         named("test") {
             java.setSrcDirs(listOf("$projectDir/tests/multivalentTests/src"))
@@ -67,7 +67,7 @@ android {
 }
 protobuf {
     protoc {
-        artifact = "com.google.protobuf:protoc:3.25.1"
+        artifact = "com.google.protobuf:protoc:4.33.0"
     }
     generateProtoTasks {
         all().forEach { task ->
@@ -75,13 +75,19 @@ protobuf {
                 create("java") {
                     option("lite")
                 }
+                create("kotlin") {
+                    option("lite")
+                }
             }
         }
     }
 }
 dependencies {
+    api(libs.kotlin.stdlib.jdk7)
+
     implementation(libs.androidx.appcompat)
-    implementation("com.google.protobuf:protobuf-javalite:3.25.1")
+    implementation("com.google.protobuf:protobuf-javalite:4.33.0")
+    implementation("com.google.protobuf:protobuf-kotlin-lite:4.33.0")
     // dagger
     api(libs.dagger)
     api(libs.dagger.android)

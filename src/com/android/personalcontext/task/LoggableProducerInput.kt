@@ -14,12 +14,13 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.common.task
+package com.android.personalcontext.task
 
-import com.android.personalcontext.common.processor.ProcessorErrorReason
+import com.android.personalcontext.common.producer.ProducerInput
+import com.android.personalcontext.task.logger.Loggable
 
-data class TaskResponseWrapper(
-    val response: TaskResponse?,
-    val responseCode: ResponseCode,
-    val processorErrorReason: ProcessorErrorReason? = null,
-)
+/**
+ * Provides an instance of [LoggableProducerInput]. All loggable producer inputs that are supported
+ * by PSI should implement this interface.
+ */
+interface LoggableProducerInput : ProducerInput, Loggable
