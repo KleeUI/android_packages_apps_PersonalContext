@@ -14,15 +14,14 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.common
+package com.android.personalcontext.dagger
 
-import java.time.Instant
-import javax.inject.Inject
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineScope
 
-interface TimeSource {
-    fun instant(): Instant
-}
+internal class PersonalContextCoroutineScope(context: CoroutineContext) : CoroutineScope {
+    override val coroutineContext: CoroutineContext = context
 
-class TimeSourceImpl @Inject constructor() : TimeSource {
-    override fun instant(): Instant = Instant.now()
+    // CoroutineScope is used intentionally for user-friendly representation
+    override fun toString(): String = "CoroutineScope(coroutineContext=$coroutineContext)"
 }

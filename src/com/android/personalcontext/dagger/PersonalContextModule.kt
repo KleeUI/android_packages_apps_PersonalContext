@@ -16,9 +16,8 @@
 
 package com.android.personalcontext.dagger
 
-import com.android.personalcontext.common.PersonalContextCoroutineScope
-import com.android.personalcontext.common.TimeSource
-import com.android.personalcontext.common.TimeSourceImpl
+import com.android.personalcontext.common.utils.TimeSource
+import com.android.personalcontext.common.utils.TimeSourceImpl
 import dagger.Binds
 import dagger.Module
 import dagger.Provides

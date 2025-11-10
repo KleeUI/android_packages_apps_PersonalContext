@@ -82,10 +82,7 @@ class ProcessorGraph() {
     fun markNodeAsRunning(nodeName: NodeName) {
         val node = getNodeByName(nodeName) ?: return
         if (nodeMap[node] == null) {
-            Log.wtf(
-                TAG,
-                String.format("node %s not found in nodeMap, this should not happen", node.nodeName),
-            )
+            Log.wtf(TAG, "node ${node.nodeName} not found in nodeMap, this should not happen")
             return
         }
         changeNodeState(node, NodeState.RUNNING)
@@ -200,26 +197,13 @@ class ProcessorGraph() {
         if (!ALLOWED_NODE_STATES_TRANSIITION.contains(Pair(previousState, state))) {
             Log.wtf(
                 TAG,
-                String.format(
-                    "node %s state transition from %s to %s is not allowed, this should not happen",
-                    node.nodeName,
-                    previousState,
-                    state,
-                ),
+                "node ${node.nodeName} state transition from $previousState to $state is not allowed, this should not happen",
             )
             return
         }
 
         nodeMap.put(node, state)
-        Log.i(
-            TAG,
-            String.format(
-                "node %s state changed from %s to %s",
-                node.nodeName,
-                previousState,
-                state,
-            ),
-        )
+        Log.i(TAG, "node ${node.nodeName} state changed from $previousState to $state")
     }
 
     private fun isNodeSkipped(

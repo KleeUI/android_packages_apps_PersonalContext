@@ -17,7 +17,7 @@ syntax = "proto3";
 
 package com.android.personalcontext.model.proto.common;
 
-import "common/feature/proto/chat_data.proto";
+import "shared/proto/chat_data.proto";
 
 option java_package = "com.android.personalcontext.model.proto.common";
 option java_outer_classname = "NotificationDataProto";
@@ -26,6 +26,5 @@ message NotificationData {
   // Used for Magic Recall
   string notification_content = 1;
   // Used for Magic Actions
-  repeated com.android.personalcontext.common.feature.proto.ChatMessage
-      chat_messages = 2;
+  repeated com.android.personalcontext.shared.proto.ChatMessage chat_messages = 2;
 }

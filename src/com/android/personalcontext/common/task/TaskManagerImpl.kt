@@ -17,9 +17,9 @@
 package com.android.personalcontext.common.task
 
 import android.util.Log
-import com.android.personalcontext.common.TimeSource
 import com.android.personalcontext.common.task.proto.SessionResultsTagProto.SessionResultsTag
 import com.android.personalcontext.common.task.proto.SessionTagProto.SessionTag
+import com.android.personalcontext.common.utils.TimeSource
 import com.android.personalcontext.common.uuidgenerator.UuidGenerator
 import com.android.personalcontext.dagger.BackgroundContext
 import com.android.personalcontext.dagger.BackgroundExecutor
@@ -140,7 +140,7 @@ internal constructor(
     ): String? {
         val session = sessionMap.getSession(sessionId) ?: return null
         if (!session.sessionState.acceptingTasks) {
-            Log.w(TAG, String.format("Add Task to %s failed.", session.sessionId))
+            Log.w(TAG, "Add Task to ${session.sessionId} failed.")
             return null
         }
         val taskId = longIdGenerator.randomUUID().toString()
@@ -184,36 +184,18 @@ internal constructor(
                         .onFailure {
                             Log.w(
                                 TAG,
-                                String.format(
-                                    "Task[%s(%s)]: Failed to invoke onTaskEvent: %s",
-                                    taskId,
-                                    taskName,
-                                    it,
-                                ),
+                                "Task[$taskId($taskName)]: Failed to invoke onTaskEvent: $it",
                             )
                         }
                 },
                 onTaskResponse = { responseCode, response, processorType ->
-                    Log.i(
-                        TAG,
-                        String.format(
-                            "Task[%s(%s)]: onTaskResponse: %s",
-                            taskId,
-                            taskName,
-                            responseCode,
-                        ),
-                    )
+                    Log.i(TAG, "Task[$taskId($taskName)]: onTaskResponse: $responseCode")
 
                     runCatching { onTaskResponse(responseCode, response) }
                         .onFailure {
                             Log.w(
                                 TAG,
-                                String.format(
-                                    "Task[%s(%s)]: Failed to invoke onTaskResponse: %s",
-                                    taskId,
-                                    taskName,
-                                    it,
-                                ),
+                                "Task[$taskId($taskName)]: Failed to invoke onTaskResponse: $it",
                             )
                         }
 
@@ -236,16 +218,7 @@ internal constructor(
 
         session.addTaskRunner(taskId, taskRunner)
 
-        Log.i(
-            TAG,
-            String.format(
-                "submitted Task[%s(%s)][%s] to %s",
-                taskId,
-                taskName,
-                internalTaskConfig,
-                session,
-            ),
-        )
+        Log.i(TAG, "submitted Task[$taskId($taskName)][$internalTaskConfig] to $session")
 
         val unused = sessionScheduleFlow.tryEmit(sessionId)
         return taskId
@@ -316,7 +289,7 @@ internal constructor(
                 // the
                 // db.
                 sessionMap.removeSession(sessionId)
-                Log.i(TAG, String.format("destroyed session: %s", session))
+                Log.i(TAG, "destroyed session: $session")
             }
 
         return SessionResults(events)
@@ -327,7 +300,7 @@ internal constructor(
      * hits its rate limit.
      */
     private suspend fun runTasks() {
-        Log.i(TAG, String.format("runTasks, tasksQueue size[%s]", tasksQueue.size))
+        Log.i(TAG, "runTasks, tasksQueue size[${tasksQueue.size}]")
 
         // Run all the tasks whose scope is inactive. This is to return the response of these tasks
         // ASAP to unblock client-side operations.
@@ -524,7 +497,7 @@ internal constructor(
             return SessionView(sessionId, session.sessionMetadata, flowOf(sessionCompleteEvent))
         } else {
             lifecycleJob.invokeOnCompletion {
-                Log.i(TAG, String.format("Session life cycle job completed %s", sessionId))
+                Log.i(TAG, "Session life cycle job completed $sessionId")
                 // Use sessionScheduleFlow to destroy the session upon expiration for single-filed
                 // session &
                 // life cycle jobmanagement.
@@ -532,7 +505,7 @@ internal constructor(
             }
             lifecycleJob.start()
 
-            Log.i(TAG, String.format("Activating session: %s", session))
+            Log.i(TAG, "Activating session: $session")
             session.activate()
             return SessionView(sessionId, session.sessionMetadata, session.getSessionEventsFlow())
         }
@@ -543,7 +516,7 @@ internal constructor(
         predicateFn: (SessionMetadata) -> Boolean,
     ): SessionView? {
 
-        Log.i(TAG, String.format("getSessionView: %s", sessionType))
+        Log.i(TAG, "getSessionView: $sessionType")
 
         // Get all in memory sessions of the given session type.
         val targetActiveSessions: List<Session> =
@@ -559,7 +532,7 @@ internal constructor(
                 session.sessionMetadata.sessionType == sessionType &&
                     predicateFn(session.sessionMetadata)
             ) {
-                Log.i(TAG, String.format("get in memory session: %s", session))
+                Log.i(TAG, "get in memory session: $session")
                 return SessionView(
                     session.sessionId,
                     session.sessionMetadata,
@@ -621,27 +594,22 @@ internal constructor(
         for (session in targetActiveSessions) {
             Log.i(
                 TAG,
-                String.format(
-                    "Compare to in memory session: %s %s %s",
-                    session,
-                    session.sessionMetadata.sessionTag,
-                    sessionTag,
-                ),
+                "Compare to in memory session: $session ${session.sessionMetadata.sessionTag} $sessionTag",
             )
 
             if (predicateFn(session.sessionMetadata)) {
-                Log.i(TAG, String.format("refer to in memory session: %s", session))
+                Log.i(TAG, "refer to in memory session: $session")
                 return ReferredSession.ReferredInMemorySession(session)
             }
         }
 
-        Log.i(TAG, String.format("No session found, cannot refer to any session."))
+        Log.i(TAG, "No session found, cannot refer to any session.")
         return null
     }
 
     override fun sealSession(sessionId: Long) {
         val session = sessionMap.getSession(sessionId) ?: return
-        Log.i(TAG, String.format("sealed session: %s", session))
+        Log.i(TAG, "sealed session: $session")
         session.seal()
         val unused = sessionScheduleFlow.tryEmit(sessionId)
     }
@@ -685,10 +653,7 @@ internal constructor(
             ) {
                 Log.i(
                     TAG,
-                    String.format(
-                        "Running task is cancelled, taskId: %s",
-                        runningTask.taskRunner.taskMetadata.taskId,
-                    ),
+                    "Running task is cancelled, taskId: ${runningTask.taskRunner.taskMetadata.taskId}",
                 )
                 runningTask.job.cancel()
             }
@@ -705,13 +670,7 @@ internal constructor(
             tasksQueue.remove(taskRunner)
             taskRunner.setToSkipped()
             taskRunner.release()
-            Log.i(
-                TAG,
-                String.format(
-                    "Queued task is cancelled, taskId: %s",
-                    taskRunner.taskMetadata.taskId,
-                ),
-            )
+            Log.i(TAG, "Queued task is cancelled, taskId: ${taskRunner.taskMetadata.taskId}")
         }
 
         // Mark all pending tasks of the same [TaskLabel] that haven't been scheduled as skipped.
@@ -729,10 +688,7 @@ internal constructor(
                     taskRunner.release()
                     Log.i(
                         TAG,
-                        String.format(
-                            "Pending task from session is cancelled, taskId: %s",
-                            taskRunner.taskMetadata.taskId,
-                        ),
+                        "Pending task from session is cancelled, taskId: ${taskRunner.taskMetadata.taskId}",
                     )
                 }
             }
@@ -743,27 +699,21 @@ internal constructor(
     private suspend fun scheduleTasks(sessionId: Long) {
         val session = sessionMap.getSession(sessionId) ?: return
         if (!session.sessionState.eligibleForScheduling) {
-            Log.i(TAG, String.format("Session %s is not in the state to schedule tasks.", session))
+            Log.i(TAG, "Session $session is not in the state to schedule tasks.")
             return
         }
 
         if (sessionMap.getSessionLifecycleJob(sessionId)?.isCompleted == true) {
-            Log.i(
-                TAG,
-                String.format(
-                    "Session %s life cycle job is completed and it should be destroyed.",
-                    session,
-                ),
-            )
+            Log.i(TAG, "Session $session life cycle job is completed and it should be destroyed.")
             val unused = destroySession(sessionId)
             return
         }
         if (session.isSealedAndAllTasksFinished()) {
-            Log.i(TAG, String.format("Schedule %s and it should be destroyed.", session))
+            Log.i(TAG, "Schedule $session and it should be destroyed.")
             val unused = destroySession(sessionId)
             return
         }
-        Log.i(TAG, String.format("Schedule %s.", session))
+        Log.i(TAG, "Schedule $session.")
 
         val sessionResults = session.getSessionResults()
         val existingSessionEventsKeys = sessionResults.eventData.map { it.sessionEventKey }
@@ -771,11 +721,7 @@ internal constructor(
             val taskMetadata = taskRunner.taskMetadata
             Log.i(
                 TAG,
-                String.format(
-                    "Schedule task - id: %s, taskLabel: %s",
-                    taskMetadata.taskId,
-                    taskMetadata.taskConfig.taskLabel,
-                ),
+                "Schedule task - id: ${taskMetadata.taskId}, taskLabel: ${taskMetadata.taskConfig.taskLabel}",
             )
             // Cancel previous tasks of the same [TaskLabel] if the current task is interactive.
             if (taskMetadata.taskConfig.taskLabel.interactive) {

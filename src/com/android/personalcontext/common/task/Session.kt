@@ -17,8 +17,8 @@
 package com.android.personalcontext.common.task
 
 import android.util.Log
-import com.android.personalcontext.common.TimeSource
 import com.android.personalcontext.common.task.proto.SessionResultsTagProto.SessionResultsTag
+import com.android.personalcontext.common.utils.TimeSource
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
@@ -86,14 +86,7 @@ data class Session(
         if (!sessionState.acceptingTasks) {
             Log.i(
                 TAG,
-                String.format(
-                    "Session[%s(%s) %s] task not accepting new tasks: %s. Current state: %s",
-                    sessionId,
-                    sessionState.toString(),
-                    sessionMetadata.sessionType,
-                    taskId,
-                    sessionState.toString(),
-                ),
+                "Session[$sessionId($sessionState) ${sessionMetadata.sessionType}] task not accepting new tasks: $taskId. Current state: $sessionState",
             )
             return
         }
@@ -110,14 +103,7 @@ data class Session(
         if (!sessionState.acceptingSessionEvents) { // Use the public query property
             Log.i(
                 TAG,
-                String.format(
-                    "Session[%s(%s) %s] event not accepting new session events: %s. Current state: %s",
-                    sessionId,
-                    sessionState.toString(),
-                    sessionMetadata.sessionType,
-                    event,
-                    sessionState.toString(),
-                ),
+                "Session[$sessionId($sessionState) ${sessionMetadata.sessionType}] event not accepting new session events: $event. Current state: $sessionState",
             )
             return
         }
@@ -188,10 +174,7 @@ data class Session(
         // is
         // destroyed.
         sessionEventsCountFlow.value = SESSION_DESTROYED_EVENT_KEY
-        Log.i(
-            TAG,
-            String.format("Session[%s %s] destroyed.", sessionId, sessionMetadata.sessionType),
-        )
+        Log.i(TAG, "Session[$sessionId ${sessionMetadata.sessionType}] destroyed.")
         return sessionEvents.toList()
     }
 
@@ -338,7 +321,7 @@ class SessionState(
             return
         }
         isSealed = true
-        Log.i(TAG, String.format("Session sealed. Current state: %s", currentState))
+        Log.i(TAG, "Session sealed. Current state: $currentState")
     }
 
     /**
@@ -368,21 +351,11 @@ class SessionState(
         }
 
         if (SessionOperationalState.isValidTransition(currentState, targetState)) {
-            Log.i(
-                TAG,
-                String.format("Session state changed from %s to %s.", currentState, targetState),
-            )
+            Log.i(TAG, "Session state changed from $currentState to $targetState.")
             currentState = targetState
             stateHistory.add(SessionOperationalStateTransition(targetState, currentTime))
         } else {
-            Log.i(
-                TAG,
-                String.format(
-                    "Cannot change from %s to %s: Invalid transition.",
-                    currentState,
-                    targetState,
-                ),
-            )
+            Log.i(TAG, "Cannot change from $currentState to $targetState: Invalid transition.")
         }
     }
 

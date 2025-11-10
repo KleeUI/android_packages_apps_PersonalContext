@@ -29,10 +29,7 @@ import java.time.Instant
 interface LifecycleObserver {
     // Session Lifecycle
     fun onSessionStart(sessionId: Long, sessionMetadata: SessionMetadata) {
-        Log.i(
-            TAG,
-            String.format("onSessionStart: Session(%s-%s)", sessionId, sessionMetadata.sessionType),
-        )
+        Log.i(TAG, "onSessionStart: Session($sessionId-${sessionMetadata.sessionType})")
     }
 
     fun onSessionComplete(
@@ -45,12 +42,7 @@ interface LifecycleObserver {
     ) {
         Log.i(
             TAG,
-            String.format(
-                "onSessionComplete: Session(%s-%s) %s",
-                sessionId,
-                sessionMetadata.sessionType,
-                sessionCompleteEvent?.sessionStatus,
-            ),
+            "onSessionComplete: Session($sessionId-${sessionMetadata.sessionType}) ${sessionCompleteEvent?.sessionStatus}",
         )
     }
 
@@ -62,14 +54,7 @@ interface LifecycleObserver {
     ) {
         Log.i(
             TAG,
-            String.format(
-                "onTaskStart: Task(%s-%s-%s), Session(%s-%s)",
-                taskMetadata.taskId,
-                taskMetadata.taskName,
-                processorType,
-                taskMetadata.sessionId,
-                taskMetadata.sessionMetadata.sessionType,
-            ),
+            "onTaskStart: Task(${taskMetadata.taskId}-${taskMetadata.taskName}-$processorType), Session(${taskMetadata.sessionId}-${taskMetadata.sessionMetadata.sessionType})",
         )
     }
 
@@ -82,30 +67,14 @@ interface LifecycleObserver {
     ) {
         Log.i(
             TAG,
-            String.format(
-                "onTaskComplete: Task(%s-%s-%s-%s-%s), Session(%s-%s)",
-                taskMetadata.taskId,
-                taskMetadata.taskName,
-                processorType,
-                responseCode,
-                processorErrorReason,
-                taskMetadata.sessionId,
-                taskMetadata.sessionMetadata.sessionType,
-            ),
+            "onTaskComplete: Task(${taskMetadata.taskId}-${taskMetadata.taskName}-$processorType-$responseCode-$processorErrorReason), Session(${taskMetadata.sessionId}-${taskMetadata.sessionMetadata.sessionType})",
         )
     }
 
     fun onTaskEvent(taskEvent: TaskEvent, taskMetadata: TaskMetadata) {
         Log.i(
             TAG,
-            String.format(
-                "onTaskEvent: TaskEvent(%s), Task(%s-%s), Session(%s-%s)",
-                taskEvent::class.java.simpleName,
-                taskMetadata.taskId,
-                taskMetadata.taskName,
-                taskMetadata.sessionId,
-                taskMetadata.sessionMetadata.sessionType,
-            ),
+            "onTaskEvent: TaskEvent(${taskEvent::class.java.simpleName}), Task(${taskMetadata.taskId}-${taskMetadata.taskName}), Session(${taskMetadata.sessionId}-${taskMetadata.sessionMetadata.sessionType})",
         )
     }
 
@@ -118,15 +87,7 @@ interface LifecycleObserver {
     ) {
         Log.i(
             TAG,
-            String.format(
-                "onNodeStart:  Node(%s), Task(%s-%s-%s), Session(%s-%s)",
-                nodeName.value,
-                taskMetadata.taskId,
-                taskMetadata.taskName,
-                processorType,
-                taskMetadata.sessionId,
-                taskMetadata.sessionMetadata.sessionType,
-            ),
+            "onNodeStart:  Node(${nodeName.value}), Task(${taskMetadata.taskId}-${taskMetadata.taskName}-$processorType), Session(${taskMetadata.sessionId}-${taskMetadata.sessionMetadata.sessionType})",
         )
     }
 
@@ -139,15 +100,7 @@ interface LifecycleObserver {
     ) {
         Log.i(
             TAG,
-            String.format(
-                "onNodeComplete: Node(%s), Task(%s-%s-%s), Session(%s-%s)",
-                nodeName.value,
-                taskMetadata.taskId,
-                taskMetadata.taskName,
-                processorType,
-                taskMetadata.sessionId,
-                taskMetadata.sessionMetadata.sessionType,
-            ),
+            "onNodeComplete: Node(${nodeName.value}), Task(${taskMetadata.taskId}-${taskMetadata.taskName}-$processorType), Session(${taskMetadata.sessionId}-${taskMetadata.sessionMetadata.sessionType})",
         )
     }
 
@@ -155,12 +108,7 @@ interface LifecycleObserver {
     fun onExternalEvent(externalEvent: TaskEvent, sessionMetadata: SessionMetadata) {
         Log.i(
             TAG,
-            String.format(
-                "onExternalEvent: ExternalEvent(%s), Session(%s-%s)",
-                externalEvent::class.java.simpleName,
-                sessionMetadata.referencedSessionId,
-                sessionMetadata.sessionType,
-            ),
+            "onExternalEvent: ExternalEvent(${externalEvent::class.java.simpleName}), Session(${sessionMetadata.referencedSessionId}-${sessionMetadata.sessionType})",
         )
     }
 

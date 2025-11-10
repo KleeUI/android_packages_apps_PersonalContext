@@ -17,11 +17,11 @@ syntax = "proto3";
 
 package com.android.personalcontext.model.proto;
 
-import "common/feature/proto/chat_data.proto";
 import "model/proto/common/notification_data.proto";
 import "model/proto/common/text_selection.proto";
 import "model/proto/magicactions/action_parameters.proto";
 import "shared/proto/action_extraction_data.proto";
+import "shared/proto/chat_data.proto";
 
 option java_package = "com.android.personalcontext.model.proto";
 option java_outer_classname = "ActionParamExtractionProto";
@@ -55,7 +55,7 @@ enum ActionType {
 
 message ActionParamExtractionRequest {
   oneof usecase {
-    com.android.personalcontext.common.feature.proto.ChatMessages
+    com.android.personalcontext.shared.proto.ChatMessages
         chat_messages = 1;
     com.android.personalcontext.model.proto.common.NotificationData
         notification_data = 2;

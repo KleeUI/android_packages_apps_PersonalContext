@@ -17,10 +17,10 @@
 package com.android.personalcontext.common.task
 
 import android.util.Log
-import com.android.personalcontext.common.TimeSource
 import com.android.personalcontext.common.processor.ProcessorErrorReason
 import com.android.personalcontext.common.processor.ProcessorFactory
 import com.android.personalcontext.common.processor.ProcessorType
+import com.android.personalcontext.common.utils.TimeSource
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -66,14 +66,7 @@ constructor(
         val (processorType, processor) =
             processorFactory.getProcessor(taskRequest) ?: Pair(null, null)
 
-        Log.i(
-            TAG,
-            String.format(
-                "Starting task [%s] with processor type: %s",
-                taskMetadata.taskId,
-                processorType,
-            ),
-        )
+        Log.i(TAG, "Starting task [${taskMetadata.taskId}] with processor type: $processorType")
         lifecycleObserver.onTaskStart(taskRequest, taskMetadata, processorType)
 
         val job =
@@ -89,11 +82,7 @@ constructor(
                             )
                     }
                     .onFailure {
-                        Log.w(
-                            TAG,
-                            String.format("Exception in running task [%s]", taskMetadata.taskId),
-                            it,
-                        )
+                        Log.w(TAG, "Exception in running task [${taskMetadata.taskId}]", it)
                     }
             }
 
@@ -104,13 +93,7 @@ constructor(
             val processorErrorReason = taskResponseWrapper?.processorErrorReason
             Log.i(
                 TAG,
-                String.format(
-                    "Task [%s] completed with responseCode: %s, processorErrorReason: %s, running time: %s ms",
-                    taskMetadata.taskId,
-                    responseCode,
-                    processorErrorReason,
-                    taskMetadata.getRunningTime().toMillis(),
-                ),
+                "Task [${taskMetadata.taskId}] completed with responseCode: $responseCode, processorErrorReason: $processorErrorReason, running time: ${taskMetadata.getRunningTime().toMillis()} ms",
             )
 
             lifecycleObserver.onTaskComplete(

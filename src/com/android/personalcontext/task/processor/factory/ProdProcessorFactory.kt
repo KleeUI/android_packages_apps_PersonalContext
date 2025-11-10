@@ -16,11 +16,11 @@
 
 package com.android.personalcontext.task.processor.factory
 
-import com.android.personalcontext.common.TimeSource
 import com.android.personalcontext.common.processor.Processor
 import com.android.personalcontext.common.processor.ProcessorFactory
 import com.android.personalcontext.common.processor.ProcessorType as IProcessorType
 import com.android.personalcontext.common.task.TaskRequest
+import com.android.personalcontext.common.utils.TimeSource
 import com.android.personalcontext.common.uuidgenerator.UuidGenerator
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationProcessor
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationRequest

@@ -17,9 +17,9 @@
 package com.android.personalcontext.common.task
 
 import android.util.Log
-import com.android.personalcontext.common.TimeSource
 import com.android.personalcontext.common.task.proto.SessionResultsTagProto.SessionResultsTag
 import com.android.personalcontext.common.task.proto.SessionTagProto.SessionTag
+import com.android.personalcontext.common.utils.TimeSource
 import com.android.personalcontext.dagger.BackgroundContext
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
@@ -58,11 +58,11 @@ internal constructor(
         sessionCreationTime: Instant,
     ): Pair<Session, Job?> {
         mutex.withLock {
-            Log.i(TAG, String.format("addSession: %s", sessionId))
+            Log.i(TAG, "addSession: $sessionId")
 
             val sessionMetadata =
                 SessionMetadata(sessionId, sessionType, sessionCreationTime, sessionTag)
-            Log.i(TAG, String.format("sessionMetadata: %s", sessionMetadata))
+            Log.i(TAG, "sessionMetadata: $sessionMetadata")
 
             lifecycleObserver.onSessionStart(sessionId, sessionMetadata)
 
@@ -94,7 +94,7 @@ internal constructor(
 
     suspend fun removeSession(sessionId: Long) {
         mutex.withLock {
-            Log.i(TAG, String.format("removeSession: %s", sessionId))
+            Log.i(TAG, "removeSession: $sessionId")
             sessions.remove(sessionId)
         }
     }
@@ -131,17 +131,17 @@ internal constructor(
         // is
         // destroyed or the session timeout or the parent coroutine is cancelled.
         val lifecycleJob =
-            CoroutineScope(sessionContext + CoroutineName("${sessionId}")).launch(
+            CoroutineScope(sessionContext + CoroutineName("$sessionId")).launch(
                 start = CoroutineStart.LAZY
             ) {
                 delay(ttl)
-                Log.i(TAG, String.format("Session timeout %s", sessionId))
+                Log.i(TAG, "Session timeout $sessionId")
             }
 
         sessionLifecycleJobs[sessionId] = lifecycleJob
         sessions[sessionId] = session
 
-        Log.i(TAG, String.format("created session: %s", session))
+        Log.i(TAG, "created session: $session")
         return lifecycleJob
     }
 

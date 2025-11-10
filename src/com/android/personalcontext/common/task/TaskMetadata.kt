@@ -35,10 +35,7 @@ data class TaskMetadata(
 
     // TODO: icerain - make it internal after the migration.
     fun updateState(newState: TaskState, currentTime: Instant) {
-        Log.i(
-            TAG,
-            String.format("Set the state of TaskRunner[%s] from %s as %s.", taskId, state, newState),
-        )
+        Log.i(TAG, "Set the state of TaskRunner[$taskId] from $state as $newState.")
         state = newState
         stateChangeHistory.add(TaskChangeHistory(newState, currentTime))
     }

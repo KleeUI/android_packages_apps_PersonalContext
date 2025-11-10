@@ -17,7 +17,6 @@
 package com.android.personalcontext.common.task
 
 import android.util.Log
-import com.android.personalcontext.common.TimeSource
 import com.android.personalcontext.common.processor.NextStep
 import com.android.personalcontext.common.processor.Node
 import com.android.personalcontext.common.processor.NodeGroup
@@ -45,6 +44,7 @@ import com.android.personalcontext.common.producer.ProducerType
 import com.android.personalcontext.common.producer.SkipProducerInput
 import com.android.personalcontext.common.producer.SkipProducerOutput
 import com.android.personalcontext.common.task.TaskRunner.TaskResponseWrapper
+import com.android.personalcontext.common.utils.TimeSource
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean

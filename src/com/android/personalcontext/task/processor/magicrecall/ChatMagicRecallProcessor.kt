@@ -17,13 +17,13 @@
 package com.android.personalcontext.task.processor.magicrecall
 
 import android.util.Log
-import com.android.personalcontext.common.TimeSource
 import com.android.personalcontext.common.processor.Node
 import com.android.personalcontext.common.processor.NodeName
 import com.android.personalcontext.common.processor.ProcessorContext
 import com.android.personalcontext.common.processor.StaticTaskProcessor
 import com.android.personalcontext.common.task.ResponseCode
 import com.android.personalcontext.common.task.TaskUtils
+import com.android.personalcontext.common.utils.TimeSource
 import com.android.personalcontext.magicrecall.data.RecallSuggestionResult
 import com.android.personalcontext.task.producer.model.ModelWarmupProducerInput
 import com.android.personalcontext.task.producer.model.ModelWarmupProducerOutput

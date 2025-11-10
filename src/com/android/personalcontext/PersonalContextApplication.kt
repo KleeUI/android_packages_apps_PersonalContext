@@ -17,6 +17,8 @@
 package com.android.personalcontext
 
 import android.app.Application
+import com.android.personalcontext.requesthandler.MagicActionHandler
+import com.android.personalcontext.requesthandler.MagicRecallHandler
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessages
 import dagger.hilt.android.HiltAndroidApp

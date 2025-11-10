@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext
+package com.android.personalcontext.requesthandler
 
 import android.util.Log
 import com.android.personalcontext.common.task.SessionEventKey
@@ -26,7 +26,6 @@ import com.android.personalcontext.magicactions.MagicActionsRequestInput
 import com.android.personalcontext.magicactions.MagicActionsTaskRequest
 import com.android.personalcontext.magicactions.util.MagicActionsUtils.getActionsSkipReason
 import com.android.personalcontext.model.proto.ActionClassificationProto.ActionClassificationRequest
-import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionType
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessages
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationRequest
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationResponse
@@ -83,7 +82,6 @@ class MagicActionHandler @Inject internal constructor(private val taskManager: T
                                     )
                                     .build(),
                             actionGenerationCap = MAX_MAGIC_ACTIONS_GENERATION_COUNT,
-                            excludedActionTypes = getExcludedActionTypes(),
                             rejectPastTime = true,
                         )
                     )
@@ -93,17 +91,6 @@ class MagicActionHandler @Inject internal constructor(private val taskManager: T
         taskManager.sealSession(magicActionSessionView.sessionId)
     }
 
-    private fun getExcludedActionTypes(): List<ActionType> {
-        return emptyList()
-        // TODO(iamiam): getExcludedActionTypes
-        // if (packageName == ANDROID_MESSAGES_PACKAGE_NAME) {
-        //    return
-        // maConfigReader.config.ambientCueExcludedMagicActionTypesFor1P.toActionTypes(logger)
-        // }
-        // return
-        // maConfigReader.config.ambientCueExcludedMagicActionTypesFor3P.toActionTypes(logger)
-    }
-
     private companion object {
         const val TAG = "MagicActionHandler"
 
@@ -111,8 +98,7 @@ class MagicActionHandler @Inject internal constructor(private val taskManager: T
             TaskName("AmbientCueActionIntentClassificationTask")
         val AMBIENT_CUE_MAGIC_ACTIONS_TASK_NAME = TaskName("AmbientCueMagicActionsTask")
         const val MAX_MAGIC_ACTIONS_GENERATION_COUNT = 3
+        // TODO: Take the maximum of chat messages
         const val MAX_MAGIC_ACTIONS_MESSAGES_COUNT = 10
-
-        const val ANDROID_MESSAGES_PACKAGE_NAME = "com.google.android.apps.messaging"
     }
 }
