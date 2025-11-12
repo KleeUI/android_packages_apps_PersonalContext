@@ -30,6 +30,7 @@ import com.android.personalcontext.common.processor.ProcessorSignal.NodeCompleti
 import com.android.personalcontext.common.processor.ProcessorSignal.NodeRuntimeEvent
 import com.android.personalcontext.common.processor.ProcessorType
 import com.android.personalcontext.common.processor.ValidationResult
+import com.android.personalcontext.common.producer.CommonProducerOutput
 import com.android.personalcontext.common.producer.ErrorProducerInput
 import com.android.personalcontext.common.producer.ErrorProducerOutput
 import com.android.personalcontext.common.producer.NullProducerInput
@@ -45,6 +46,7 @@ import com.android.personalcontext.common.producer.SkipProducerInput
 import com.android.personalcontext.common.producer.SkipProducerOutput
 import com.android.personalcontext.common.task.TaskRunner.TaskResponseWrapper
 import com.android.personalcontext.common.utils.TimeSource
+import com.android.personalcontext.shared.ProducerType as SharedProducerType
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -592,8 +594,11 @@ internal constructor(
     internal data class ResponseProcessingProducerOutput(
         val responseCode: ResponseCode,
         override val errorCode: ProducerErrorCode? = null,
-    ) : ProducerOutput {
-        override fun producerType(): ProducerType = ProducerType.RESPONSE_PROCESSING
+    ) : CommonProducerOutput {
+        override fun producerType(): ProducerType = SharedProducerType.RESPONSE_PROCESSING
+
+        override val message: String
+            get() = "ResponseProcessingProducerOutput-$responseCode-$errorCode"
     }
 
     private companion object {
