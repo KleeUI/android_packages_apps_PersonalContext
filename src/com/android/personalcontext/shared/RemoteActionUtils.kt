@@ -126,7 +126,7 @@ object RemoteActionUtils {
     }
 
     /**
-     * Gets the icon resource id for the given intent.
+     * Gets the best match ResolveInfo for the given intent.
      *
      * @param appContext The application context.
      * @param intent The intent to query for.
@@ -148,5 +148,10 @@ object RemoteActionUtils {
         }
 
         return bestMatchResolveInfo
+    }
+
+    fun getBestMatchAppName(appContext: Context, intent: Intent): String? {
+        val bestMatchResolveInfo = getBestMatchResolveInfo(appContext, intent)
+        return bestMatchResolveInfo?.loadLabel(appContext.packageManager)?.toString()
     }
 }

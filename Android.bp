@@ -84,7 +84,6 @@ android_library {
     ],
     resource_dirs: [
         "res",
-        "src/**/res",
     ],
     platform_apis: true,
 }
