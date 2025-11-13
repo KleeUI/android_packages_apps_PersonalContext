@@ -14,17 +14,23 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.attribution.utils
+package com.android.personalcontext.shared.attribution
 
+import android.app.PendingIntent
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import androidx.core.graphics.drawable.toBitmapOrNull
 import com.android.personalcontext.R
+import com.android.personalcontext.attribution.DataAttributionApi
 import com.android.personalcontext.attribution.proto.AttributionCardData
+import com.android.personalcontext.attribution.proto.AttributionChipData
 import com.android.personalcontext.attribution.proto.AttributionDialogData
 import com.android.personalcontext.attribution.proto.FeedbackDialogCommonData
-import com.android.personalcontext.common.utils.EnumConverters
+import com.android.personalcontext.common.utils.DeeplinkUtils
+import com.android.personalcontext.common.utils.SaferPendingIntent
+import com.android.personalcontext.common.utils.dataSourceEnumToProto
+import com.android.personalcontext.common.utils.dataSourceProtoToEnum
 import com.android.personalcontext.search.AttributionInfo
 import com.android.personalcontext.search.SourceDataApp
 import com.android.personalcontext.shared.proto.PsiAttributionProto.PsiAttributionDeeplink
@@ -33,6 +39,87 @@ import com.android.personalcontext.storage.config.DataSource
 import com.google.protobuf.ByteString
 
 object AttributionUtils {
+
+    /**
+     * Creates a [PendingIntent] to launch the DataAttributionActivity.
+     *
+     * This is just a wrapper of [AttributionUtils] and should only be used for non DUI surfaces.
+     *
+     * @param context The context.
+     * @param attributionInfoList The list of [AttributionInfo] to be included in the dialog. Can be
+     *   empty.
+     * @param clientSessionId Task infra session id, used to collect all the data/logging, which
+     *   will be used for later feedback flow.
+     * @param attributionChipData An optional [AttributionChipData] that, if provided, will be used
+     *   to render a chip in the attribution dialog.
+     * @param useOnDeviceDataOnly Whether to use on-device data only.
+     * @param requestCode The request code for the pending intent. If the requestCode is not unique,
+     *   the pending intent will be canceled and a new one will be created.
+     * @return A [PendingIntent] configured to start the DataAttributionActivity with the
+     *   attribution data, or null if the intent creation fails.
+     */
+    fun createAttributionPendingIntent(
+        context: Context,
+        attributionInfoList: List<AttributionInfo>,
+        clientSessionId: String,
+        attributionChipData: AttributionChipData? = null,
+        useOnDeviceDataOnly: Boolean = false,
+        requestCode: Int,
+    ): PendingIntent? {
+        val psiAttributionDialogData =
+            createPsiAttributionDialogData(
+                context = context,
+                attributionInfoList = attributionInfoList,
+                clientSessionId = clientSessionId,
+                useOnDeviceDataOnly = useOnDeviceDataOnly,
+            )
+        return getDataAttributionPendingIntent(
+            context = context,
+            psiAttributionDialogData = psiAttributionDialogData,
+            attributionChipData = attributionChipData,
+            requestCode = requestCode,
+        )
+    }
+
+    /**
+     * Creates a PendingIntent to launch the DataAttributionActivity.
+     *
+     * @param context The context.
+     * @param psiAttributionDialogData The [AttributionDialogData] used to render the attribution
+     *   dialog.
+     * @param attributionChipData An optional [AttributionChipData] that, if provided, will be used
+     *   to render a chip that represents the data that will be egressed on click.
+     * @param requestCode The request code to associate with the PendingIntent.
+     * @param flags Flags to use when creating the PendingIntent (defaults to FLAG_UPDATE_CURRENT |
+     *   FLAG_IMMUTABLE).
+     * @return A [PendingIntent] configured to start the DataAttributionActivity with the given
+     *   attribution data, or null if the intent creation fails.
+     */
+    fun getDataAttributionPendingIntent(
+        context: Context,
+        psiAttributionDialogData: PsiAttributionDialogData,
+        attributionChipData: AttributionChipData?,
+        requestCode: Int,
+        flags: Int = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    ): PendingIntent? {
+
+        val intent =
+            DataAttributionApi.createDataAttributionIntent(
+                context = context,
+                attributionDialogData = psiAttributionDialogData.dialog,
+                attributionChipData = attributionChipData,
+                sourceDeepLinks =
+                    psiAttributionDialogData.getSourceDeepLinks(context).toTypedArray(),
+            )
+
+        return SaferPendingIntent.getActivityImmutable(
+            /* context = */ context,
+            /* requestCode = */ requestCode,
+            /* intent = */ intent,
+            /* flags = */ flags,
+        )
+    }
+
     fun createPsiAttributionDialogData(
         context: Context,
         attributionInfoList: List<AttributionInfo>,
@@ -62,7 +149,7 @@ object AttributionUtils {
                     it.setDeeplink(deeplinkInfo)
                 }
                 attributionInfo.dataSource?.let { dataSource ->
-                    it.setDataSource(EnumConverters.dataSourceEnumToProto(dataSource))
+                    it.setDataSource(dataSourceEnumToProto(dataSource))
                 }
             }
 
@@ -255,6 +342,21 @@ object AttributionUtils {
         compress(format, quality, output)
         return output.toByteString()
     }
+
+    /**
+     * Gets the source deep links from the [PsiAttributionDialogData].
+     *
+     * @param context The context.
+     * @return A list of [PendingIntent]s, each representing a deep link to the source of the data.
+     */
+    fun PsiAttributionDialogData.getSourceDeepLinks(context: Context): List<PendingIntent?> =
+        deeplinksList.map { deeplink ->
+            DeeplinkUtils.createPendingIntent(
+                context = context,
+                deeplink = deeplink.deeplink,
+                dataSourceType = dataSourceProtoToEnum(deeplink.dataSource),
+            )
+        }
 
     /** Holds the title and subtitle of a single attribution. */
     data class AttributionTexts(val title: String, val subtitle: String?)
