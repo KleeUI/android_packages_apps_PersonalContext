@@ -1,0 +1,64 @@
+/*
+ * Copyright (C) 2025 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.personalcontext.task.processor.magicactions
+
+import com.android.personalcontext.common.processor.Node
+import com.android.personalcontext.common.processor.NodeName
+import com.android.personalcontext.common.producer.ErrorProducerInput
+import com.android.personalcontext.common.task.TaskUtils
+import com.android.personalcontext.magicactions.MagicActionsTaskRequest.MagicActionsE2ETaskRequest
+import com.android.personalcontext.magicactions.MagicActionsTaskRequest.MagicActionsTokenIntentTaskRequest
+import com.android.personalcontext.task.producer.model.ActionClassificationProducerInput
+
+/** Object containing utility functions for processing magic action classification results. */
+internal object MagicActionsProcessorNodes {
+
+    val MAGIC_ACTIONS_CLASSIFICATION_PROCESSOR_NODE_NAME: NodeName =
+        NodeName("magic_actions_classification_processor_node_name")
+    val MAGIC_ACTIONS_PARSER_PROCESSOR_NODE_NAME: NodeName =
+        NodeName("magic_actions_parser_processor_node_name")
+
+    fun getMagicActionsClassificationProcessorNode(pipelineType: PipelineType): Node =
+        Node(
+            MAGIC_ACTIONS_CLASSIFICATION_PROCESSOR_NODE_NAME,
+            buildInput = { processorContext ->
+                when (pipelineType) {
+                    PipelineType.E2E -> {
+                        val magicActionsRequestInput =
+                            TaskUtils.cast<MagicActionsE2ETaskRequest>(processorContext.taskRequest)
+                                .magicActionsRequestInput
+                        ActionClassificationProducerInput(
+                            magicActionsRequestInput.actionClassificationRequest
+                        )
+                    }
+                    PipelineType.TOKEN_INTENT -> {
+                        val magicActionsRequestInput =
+                            TaskUtils.cast<MagicActionsTokenIntentTaskRequest>(
+                                    processorContext.taskRequest
+                                )
+                                .magicActionsRequestInput
+                        ActionClassificationProducerInput(
+                            magicActionsRequestInput.actionClassificationRequest
+                        )
+                    }
+                    PipelineType.TOKEN_PARAM -> {
+                        ErrorProducerInput("Unsupported pipeline type: $pipelineType")
+                    }
+                }
+            },
+        )
+}

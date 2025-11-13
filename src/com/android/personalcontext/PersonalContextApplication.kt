@@ -29,7 +29,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 @HiltAndroidApp(Application::class)
-public class PersonalContextApplication : Hilt_PersonalContextApplication() {
+class PersonalContextApplication : Hilt_PersonalContextApplication() {
 
     @Inject lateinit var magicRecallHandler: MagicRecallHandler
 
