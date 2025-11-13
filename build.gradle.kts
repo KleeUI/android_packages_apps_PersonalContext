@@ -32,6 +32,11 @@ android {
         applicationId = "com.android.personalcontext"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         testApplicationId = "com.android.personalcontext.tests"
+        javaCompileOptions {
+            annotationProcessorOptions {
+                arguments["room.schemaLocation"] = "$projectDir/task/database/schemas"
+            }
+        }
     }
     sourceSets {
         named("main") {
@@ -83,9 +88,11 @@ protobuf {
     }
 }
 dependencies {
+    api(libs.androidx.annotation)
     api(libs.kotlin.stdlib.jdk7)
 
     implementation(libs.androidx.appcompat)
+    implementation(libs.guava)
     implementation("com.google.protobuf:protobuf-javalite:4.33.0")
     implementation("com.google.protobuf:protobuf-kotlin-lite:4.33.0")
     // dagger
@@ -98,8 +105,20 @@ dependencies {
     implementation(libs.dagger.hilt) {
         exclude(group = "com.google.code.findbugs", module = "jsr305")
     }
+    // room
+    implementation(libs.androidx.room.common)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    kapt(libs.androidx.room.compiler)
+    // auto value
+    api(libs.google.auto.value.annotations)
+    kapt(libs.google.auto.value)
+    kapt(libs.google.auto.service)
 }
 // Allow references to dagger/hilt generated code
 kapt {
+    arguments {
+        arg("room.schemaLocation", "$projectDir/task/database/schemas")
+    }
     correctErrorTypes = true
 }

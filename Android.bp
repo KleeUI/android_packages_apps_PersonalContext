@@ -58,6 +58,7 @@ android_library {
         "androidx.annotation_annotation",
         "dagger2",
         "hilt_android",
+        "jsr305",
         "jsr330",
         "kotlinx_coroutines",
         "kotlinx-coroutines-android",
@@ -65,11 +66,15 @@ android_library {
         "kotlin-stdlib",
         "PersonalContextProtoLib",
         "services.core",
+        "androidx.room_room-runtime",
     ],
     kotlincflags: [
         "-Xjvm-default=all",
     ],
-    plugins: ["dagger2-compiler"],
+    plugins: [
+        "dagger2-compiler",
+        "androidx.room_room-compiler-plugin",
+    ],
     resource_dirs: [
         "res",
         "src/**/res",
