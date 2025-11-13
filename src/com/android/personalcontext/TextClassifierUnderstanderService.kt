@@ -25,6 +25,7 @@ import android.service.personalcontext.insight.ActionableInsight
 import android.service.personalcontext.insight.ContextInsight
 import android.service.personalcontext.insight.InsightActionDetails
 import android.service.personalcontext.insight.InsightDisplayDetails
+import android.service.personalcontext.refiner.HintFilter
 import android.service.personalcontext.understander.ContextUnderstanderService
 import android.util.Log
 
@@ -81,6 +82,10 @@ class TextClassifierUnderstanderService : ContextUnderstanderService() {
 
         Log.i(TAG, "Posting ${outputInsights.size} insights to understood")
         understood(outputInsights)
+    }
+
+    override fun onInitializeFilter(): HintFilter {
+        return HintFilter.Builder().addHintClass(TextClassificationHint::class.java, true).build()
     }
 
     private companion object {

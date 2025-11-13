@@ -21,6 +21,7 @@ import android.service.personalcontext.hint.ContextHintWithSignature
 import android.service.personalcontext.hint.ConversationEvent
 import android.service.personalcontext.hint.ConversationHint
 import android.service.personalcontext.insight.ContextInsight
+import android.service.personalcontext.refiner.HintFilter
 import android.service.personalcontext.understander.ContextUnderstanderService
 import android.util.Log
 import com.android.personalcontext.dagger.BackgroundExecutor
@@ -37,6 +38,10 @@ class ChatUnderstanderService : Hilt_ChatUnderstanderService() {
 
     @Inject lateinit var magicRecallHandler: MagicRecallHandler
     @Inject @BackgroundExecutor lateinit var backgroundScope: CoroutineScope
+
+    override fun onInitializeFilter(): HintFilter {
+        return HintFilter.Builder().addHintClass(ConversationHint::class.java, true).build()
+    }
 
     override fun onUnderstand(hints: List<ContextHintWithSignature>) {
         Log.i(TAG, "onUnderstand: ${hints.size}")
