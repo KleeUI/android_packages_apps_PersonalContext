@@ -15,6 +15,7 @@
  */
 package com.android.personalcontext.common.processor
 
+import com.android.personalcontext.common.producer.ProducerCacheManager
 import com.android.personalcontext.common.task.ResponseCode
 import com.android.personalcontext.common.task.TaskResponse
 
@@ -38,14 +39,21 @@ interface Processor {
         graph.getExecutableNodes()
 
     /**
+     * Binds the producer cache tag for the processor.
+     *
+     * @param context The context data of the Processor, which includes the request and all the
+     *   producer outputs.
+     * @param producerCacheManager The [ProducerCacheManager] to manage the producer cache.
+     */
+    fun bindProducerCache(context: ProcessorContext, producerCacheManager: ProducerCacheManager) {}
+
+    /**
      * Generates the response for the task when the task is completed. Storage update can be done in
      * this method.
      *
      * @param context The context data of the Processor, which includes the request and all the
      *   producer outputs.
      * @param responseCode The response code of the task which is provided by the [TaskRunner].
-     * @param documentManager The [DocumentManager] to access the document. It provides the ability
-     *   to update the document at the end of the task.
      */
     suspend fun onResponse(context: ProcessorContext, responseCode: ResponseCode): TaskResponse?
 }

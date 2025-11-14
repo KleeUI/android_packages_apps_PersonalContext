@@ -13,14 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+package com.android.personalcontext.task.cache
 
-package com.android.personalcontext.task.database;
+import java.time.Duration
 
-/**
- * Encryption type to use if File based encryption is enabled. If disabled, this is ignored, and the
- * system default is used.
- */
-public enum DirectBoot {
-    DEVICE, // Use the device credentials (DirectBoot). Available before the user unlocks the device.
-    CREDENTIAL, // Default. The user must unlock the device before this data can be accessed.
+/** The expiration time of the caches. */
+object CacheExpirationTime {
+
+    // The expiration time of the Producer Cache storedin Room DB.
+    val PRODUCER_CACHE_ROOM_DB_EXPIRATION_TIME: Duration = Duration.ofDays(1)
 }

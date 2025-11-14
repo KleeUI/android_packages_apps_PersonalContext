@@ -16,6 +16,11 @@
 
 package com.android.personalcontext.task.processor.chatintentclassification
 
+import com.android.personalcontext.common.cache.Cacheable
+import com.android.personalcontext.common.cache.SessionCacheConverter
+import com.android.personalcontext.common.cache.proto.CacheConverterTypeProto.CacheConverterType
+import com.android.personalcontext.common.proto.SessionResultsProto.ChatIntentClassificationResponseCache
+import com.android.personalcontext.common.proto.SessionResultsProto.SessionData
 import com.android.personalcontext.model.proto.TextClassifierProto.DetectLanguageResponse.ScoredLanguageResult
 import com.android.personalcontext.task.LoggableTaskResponse
 
@@ -31,6 +36,41 @@ data class ChatIntentClassificationResponse(
     val shouldTriggerMagicAction: Boolean,
     val shouldTriggerMagicRecall: Boolean,
     val languagesDetected: List<ScoredLanguageResult> = emptyList(),
-) : LoggableTaskResponse {
+) : LoggableTaskResponse, Cacheable {
     override fun isLoggedInEvaluation(): Boolean = true
+
+    override val cacheConverterType: CacheConverterType =
+        CacheConverterType.TYPE_CHAT_INTENT_CLASSIFICATION_RESPONSE
+}
+
+/** Cache converter for [ChatIntentClassificationResponse]. */
+class ChatIntentClassificationResponseCacheConverter : SessionCacheConverter {
+    override fun toSessionData(cacheable: Cacheable): SessionData {
+        require(cacheable is ChatIntentClassificationResponse) {
+            "Cacheable is not ChatIntentClassificationResponse"
+        }
+
+        return SessionData.newBuilder()
+            .setChatIntentClassificationResponseCache(
+                ChatIntentClassificationResponseCache.newBuilder()
+                    .setIsNotSafe(cacheable.isNotSafe)
+                    .setShouldTriggerMagicAction(cacheable.shouldTriggerMagicAction)
+                    .setShouldTriggerMagicRecall(cacheable.shouldTriggerMagicRecall)
+                    .build()
+            )
+            .build()
+    }
+
+    override fun fromSessionData(sessionData: SessionData): Cacheable {
+        require(sessionData.hasChatIntentClassificationResponseCache()) {
+            "Session data doesn't contain ChatIntentClassificationResponseCache"
+        }
+        with(sessionData.chatIntentClassificationResponseCache) {
+            return ChatIntentClassificationResponse(
+                isNotSafe = this.isNotSafe,
+                shouldTriggerMagicAction = this.shouldTriggerMagicAction,
+                shouldTriggerMagicRecall = this.shouldTriggerMagicRecall,
+            )
+        }
+    }
 }
