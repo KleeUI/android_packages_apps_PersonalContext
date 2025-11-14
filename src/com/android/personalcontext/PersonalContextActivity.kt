@@ -13,13 +13,34 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 package com.android.personalcontext
 
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import com.android.personalcontext.app.debug.EntityDebugScreen
+import dagger.hilt.android.AndroidEntryPoint
 
-class PersonalContextActivity : AppCompatActivity() {
+@AndroidEntryPoint(ComponentActivity::class)
+class PersonalContextActivity : Hilt_PersonalContextActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        setContent { MaterialTheme(colorScheme = darkColorScheme()) { Content() } }
+    }
+}
+
+@Composable
+fun Content() {
+    Scaffold { innerPadding ->
+      Column(modifier = Modifier.padding(innerPadding)) { EntityDebugScreen() }
     }
 }
