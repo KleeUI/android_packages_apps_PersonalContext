@@ -37,6 +37,13 @@ interface ProducerModule {
 
     @Binds
     @IntoMap
+    @LazyClassKey(ActionClassificationProducerInput::class)
+    fun bindActionClassificationProducer(
+        actionClassificationProducer: ActionClassificationProducer
+    ): Producer
+
+    @Binds
+    @IntoMap
     @LazyClassKey(ModelWarmupProducerInput::class)
     fun bindModelWarmupProducer(modelWarmupProducer: ModelWarmupProducer): Producer
 }
