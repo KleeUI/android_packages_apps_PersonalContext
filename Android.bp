@@ -49,6 +49,7 @@ android_library {
     java_version: "21",
     name: "PersonalContextLib",
     manifest: "AndroidManifest.xml",
+    additional_manifests: ["src/com/android/personalcontext/app/debug/AndroidManifest.xml"],
     srcs: [
         "src/**/*.java",
         "src/**/*.kt",
