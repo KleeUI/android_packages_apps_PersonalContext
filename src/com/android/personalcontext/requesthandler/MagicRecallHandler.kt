@@ -13,16 +13,16 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.android.personalcontext
+package com.android.personalcontext.requesthandler
 
 import android.util.Log
-import com.android.personalcontext.common.TimeSource
 import com.android.personalcontext.common.task.SessionEventKey
 import com.android.personalcontext.common.task.SessionType
 import com.android.personalcontext.common.task.SkippingTaskRequest
 import com.android.personalcontext.common.task.TaskManager
 import com.android.personalcontext.common.task.TaskName
 import com.android.personalcontext.common.task.waitUntilCompleted
+import com.android.personalcontext.common.utils.TimeSource
 import com.android.personalcontext.magicrecall.util.MagicRecallUtils.getRecallSkipReason
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessages
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationRequest

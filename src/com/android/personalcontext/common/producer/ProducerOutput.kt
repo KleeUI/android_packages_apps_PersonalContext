@@ -15,6 +15,8 @@
  */
 package com.android.personalcontext.common.producer
 
+import com.android.personalcontext.shared.ProducerType as SharedProducerType
+
 /**
  * The interface that represents the output type of a Producer execution.
  *
@@ -31,7 +33,7 @@ interface ProducerOutput {
 interface CommonProducerOutput : ProducerOutput {
     val message: String
 
-    override fun producerType(): ProducerType = ProducerType.UNKNOWN
+    override fun producerType(): ProducerType = SharedProducerType.PRODUCER_TYPE_UNKNOWN
 }
 
 /**

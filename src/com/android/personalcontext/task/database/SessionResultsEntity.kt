@@ -13,16 +13,15 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+package com.android.personalcontext.task.database
 
-package com.android.personalcontext.common
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import com.android.personalcontext.common.proto.SessionResultsProto.SessionResults
 
-import java.time.Instant
-import javax.inject.Inject
-
-interface TimeSource {
-    fun instant(): Instant
-}
-
-class TimeSourceImpl @Inject constructor() : TimeSource {
-    override fun instant(): Instant = Instant.now()
-}
+/** Entity for session results. */
+@Entity(tableName = "session_results")
+data class SessionResultsEntity(
+    @PrimaryKey var sessionId: Long,
+    var sessionResults: SessionResults,
+)

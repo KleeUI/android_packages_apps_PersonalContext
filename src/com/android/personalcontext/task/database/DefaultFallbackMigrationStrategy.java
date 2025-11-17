@@ -13,13 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.android.personalcontext
 
-import android.os.Bundle
-import androidx.appcompat.app.AppCompatActivity
+package com.android.personalcontext.task.database;
 
-class PersonalContextActivity : AppCompatActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-    }
+import androidx.room.RoomDatabase;
+
+/** No-opt fallback strategy. */
+final class DefaultFallbackMigrationStrategy implements FallbackMigrationStrategy {
+
+    @Override
+    public <T extends RoomDatabase> void apply(RoomDatabase.Builder<T> builder) {}
 }

@@ -16,19 +16,18 @@
 
 package com.android.personalcontext.magicactions.actions
 
-// TODO(b/457388639): Figure out replacement for data attribution dialog in Astrea
-// import com.google.android.apps.miphone.astrea.dataattribution.proto.AttributionChipData
-// import com.google.android.apps.miphone.astrea.dataattribution.proto.AttributionDialogData
 import android.app.PendingIntent
 import android.app.RemoteAction
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import com.android.personalcontext.common.feature.proto.ActionIntent
+import com.android.personalcontext.attribution.proto.AttributionChipData
+import com.android.personalcontext.attribution.proto.AttributionDialogData
 import com.android.personalcontext.common.proto.SessionResultsProto.SuggestionMetadata
 import com.android.personalcontext.common.task.processor.magicactions.PipelineType
 import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionType
 import com.android.personalcontext.model.proto.magicactions.ActionParametersProto
+import com.android.personalcontext.shared.proto.ActionIntent
 import com.android.personalcontext.storage.proto.UserInteractionKtProto.SourceData
 
 /** Represents a specific Android [Intent] required to execute an action. */
@@ -175,13 +174,9 @@ data class ActionData(
     // TODO(b/425470332): make it immutable after the flag is cleaned up.
     var enableOneTapForCueBar: Boolean = false,
     val extras: Bundle? = null,
-    // TODO: b/416067598 - Once all actions provide attribution dialog data, remove the default
-    // value.
-    //    val attributionDialogData: AttributionDialogData? = null,
-    //    // TODO: b/416564613 - PendingIntent is not inspectable / verifiable on delivery, so fill
-    // in here.
-    //    val attributionChipData: AttributionChipData? = null,
-    //    val attributionPendingIntent: PendingIntent? = null,
+    val attributionDialogData: AttributionDialogData? = null,
+    val attributionChipData: AttributionChipData? = null,
+    val attributionPendingIntent: PendingIntent? = null,
     val suggestionMetadata: SuggestionMetadata? = null,
     val parameters: Parameters? = null,
 )

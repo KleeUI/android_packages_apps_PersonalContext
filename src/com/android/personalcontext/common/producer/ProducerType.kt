@@ -19,22 +19,4 @@ package com.android.personalcontext.common.producer
 interface ProducerType {
     /** The unique name of the producer type. */
     val name: String
-
-    companion object {
-        /** A default, unknown producer type. */
-        val UNKNOWN: ProducerType =
-            object : ProducerType {
-                override val name: String = "PRODUCER_TYPE_UNKNOWN"
-            }
-
-        val LOAD_DOCUMENT: ProducerType =
-            object : ProducerType {
-                override val name: String = "LOAD_DOCUMENT"
-            }
-
-        val RESPONSE_PROCESSING: ProducerType =
-            object : ProducerType {
-                override val name: String = "RESPONSE_PROCESSING"
-            }
-    }
 }

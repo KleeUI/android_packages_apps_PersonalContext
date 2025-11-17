@@ -14,14 +14,11 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.common
+package com.android.personalcontext.common.cache
 
-import kotlin.coroutines.CoroutineContext
-import kotlinx.coroutines.CoroutineScope
+import com.android.personalcontext.common.cache.proto.CacheConverterTypeProto.CacheConverterType
 
-internal class PersonalContextCoroutineScope(context: CoroutineContext) : CoroutineScope {
-    override val coroutineContext: CoroutineContext = context
-
-    // CoroutineScope is used intentionally for user-friendly representation
-    override fun toString(): String = "CoroutineScope(coroutineContext=$coroutineContext)"
+/** The interface to provide cache converters. */
+interface CacheConverterProvider {
+    fun getCacheConverter(cacheConverterType: CacheConverterType): CacheConverter?
 }

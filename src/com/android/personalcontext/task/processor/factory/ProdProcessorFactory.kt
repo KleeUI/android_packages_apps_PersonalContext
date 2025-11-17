@@ -16,14 +16,16 @@
 
 package com.android.personalcontext.task.processor.factory
 
-import com.android.personalcontext.common.TimeSource
 import com.android.personalcontext.common.processor.Processor
 import com.android.personalcontext.common.processor.ProcessorFactory
 import com.android.personalcontext.common.processor.ProcessorType as IProcessorType
 import com.android.personalcontext.common.task.TaskRequest
+import com.android.personalcontext.common.utils.TimeSource
 import com.android.personalcontext.common.uuidgenerator.UuidGenerator
+import com.android.personalcontext.magicactions.MagicActionsTaskRequest.MagicActionsE2ETaskRequest
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationProcessor
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationRequest
+import com.android.personalcontext.task.processor.magicactions.MagicActionsProcessor
 import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallProcessor
 import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskRequest
 import javax.inject.Inject
@@ -46,12 +48,15 @@ internal constructor(
         ChatMagicRecallProcessor(timeSource)
     }
 
+    private val magicActionsProcessor: MagicActionsProcessor by lazy { MagicActionsProcessor() }
+
     override fun getProcessor(taskRequest: TaskRequest): Pair<IProcessorType, Processor>? {
         return when (taskRequest) {
             is ChatIntentClassificationRequest ->
                 ProcessorType.CHAT_INTENT_CLASSIFICATION to chatIntentClassificationProcessor
             is ChatMagicRecallTaskRequest ->
                 ProcessorType.CHAT_MAGIC_RECALL to chatMagicRecallProcessor
+            is MagicActionsE2ETaskRequest -> ProcessorType.MAGIC_ACTIONS to magicActionsProcessor
             else -> null
         }
     }

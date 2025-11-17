@@ -17,6 +17,8 @@
 package com.android.personalcontext
 
 import android.app.Application
+import com.android.personalcontext.requesthandler.MagicActionHandler
+import com.android.personalcontext.requesthandler.MagicRecallHandler
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessages
 import dagger.hilt.android.HiltAndroidApp
@@ -27,16 +29,21 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 @HiltAndroidApp(Application::class)
-public class PersonalContextApplication : Hilt_PersonalContextApplication() {
+class PersonalContextApplication : Hilt_PersonalContextApplication() {
 
     @Inject lateinit var magicRecallHandler: MagicRecallHandler
+
+    @Inject lateinit var magicActionHandler: MagicActionHandler
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     override fun onCreate() {
         super.onCreate()
 
-        applicationScope.launch { magicRecallHandler.handleRequest(buildSampleMRChatMessages()) }
+        applicationScope.launch {
+            magicRecallHandler.handleRequest(buildSampleMRChatMessages())
+            magicActionHandler.handleRequest(buildSampleMAChatMessages())
+        }
     }
 
     private fun buildSampleMRChatMessages(): ChatMessages {
