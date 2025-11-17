@@ -34,11 +34,11 @@ import com.android.personalcontext.model.proto.ActionParamExtractionProto.Action
 import com.android.personalcontext.model.proto.magicactions.ActionParametersProto
 import com.android.personalcontext.shared.proto.ActionIntent
 import com.android.personalcontext.storage.proto.UserInteractionKtProto.SourceData
+import java.text.SimpleDateFormat
 import java.time.Duration
 import java.time.Instant
-import kotlinx.coroutines.withTimeoutOrNull
-import java.text.SimpleDateFormat
 import java.util.Date
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Represents a specific Android [Intent] required to execute an action. */
 sealed class Action {

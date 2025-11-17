@@ -102,7 +102,7 @@ class CreateCalendarEventActionTest {
             assertEquals(CalendarContract.Events.CONTENT_URI, actionData?.intent?.data)
             assertEquals(
                 "Meeting",
-                actionData?.intent?.getStringExtra(CalendarContract.Events.TITLE)
+                actionData?.intent?.getStringExtra(CalendarContract.Events.TITLE),
             )
         }
     }
@@ -123,7 +123,7 @@ class CreateCalendarEventActionTest {
             assertNotEquals(null, actionData)
             assertEquals(
                 "com.android.personalcontext.magicactions.MagicActionsTrampolineActivity",
-                actionData?.intent?.component?.className
+                actionData?.intent?.component?.className,
             )
             assertEquals(ActionIntent.newBuilder().build(), actionData?.actionIntent)
         }
