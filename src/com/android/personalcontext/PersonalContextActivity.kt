@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.app.debug
+package com.android.personalcontext
 
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
@@ -31,7 +31,7 @@ import com.android.personalcontext.app.debug.EntityDebugScreen
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint(ComponentActivity::class)
-class DebugActivity : Hilt_DebugActivity() {
+class PersonalContextActivity : Hilt_PersonalContextActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent { MaterialTheme(colorScheme = darkColorScheme()) { Content() } }

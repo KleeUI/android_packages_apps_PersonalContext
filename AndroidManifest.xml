@@ -22,6 +22,15 @@
     <application
         android:label="Personal Context"
         android:name=".PersonalContextApplication">
+        <activity android:name=".PersonalContextActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Transparent">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name=".TextClassifierUnderstanderService"
             android:enabled="true"
