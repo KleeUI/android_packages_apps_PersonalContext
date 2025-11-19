@@ -110,10 +110,6 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     kapt(libs.androidx.room.compiler)
-    // auto value
-    api(libs.google.auto.value.annotations)
-    kapt(libs.google.auto.value)
-    kapt(libs.google.auto.service)
 }
 // Allow references to dagger/hilt generated code
 kapt {

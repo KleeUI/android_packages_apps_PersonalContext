@@ -49,8 +49,8 @@ import kotlinx.coroutines.sync.withLock
 class TaskDatabaseAgentImpl
 @Inject
 internal constructor(
-    @TaskDatabaseRoom private val sessionDataDao: SessionDataDao,
-    @TaskDatabaseRoom private val producerCacheDao: ProducerCacheDao,
+    private val sessionDataDao: SessionDataDao,
+    private val producerCacheDao: ProducerCacheDao,
     @BackgroundExecutor private val backgroundScope: CoroutineScope,
     private val cacheConverterProvider: CacheConverterProvider,
     private val timeSource: TimeSource,

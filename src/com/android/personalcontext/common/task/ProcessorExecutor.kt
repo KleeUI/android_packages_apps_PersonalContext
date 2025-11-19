@@ -17,6 +17,7 @@
 package com.android.personalcontext.common.task
 
 import android.util.Log
+import com.android.personalcontext.common.cache.Cacheable
 import com.android.personalcontext.common.processor.NextStep
 import com.android.personalcontext.common.processor.Node
 import com.android.personalcontext.common.processor.NodeGroup
@@ -30,18 +31,21 @@ import com.android.personalcontext.common.processor.ProcessorSignal.NodeCompleti
 import com.android.personalcontext.common.processor.ProcessorSignal.NodeRuntimeEvent
 import com.android.personalcontext.common.processor.ProcessorType
 import com.android.personalcontext.common.processor.ValidationResult
+import com.android.personalcontext.common.producer.CacheKey
 import com.android.personalcontext.common.producer.CommonProducerOutput
 import com.android.personalcontext.common.producer.ErrorProducerInput
 import com.android.personalcontext.common.producer.ErrorProducerOutput
 import com.android.personalcontext.common.producer.NullProducerInput
 import com.android.personalcontext.common.producer.NullProducerOutput
 import com.android.personalcontext.common.producer.Producer
+import com.android.personalcontext.common.producer.ProducerCacheManager
 import com.android.personalcontext.common.producer.ProducerErrorCode
 import com.android.personalcontext.common.producer.ProducerEvent
 import com.android.personalcontext.common.producer.ProducerInput
 import com.android.personalcontext.common.producer.ProducerMetadata
 import com.android.personalcontext.common.producer.ProducerOutput
 import com.android.personalcontext.common.producer.ProducerType
+import com.android.personalcontext.common.producer.Recoverable
 import com.android.personalcontext.common.producer.SkipProducerInput
 import com.android.personalcontext.common.producer.SkipProducerOutput
 import com.android.personalcontext.common.task.TaskRunner.TaskResponseWrapper
@@ -61,6 +65,7 @@ import kotlinx.coroutines.launch
 class ProcessorExecutor
 @Inject
 internal constructor(
+    private val producerCacheManager: ProducerCacheManager,
     private val lifecycleObserver: LifecycleObserver,
     private val producers: Map<Class<*>, @JvmSuppressWildcards Provider<Producer>>,
     private val timeSource: TimeSource,
@@ -108,6 +113,9 @@ internal constructor(
             buildProcessorContext(taskRequest, taskMetadata, producerData, runtimeEventData)
         // The processor error reason from the producer.
         var processorErrorReason: ProcessorErrorReason? = null
+
+        // Bind the producer cache tag for the processor.
+        processor.bindProducerCache(initialProcessorContext, producerCacheManager)
 
         // Send a start node name to trigger the processor execution. The ProcessorSignal's node
         // name
@@ -321,7 +329,7 @@ internal constructor(
                                         processorType,
                                     )
                                 }
-                                .onFailure {
+                                .onFailure { throwable ->
                                     Log.w(
                                         TAG,
                                         "Unhandled Throwable in logNodeComplete for node [${nodeName.value}].",
@@ -512,6 +520,34 @@ internal constructor(
 
         var retryCount = 0
         var producerDataWrapper: ProducerDataWrapper? = null
+        var inputCacheKey: CacheKey? = null
+
+        if (producer is Recoverable) {
+            inputCacheKey = producer.generateCacheKey(producerInput)
+            val producerOutput =
+                producer.tryToRecoverOutputFromCache(
+                    producerInput,
+                    requireNotNull(inputCacheKey),
+                    producerCacheManager,
+                )
+            if (producerOutput != NullProducerOutput()) {
+                producerDataWrapper =
+                    ProducerDataWrapper(
+                        output = producerOutput,
+                        metadata =
+                            ProducerMetadata(
+                                startTime = startTime,
+                                endTime = timeSource.instant(),
+                                validationResult =
+                                    node.onComplete(
+                                        processorContext + (node.nodeName to producerOutput)
+                                    ),
+                                recoveredFromCache = true,
+                            ),
+                    )
+                // Currently don't support recoverable producer signals.
+            }
+        }
 
         if (producerDataWrapper == null) {
 
@@ -576,6 +612,23 @@ internal constructor(
             )
 
             return producerDataWrapper
+        }
+
+        if (producerDataWrapper.metadata.recoveredFromCache) {
+            Log.i(TAG, "Node [${nodeName.value}] recovered from cache.")
+        } else {
+            if (
+                producer is Recoverable &&
+                    inputCacheKey != null &&
+                    producerDataWrapper.output is Cacheable
+            ) {
+                Log.i(TAG, "Writing Node [${nodeName.value}]'s output to cache.")
+                producerCacheManager.writeToCache(
+                    producerDataWrapper.output,
+                    inputCacheKey,
+                    processorType.toString() + " - " + node.nodeName.value,
+                )
+            }
         }
 
         return producerDataWrapper

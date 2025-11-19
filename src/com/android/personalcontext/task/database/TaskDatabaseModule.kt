@@ -16,11 +16,14 @@
 
 package com.android.personalcontext.task.database
 
+import android.content.Context
+import androidx.room.Room
 import com.android.personalcontext.common.task.TaskDatabaseAgent
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
@@ -36,14 +39,20 @@ internal interface TaskDatabaseModule {
 
         @Provides
         @Singleton
-        @BindRoomDatabaseDaos
-        @TaskDatabaseRoom
-        fun provideTaskDatabaseConfig(): RoomDatabaseDaosConfig<TaskDatabase> {
-            return RoomDatabaseDaosConfig.builder<TaskDatabase>()
-                .setName(DATABASE_NAME)
-                .setFallbackMigrationStrategy(DestructiveMigration.create())
-                .setStorage(StorageSpec.create(StorageType.DATABASES))
-                .build()
+        fun provideTaskDatabase(@ApplicationContext context: Context): TaskDatabase {
+            return Room.databaseBuilder(context, TaskDatabase::class.java, DATABASE_NAME).build()
+        }
+
+        @Provides
+        @Singleton
+        fun provideProducerCacheDao(database: TaskDatabase): ProducerCacheDao {
+            return database.producerCacheDao()
+        }
+
+        @Provides
+        @Singleton
+        fun provideSessionDataDao(database: TaskDatabase): SessionDataDao {
+            return database.sessionDataDao()
         }
     }
 }

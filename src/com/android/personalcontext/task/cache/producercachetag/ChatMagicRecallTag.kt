@@ -14,11 +14,9 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.task.database
+package com.android.personalcontext.task.cache.producercachetag
 
-import androidx.room.RoomDatabase
+import com.android.personalcontext.common.producer.ProducerCacheTag
 
-/** Configures the fallback strategy for migrations for a Room database. */
-sealed interface FallbackMigrationStrategy {
-    fun <T : RoomDatabase> apply(builder: RoomDatabase.Builder<T>)
-}
+/** This is the Producer Cache tag for the Chat Magic Recall task. */
+data class ChatMagicRecallTag(override val name: String) : ProducerCacheTag

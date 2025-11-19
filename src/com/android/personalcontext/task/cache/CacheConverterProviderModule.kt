@@ -14,13 +14,20 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.task.database;
+package com.android.personalcontext.task.cache
 
-import androidx.room.RoomDatabase;
+import com.android.personalcontext.common.cache.CacheConverterProvider
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
 
-/** No-opt fallback strategy. */
-final class DefaultFallbackMigrationStrategy implements FallbackMigrationStrategy {
-
-    @Override
-    public <T extends RoomDatabase> void apply(RoomDatabase.Builder<T> builder) {}
+/** Provides the [CacheConverter] for the cache task. */
+@Module
+@InstallIn(SingletonComponent::class)
+interface CacheConverterProviderModule {
+    @Binds
+    fun bindCacheConverterProvider(
+        cacheConverterProvider: CacheConverterProviderImpl
+    ): CacheConverterProvider
 }
