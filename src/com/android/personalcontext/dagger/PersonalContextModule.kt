@@ -24,7 +24,6 @@ import dagger.Provides
 import dagger.Reusable
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import java.util.concurrent.Executor
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -39,23 +38,20 @@ abstract class PersonalContextModule {
     @Binds abstract fun bindTimeSource(impl: TimeSourceImpl): TimeSource
 
     companion object {
-        @BackgroundExecutor
+
+        @BackgroundContext
         @Provides
-        fun provideBackgroundExecutor(): Executor {
+        fun provideBackgroundContext(): CoroutineContext {
             val nThreads = Runtime.getRuntime().availableProcessors()
-            return ThreadPoolExecutor(
+            val executor =
+                ThreadPoolExecutor(
                     nThreads,
                     nThreads,
                     1L,
                     TimeUnit.SECONDS,
                     LinkedBlockingQueue<Runnable>(),
                 )
-        }
-
-        @BackgroundContext
-        @Provides
-        fun provideBackgroundContext(@BackgroundExecutor backgroundExecutor: Executor): CoroutineContext {
-            return backgroundExecutor.asCoroutineDispatcher()
+            return executor.asCoroutineDispatcher()
         }
 
         @Provides
