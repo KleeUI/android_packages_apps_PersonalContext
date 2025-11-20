@@ -31,6 +31,17 @@ interface TaskManager {
     // These APIs will modify session data or session internal states.
     /**
      * Creates a session with given ttl. The session will be automatically closed after the ttl.
+     * Session will be created successfully under the following conditions:
+     * 1. It passes the SessionEligibility check. The eligibility check result is stored in the
+     *    session data.
+     * 2. It passes the System Health check. The system health check result is stored in the session
+     *    data.
+     *
+     * Note:
+     * 1. If the session data is not created successfully, a SessionView with empty session data
+     *    will be returned.
+     * 2. All the session creation will be logged even if the session data is not created
+     *    successfully due to eligibility or system health check failures.
      *
      * @param ttl the ttl of the session.
      * @param sessionType the type of the session.
@@ -57,6 +68,14 @@ interface TaskManager {
     /**
      * Tries to refer to the most recent matched session or creates a new session if no matched
      * session is found with the given taskSubmitFn.
+     *
+     * Note:
+     * 1. Regardless of referred or not, eligibility will be checked and return empty session data
+     *    if the eligibility check fails.
+     * 2. System health check is not performed when referring to a session, but will be checked when
+     *    creating a new session.
+     * 3. All the session creation will be logged even if the session data is not created
+     *    successfully due to eligibility or system health check failures.
      *
      * @param ttl the ttl of the session.
      * @param sessionType the type of the session to refer to.
