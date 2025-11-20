@@ -21,6 +21,7 @@ plugins {
     id("com.google.protobuf")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.kapt")
+    id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.dagger.hilt.android") version "2.44" apply false
 }
 val androidTop = extra["ANDROID_TOP"].toString()
@@ -93,6 +94,7 @@ dependencies {
 
     implementation(libs.androidx.appcompat)
     implementation(libs.guava)
+    implementation(libs.kotlinx.coroutines.guava)
     implementation("com.google.protobuf:protobuf-javalite:4.33.0")
     implementation("com.google.protobuf:protobuf-kotlin-lite:4.33.0")
     // testing
@@ -112,6 +114,14 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     kapt(libs.androidx.room.compiler)
+    //appsearch
+    implementation(libs.androidx.appsearch)
+    implementation(libs.androidx.appsearch.platform.storage)
+    //compose
+    implementation(libs.compose.runtime)
+    implementation(libs.compose.material3)
+    implementation(libs.androidx.activity.compose)
+    implementation("androidx.hilt:hilt-lifecycle-viewmodel-compose@aar")
     // auto value
     api(libs.google.auto.value.annotations)
     kapt(libs.google.auto.value)
