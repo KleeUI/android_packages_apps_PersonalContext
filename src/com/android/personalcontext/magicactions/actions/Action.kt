@@ -16,11 +16,16 @@
 
 package com.android.personalcontext.magicactions.actions
 
+import android.Manifest
 import android.app.PendingIntent
 import android.app.RemoteAction
+import android.app.usage.UsageStats
+import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
+import android.util.Slog
 import com.android.personalcontext.attribution.proto.AttributionChipData
 import com.android.personalcontext.attribution.proto.AttributionDialogData
 import com.android.personalcontext.common.proto.SessionResultsProto.SuggestionMetadata
@@ -29,26 +34,130 @@ import com.android.personalcontext.model.proto.ActionParamExtractionProto.Action
 import com.android.personalcontext.model.proto.magicactions.ActionParametersProto
 import com.android.personalcontext.shared.proto.ActionIntent
 import com.android.personalcontext.storage.proto.UserInteractionKtProto.SourceData
+import java.time.Duration
+import java.time.Instant
+import kotlinx.coroutines.withTimeoutOrNull
+import java.text.SimpleDateFormat
+import java.util.Date
 
 /** Represents a specific Android [Intent] required to execute an action. */
-interface Action {
+sealed class Action {
+    protected abstract val appContext: Context
+    private val usageStatsManager: UsageStatsManager by lazy {
+        appContext.getSystemService(UsageStatsManager::class.java)
+    }
 
     /*
      * Builds the [ActionData] for this [Action] given the [Parameters].
      */
-    suspend fun buildActionData(
+    abstract suspend fun buildActionData(
         actionType: ActionType,
         parameters: Parameters,
         pipelineType: PipelineType,
         trampolineActivitySessionId: Long?,
         rejectPastTime: Boolean,
         sourceDataList: List<SourceData>,
+        checkAppUsage: Boolean,
     ): ActionData?
+
+    /**
+     * Gets the package usage stats for the given package names.
+     *
+     * @param packageNames The package names to get usage stats for.
+     * @param duration The duration to get usage stats for.
+     * @return A map of package name to usage stats, or null if an error occurred.
+     */
+    protected suspend fun getPackageUsageStats(
+        packageNames: Collection<String>,
+        duration: Duration = DEFAULT_APP_USAGE_DURATION,
+    ): Map<String, UsageStats>? {
+        if (
+            appContext.checkSelfPermission(Manifest.permission.PACKAGE_USAGE_STATS) !=
+                PackageManager.PERMISSION_GRANTED
+        ) {
+            Slog.d(TAG, "Permission not granted to Query package stats")
+            return null
+        }
+
+        val currentTimeMillis = Instant.now().toEpochMilli()
+        val durationStartTimeMillis = currentTimeMillis - duration.toMillis()
+
+        val packageUsageStats =
+            withTimeoutOrNull(QUERY_USAGE_STATS_MANAGER_TIMEOUT_MILLIS) {
+                usageStatsManager.queryAndAggregateUsageStats(
+                    durationStartTimeMillis,
+                    currentTimeMillis,
+                )
+            }
+
+        if (packageUsageStats == null) {
+            Slog.d(TAG, "Usage stats not found")
+            return null
+        }
+
+        return packageUsageStats.filterKeys { packageNames.contains(it) }
+    }
+
+    /**
+     * Checks if the app is used in the given duration.
+     *
+     * @param clock The clock to use for timing.
+     * @param duration The duration to check app usage for.
+     * @return True if the app is used in the given duration, false otherwise.
+     */
+    protected suspend fun isAppUsedInDuration(
+        packageName: String,
+        duration: Duration = DEFAULT_APP_USAGE_DURATION,
+    ): Boolean {
+        val installedTimestamp = getInstalledTimestamp(packageName)
+        if (installedTimestamp == null || installedTimestamp == 0L) {
+            return false
+        }
+        if (Instant.now().toEpochMilli() - installedTimestamp < duration.toMillis()) {
+            return true
+        }
+        val packageUsageStats =
+            getPackageUsageStats(setOf(packageName), duration)?.get(packageName) ?: return false
+        return packageUsageStats.lastTimeUsed >= Instant.now().toEpochMilli() - duration.toMillis()
+    }
+
+    protected fun buildTrampolineActivityIntentWithExtras(
+        appContext: Context,
+        bundleExtras: Bundle,
+    ): Intent {
+        val intent =
+            Intent().apply {
+                setClassName(appContext.packageName, TRAMPOLINE_ACTIVITY)
+                putExtras(bundleExtras)
+            }
+        return intent
+    }
+
+    /**
+     * Gets the timestamp when the app was first installed.
+     *
+     * @return The timestamp when the app was first installed, or null if an error occurred.
+     */
+    protected fun getInstalledTimestamp(packageName: String): Long? {
+        val packageManager = appContext.packageManager
+        val packageInfo = packageManager.getPackageInfo(packageName, 0)
+        return packageInfo?.firstInstallTime
+    }
+
+    /** Format a date time into something human readable. */
+    fun formatDateTime(epochMillis: Long): String {
+        return SimpleDateFormat.getDateTimeInstance().format(Date(epochMillis))
+    }
 
     companion object {
         const val SESSION_ID_KEY = "session_id"
         const val ACTION_KEY = "action"
         const val TARGET_INTENT = "target_intent"
+        private const val TRAMPOLINE_ACTIVITY =
+            "com.android.personalcontext.magicactions.MagicActionsTrampolineActivity"
+        val DEFAULT_APP_USAGE_DURATION: Duration = Duration.ofDays(14)
+        private const val QUERY_USAGE_STATS_MANAGER_TIMEOUT_MILLIS = 50L
+        const val TAG = "Action"
     }
 }
 

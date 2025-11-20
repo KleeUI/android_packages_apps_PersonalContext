@@ -48,7 +48,7 @@ android {
             res.setSrcDirs(listOf("$projectDir/res", "$projectDir/src/**/res"))
         }
         named("test") {
-            java.setSrcDirs(listOf("$projectDir/tests/multivalentTests/src"))
+            java.setSrcDirs(listOf("$projectDir/tests/multivalent/src"))
             resources.setSrcDirs(listOf("$projectDir/tests/config"))
             manifest.srcFile("$projectDir/tests/AndroidManifest.xml")
             res.setSrcDirs(listOf("$projectDir/tests/multivalentScreenshotTests/res"))
@@ -95,6 +95,8 @@ dependencies {
     implementation(libs.guava)
     implementation("com.google.protobuf:protobuf-javalite:4.33.0")
     implementation("com.google.protobuf:protobuf-kotlin-lite:4.33.0")
+    // testing
+    implementation("androidx.test.ext:junit-ktx:1.3.0")
     // dagger
     api(libs.dagger)
     api(libs.dagger.android)
@@ -110,6 +112,18 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     kapt(libs.androidx.room.compiler)
+    // auto value
+    api(libs.google.auto.value.annotations)
+    kapt(libs.google.auto.value)
+    kapt(libs.google.auto.service)
+    // Test deps
+    testImplementation("androidx.test.ext:junit-ktx:1.3.0")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.11.1")
+    testImplementation("androidx.test:core:1.5.0")
+    testImplementation("org.mockito:mockito-core:5.11.0")
+    testImplementation("org.mockito.kotlin:mockito-kotlin:5.2.1")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
 }
 // Allow references to dagger/hilt generated code
 kapt {
