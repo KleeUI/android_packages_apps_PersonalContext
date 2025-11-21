@@ -53,6 +53,9 @@ android {
             manifest.srcFile("$projectDir/AndroidManifest.xml")
             res.setSrcDirs(listOf("$projectDir/res", "$projectDir/src/**/res"))
         }
+        named("debug") {
+            manifest.srcFile("$projectDir/src/com/android/personalcontext/app/debug/AndroidManifest.xml")
+        }
         named("test") {
             java.setSrcDirs(listOf("$projectDir/tests/multivalent/src"))
             resources.setSrcDirs(listOf("$projectDir/tests/config"))
