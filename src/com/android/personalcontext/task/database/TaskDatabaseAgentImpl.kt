@@ -20,6 +20,7 @@ import android.util.Log
 import com.android.personalcontext.common.cache.CacheConverterProvider
 import com.android.personalcontext.common.cache.Cacheable
 import com.android.personalcontext.common.cache.SessionCacheConverter
+import com.android.personalcontext.common.config.ConfigProvider
 import com.android.personalcontext.common.proto.SessionResultsProto.SessionEvent as SessionEventProto
 import com.android.personalcontext.common.proto.SessionResultsProto.SessionResults as SessionResultsProto
 import com.android.personalcontext.common.task.ResponseCode
@@ -38,7 +39,6 @@ import com.android.personalcontext.dagger.BackgroundExecutor
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
@@ -53,12 +53,12 @@ internal constructor(
     private val producerCacheDao: ProducerCacheDao,
     @BackgroundExecutor private val backgroundScope: CoroutineScope,
     private val cacheConverterProvider: CacheConverterProvider,
+    private val configProvider: ConfigProvider,
     private val timeSource: TimeSource,
 ) : TaskDatabaseAgent {
 
     private val sessionTableMutex = Mutex()
-    // TODO(jiuyu): This should come from config
-    private val sessionCacheMaxTtl: Duration = 1.days
+    private val sessionCacheMaxTtl: Duration = configProvider.config.sessionFlag.sessionCacheMaxTtl
 
     override suspend fun insertSessionMetadata(sessionId: Long, sessionMetadata: SessionMetadata) {
         val searchableTtlMs = sessionMetadata.sessionResultsTag?.searchableTtlMs ?: 0L
@@ -317,6 +317,6 @@ internal constructor(
     }
 
     private companion object {
-        private val TAG = "TaskDatabaseAgentImpl"
+        private const val TAG = "TaskDatabaseAgentImpl"
     }
 }
