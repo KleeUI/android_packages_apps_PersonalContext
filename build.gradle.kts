@@ -39,6 +39,11 @@ android {
             }
         }
     }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
     sourceSets {
         named("main") {
             java.srcDir("$projectDir/src")
@@ -97,8 +102,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.guava)
     implementation("com.google.protobuf:protobuf-javalite:4.33.0")
     implementation("com.google.protobuf:protobuf-kotlin-lite:4.33.0")
-    // testing
-    implementation("androidx.test.ext:junit-ktx:1.3.0")
     // dagger
     api(libs.dagger)
     api(libs.dagger.android)
@@ -127,13 +130,11 @@ dependencies {
     kapt(libs.google.auto.value)
     kapt(libs.google.auto.service)
     // Test deps
-    testImplementation("androidx.test.ext:junit-ktx:1.3.0")
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.11.1")
-    testImplementation("androidx.test:core:1.5.0")
-    testImplementation("org.mockito:mockito-core:5.11.0")
-    testImplementation("org.mockito.kotlin:mockito-kotlin:5.2.1")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
+    testImplementation(libs.androidx.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.mockito.kotlin)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
 // Allow references to dagger/hilt generated code
 kapt {
