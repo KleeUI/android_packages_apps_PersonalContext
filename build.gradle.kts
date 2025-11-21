@@ -35,7 +35,7 @@ android {
         testApplicationId = "com.android.personalcontext.tests"
         javaCompileOptions {
             annotationProcessorOptions {
-                arguments["room.schemaLocation"] = "$projectDir/task/database/schemas"
+                arguments["room.schemaLocation"] = "$projectDir/src/com/android/personalcontext/task/database/schemas"
             }
         }
     }
@@ -117,10 +117,10 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     kapt(libs.androidx.room.compiler)
-    //appsearch
+    // appsearch
     implementation(libs.androidx.appsearch)
     implementation(libs.androidx.appsearch.platform.storage)
-    //compose
+    // compose
     implementation(libs.compose.runtime)
     implementation(libs.compose.material3)
     implementation(libs.androidx.activity.compose)
@@ -139,7 +139,7 @@ dependencies {
 // Allow references to dagger/hilt generated code
 kapt {
     arguments {
-        arg("room.schemaLocation", "$projectDir/task/database/schemas")
+        arg("room.schemaLocation", "$projectDir/src/com/android/personalcontext/task/database/schemas")
     }
     correctErrorTypes = true
 }
