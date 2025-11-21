@@ -127,6 +127,8 @@ dependencies {
     implementation(libs.compose.runtime)
     implementation(libs.compose.material3)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.lifecycle.viewmodel.compose)
+    implementation("androidx.hilt:hilt-lifecycle-viewmodel@aar")
     implementation("androidx.hilt:hilt-lifecycle-viewmodel-compose@aar")
     // auto value
     api(libs.google.auto.value.annotations)
