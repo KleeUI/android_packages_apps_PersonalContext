@@ -16,8 +16,8 @@
 
 package com.android.personalcontext.common.task
 
-import com.android.personalcontext.common.support.EnumConverter
-import com.android.personalcontext.common.support.Mapping
+import com.android.personalcontext.common.utils.EnumConverter
+import com.android.personalcontext.common.utils.Mapping
 
 /**
  * The interface of a task request.
