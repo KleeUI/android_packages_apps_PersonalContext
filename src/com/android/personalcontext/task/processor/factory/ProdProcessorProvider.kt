@@ -16,8 +16,8 @@
 
 package com.android.personalcontext.task.processor.factory
 
+import com.android.personalcontext.common.config.ConfigProvider
 import com.android.personalcontext.common.processor.Processor
-import com.android.personalcontext.common.processor.ProcessorFactory
 import com.android.personalcontext.common.processor.ProcessorType as IProcessorType
 import com.android.personalcontext.common.task.TaskRequest
 import com.android.personalcontext.common.utils.TimeSource
@@ -31,31 +31,32 @@ import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTas
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** The production implementation of [ProcessorFactory]. */
+/** The production provider of [Processor]s. */
 @Singleton
-class ProdProcessorFactory
+class ProdProcessorProvider
 @Inject
 internal constructor(
     private val documentIdGenerator: UuidGenerator<String>,
     private val timeSource: TimeSource,
-) : ProcessorFactory {
-
-    private val chatIntentClassificationProcessor: ChatIntentClassificationProcessor by lazy {
-        ChatIntentClassificationProcessor()
-    }
+    private val configProvider: ConfigProvider,
+) {
 
     private val chatMagicRecallProcessor: ChatMagicRecallProcessor by lazy {
         ChatMagicRecallProcessor(timeSource)
     }
 
+    private val chatIntentClassificationProcessor: ChatIntentClassificationProcessor by lazy {
+        ChatIntentClassificationProcessor()
+    }
+
     private val magicActionsProcessor: MagicActionsProcessor by lazy { MagicActionsProcessor() }
 
-    override fun getProcessor(taskRequest: TaskRequest): Pair<IProcessorType, Processor>? {
+    fun getProcessor(taskRequest: TaskRequest): Pair<IProcessorType, Processor>? {
         return when (taskRequest) {
-            is ChatIntentClassificationRequest ->
-                ProcessorType.CHAT_INTENT_CLASSIFICATION to chatIntentClassificationProcessor
             is ChatMagicRecallTaskRequest ->
                 ProcessorType.CHAT_MAGIC_RECALL to chatMagicRecallProcessor
+            is ChatIntentClassificationRequest ->
+                ProcessorType.CHAT_INTENT_CLASSIFICATION to chatIntentClassificationProcessor
             is MagicActionsE2ETaskRequest -> ProcessorType.MAGIC_ACTIONS to magicActionsProcessor
             else -> null
         }
