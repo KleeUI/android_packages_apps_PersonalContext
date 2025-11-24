@@ -17,10 +17,10 @@
 */
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.android.personalcontext.app.debug">
+   package="com.android.personalcontext">
     <application>
         <activity
-          android:name=".DebugActivity"
+          android:name=".app.debug.DebugActivity"
           android:label="Personal Context Debug"
           android:exported="true"
           android:theme="@style/Theme.Transparent">

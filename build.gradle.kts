@@ -21,6 +21,7 @@ plugins {
     id("com.google.protobuf")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.kapt")
+    id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.dagger.hilt.android") version "2.44" apply false
 }
 val androidTop = extra["ANDROID_TOP"].toString()
@@ -34,8 +35,13 @@ android {
         testApplicationId = "com.android.personalcontext.tests"
         javaCompileOptions {
             annotationProcessorOptions {
-                arguments["room.schemaLocation"] = "$projectDir/task/database/schemas"
+                arguments["room.schemaLocation"] = "$projectDir/src/com/android/personalcontext/task/database/schemas"
             }
+        }
+    }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
         }
     }
     sourceSets {
@@ -47,8 +53,11 @@ android {
             manifest.srcFile("$projectDir/AndroidManifest.xml")
             res.setSrcDirs(listOf("$projectDir/res", "$projectDir/src/**/res"))
         }
+        named("debug") {
+            manifest.srcFile("$projectDir/src/com/android/personalcontext/app/debug/AndroidManifest.xml")
+        }
         named("test") {
-            java.setSrcDirs(listOf("$projectDir/tests/multivalentTests/src"))
+            java.setSrcDirs(listOf("$projectDir/tests/multivalent/src"))
             resources.setSrcDirs(listOf("$projectDir/tests/config"))
             manifest.srcFile("$projectDir/tests/AndroidManifest.xml")
             res.setSrcDirs(listOf("$projectDir/tests/multivalentScreenshotTests/res"))
@@ -93,6 +102,7 @@ dependencies {
 
     implementation(libs.androidx.appcompat)
     implementation(libs.guava)
+    implementation(libs.kotlinx.coroutines.guava)
     implementation("com.google.protobuf:protobuf-javalite:4.33.0")
     implementation("com.google.protobuf:protobuf-kotlin-lite:4.33.0")
     // dagger
@@ -110,15 +120,31 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     kapt(libs.androidx.room.compiler)
+    // appsearch
+    implementation(libs.androidx.appsearch)
+    implementation(libs.androidx.appsearch.platform.storage)
+    // compose
+    implementation(libs.compose.runtime)
+    implementation(libs.compose.material3)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.lifecycle.viewmodel.compose)
+    implementation("androidx.hilt:hilt-lifecycle-viewmodel@aar")
+    implementation("androidx.hilt:hilt-lifecycle-viewmodel-compose@aar")
     // auto value
     api(libs.google.auto.value.annotations)
     kapt(libs.google.auto.value)
     kapt(libs.google.auto.service)
+    // Test deps
+    testImplementation(libs.androidx.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.mockito.kotlin)
+    testImplementation(libs.kotlinx.coroutines.test)
 }
 // Allow references to dagger/hilt generated code
 kapt {
     arguments {
-        arg("room.schemaLocation", "$projectDir/task/database/schemas")
+        arg("room.schemaLocation", "$projectDir/src/com/android/personalcontext/task/database/schemas")
     }
     correctErrorTypes = true
 }

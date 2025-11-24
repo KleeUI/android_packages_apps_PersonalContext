@@ -18,7 +18,6 @@ syntax = "proto3";
 package com.android.personalcontext.storage.proto;
 
 import "shared/proto/recall_suggestion_metadata.proto";
-//import "third_party/protobuf/cpp_features.proto";
 
 option java_package = "com.android.personalcontext.storage.proto";
 option java_outer_classname = "UserInteractionKtProto";

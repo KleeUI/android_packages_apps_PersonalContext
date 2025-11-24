@@ -82,10 +82,7 @@ android_library {
         "dagger2-compiler",
         "androidx.room_room-compiler-plugin",
     ],
-    resource_dirs: [
-        "res",
-        "src/**/res",
-    ],
+    resource_dirs: ["res"],
     platform_apis: true,
 }
 

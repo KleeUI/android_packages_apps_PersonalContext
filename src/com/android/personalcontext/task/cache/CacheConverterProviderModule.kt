@@ -14,19 +14,20 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.task.database;
+package com.android.personalcontext.task.cache
 
-import java.lang.annotation.ElementType;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
-import java.lang.annotation.Target;
+import com.android.personalcontext.common.cache.CacheConverterProvider
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
 
-/**
- * An annotation for an @Provides method that generates a module that provides all DAOs within the
- * given RoomDatabase.
- *
- * <p>This annotation is for non-account-scoped data only.
- */
-@Retention(RetentionPolicy.CLASS)
-@Target({ElementType.METHOD})
-public @interface BindRoomDatabaseDaos {}
+/** Provides the [CacheConverter] for the cache task. */
+@Module
+@InstallIn(SingletonComponent::class)
+interface CacheConverterProviderModule {
+    @Binds
+    fun bindCacheConverterProvider(
+        cacheConverterProvider: CacheConverterProviderImpl
+    ): CacheConverterProvider
+}

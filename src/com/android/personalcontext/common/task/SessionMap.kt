@@ -26,6 +26,7 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -92,7 +93,14 @@ internal constructor(
         }
     }
 
-    suspend fun removeSession(sessionId: Long) {
+    suspend fun removeSession(sessionId: Long, ttlMs: Long) {
+        // Delaying session removal improves the possibility of finding the session directly in
+        // memory for quick retrieval, avoiding the need to query the database.
+        if (ttlMs > 0) {
+            Log.i(TAG, "delaying session removal for $ttlMs ms, sessionId: $sessionId")
+            delay(ttlMs.milliseconds)
+        }
+
         mutex.withLock {
             Log.i(TAG, "removeSession: $sessionId")
             sessions.remove(sessionId)
@@ -102,6 +110,7 @@ internal constructor(
     suspend fun removeAllSessions() {
         mutex.withLock {
             Log.i(TAG, "removeAllSessions")
+
             sessions.clear()
         }
     }
@@ -146,6 +155,6 @@ internal constructor(
     }
 
     private companion object {
-        val TAG = "SessionMap"
+        const val TAG = "SessionMap"
     }
 }

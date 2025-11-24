@@ -14,11 +14,16 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.task.database
+package com.android.personalcontext.config
 
-import androidx.room.RoomDatabase
+import com.android.personalcontext.common.config.ConfigProvider
+import dagger.Binds
+import dagger.Module
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
 
-/** Configures the fallback strategy for migrations for a Room database. */
-sealed interface FallbackMigrationStrategy {
-    fun <T : RoomDatabase> apply(builder: RoomDatabase.Builder<T>)
+@Module
+@InstallIn(SingletonComponent::class)
+interface OsiConfigModule {
+    @Binds fun bindConfigProvider(impl: OsiConfigProvider): ConfigProvider
 }

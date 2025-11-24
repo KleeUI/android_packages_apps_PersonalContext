@@ -14,13 +14,13 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.task.database;
+package com.android.personalcontext.config
 
-/**
- * Encryption type to use if File based encryption is enabled. If disabled, this is ignored, and the
- * system default is used.
- */
-public enum DirectBoot {
-    DEVICE, // Use the device credentials (DirectBoot). Available before the user unlocks the device.
-    CREDENTIAL, // Default. The user must unlock the device before this data can be accessed.
+import com.android.personalcontext.common.config.ConfigProvider
+import javax.inject.Inject
+
+/** Config provider for OSI. */
+class OsiConfigProvider @Inject internal constructor() : ConfigProvider {
+    override val config: OsiConfig
+        get() = OsiConfig()
 }

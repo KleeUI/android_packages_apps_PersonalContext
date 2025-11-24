@@ -17,6 +17,7 @@
 package com.android.personalcontext.common.task
 
 import dagger.Binds
+import dagger.BindsOptionalOf
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
@@ -31,4 +32,6 @@ interface TaskManagerModule {
     fun bindSessionCompleteEventProvider(
         impl: SessionCompleteEventProviderImpl
     ): SessionCompleteEventProvider
+
+    @BindsOptionalOf fun taskDatabaseAgent(): TaskDatabaseAgent
 }

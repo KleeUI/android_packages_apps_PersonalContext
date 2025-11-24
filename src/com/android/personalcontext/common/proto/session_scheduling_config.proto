@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *      http://www.apache.org/licenses/LICENSE-2.0
+ * http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -13,10 +13,18 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+syntax = "proto3";
 
-package com.android.personalcontext.task.database
+package com.android.personalcontext.common.proto;
 
-import javax.inject.Qualifier
+option java_package = "com.android.personalcontext.common.proto";
+option java_outer_classname = "SessionSchedulingConfigProto";
 
-/** Dagger binding annotation identifier for [TaskDatabase]. */
-@Qualifier annotation class TaskDatabaseRoom
+message SchedulingConfig {
+  int32 priority = 1;
+  bool is_interactive = 2;
+}
+
+message SessionSchedulingConfig {
+  map<int32, SchedulingConfig> session_type_to_scheduling_config = 1;
+}

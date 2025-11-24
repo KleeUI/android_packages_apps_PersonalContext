@@ -14,13 +14,13 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.task.database;
+package com.android.personalcontext.task
 
-import androidx.room.RoomDatabase;
+import com.android.personalcontext.common.task.TaskEvent
+import com.android.personalcontext.task.logger.Loggable
 
-/** No-opt fallback strategy. */
-final class DefaultFallbackMigrationStrategy implements FallbackMigrationStrategy {
-
-    @Override
-    public <T extends RoomDatabase> void apply(RoomDatabase.Builder<T> builder) {}
-}
+/**
+ * Provides an instance of [LoggableTaskEvent]. All the task events that need to be logged should
+ * implement this interface.
+ */
+interface LoggableTaskEvent : TaskEvent, Loggable

@@ -15,6 +15,10 @@
  */
 package com.android.personalcontext
 
+import android.app.PendingIntent
+import android.app.RemoteAction
+import android.content.Intent
+import android.graphics.drawable.Icon
 import android.service.personalcontext.hint.ContextHintWithSignature
 import android.service.personalcontext.hint.TextClassificationHint
 import android.service.personalcontext.insight.ActionableInsight
@@ -23,10 +27,18 @@ import android.service.personalcontext.insight.InsightActionDetails
 import android.service.personalcontext.insight.InsightDisplayDetails
 import android.service.personalcontext.understander.ContextUnderstanderService
 import android.util.Log
-import android.view.textclassifier.TextClassifier
 
 class TextClassifierUnderstanderService : ContextUnderstanderService() {
 
+    /**
+     * Reference implementation of TextClassifier understander service.
+     *
+     * This example creates a context menu item that simply echoes the selected text.
+     *
+     * TextClassifierService uses the [RemoteAction]s in
+     * [android.view.textclassifier.TextClassification] for rendering so the [InsightDisplayDetails]
+     * is a placeholder.
+     */
     override fun onUnderstand(hints: List<ContextHintWithSignature>) {
         Log.i(TAG, "onUnderstand: ${hints.size}")
 
@@ -35,23 +47,31 @@ class TextClassifierUnderstanderService : ContextUnderstanderService() {
         for (hint in hints) {
             when (val contextHint = hint.contextHint) {
                 is TextClassificationHint -> {
-                    val textClassifier = getSystemService(TextClassifier::class.java)
-                    val classification =
-                        textClassifier.classifyText(contextHint.textClassificationRequest)
-                    val remoteAction = classification.actions.firstOrNull()
-                    if (remoteAction == null) {
-                        Log.i(TAG, "No remote action found")
-                        continue
-                    }
-                    val insightActionDetails =
+                    val textClassificationRequest = contextHint.textClassificationRequest
+                    val echoTitle =
+                        textClassificationRequest.text.substring(
+                            textClassificationRequest.startIndex,
+                            textClassificationRequest.endIndex,
+                        )
+                    val remoteAction =
+                        RemoteAction(
+                            Icon.createWithResource(baseContext, applicationInfo.icon),
+                            echoTitle,
+                            "$echoTitle description",
+                            PendingIntent.getActivity(
+                                baseContext,
+                                0,
+                                Intent(Intent.ACTION_MAIN).setPackage(baseContext.packageName),
+                                PendingIntent.FLAG_IMMUTABLE,
+                            ),
+                        )
+                    val actionDetails =
                         InsightActionDetails.Builder().setRemoteAction(remoteAction).build()
+                    // TextClassifier uses the information inside RemoteAction so DisplayDetails
+                    // will be ignored.
+                    val displayDetails = InsightDisplayDetails.Builder("").build()
                     val insight =
-                        ActionableInsight.Builder(
-                                insightActionDetails,
-                                InsightDisplayDetails.Builder(remoteAction.title, remoteAction.icon)
-                                    .setContentDescription(remoteAction.contentDescription)
-                                    .build(),
-                            )
+                        ActionableInsight.Builder(actionDetails, displayDetails)
                             .addOriginHint(hint)
                             .build()
                     outputInsights.add(insight)
@@ -59,11 +79,11 @@ class TextClassifierUnderstanderService : ContextUnderstanderService() {
             }
         }
 
-        Log.i(TAG, "Posting insights to understood")
+        Log.i(TAG, "Posting ${outputInsights.size} insights to understood")
         understood(outputInsights)
     }
 
     private companion object {
-        const val TAG = "TextClassifierUnderstanderService"
+        const val TAG = "TcUnderstanderService"
     }
 }

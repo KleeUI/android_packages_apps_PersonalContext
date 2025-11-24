@@ -17,6 +17,7 @@
 package com.android.personalcontext.common.task
 
 import android.util.Log
+import com.android.personalcontext.common.config.ConfigProvider
 import com.android.personalcontext.common.task.proto.SessionResultsTagProto.SessionResultsTag
 import com.android.personalcontext.common.task.proto.SessionTagProto.SessionTag
 import com.android.personalcontext.common.utils.TimeSource
@@ -24,6 +25,7 @@ import com.android.personalcontext.common.uuidgenerator.UuidGenerator
 import com.android.personalcontext.dagger.BackgroundContext
 import com.android.personalcontext.dagger.BackgroundExecutor
 import java.time.Instant
+import java.util.Optional
 import java.util.PriorityQueue
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
@@ -32,11 +34,13 @@ import javax.inject.Singleton
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -53,7 +57,10 @@ internal constructor(
     private val taskRunnerFactory: TaskRunner.Factory,
     private val longIdGenerator: UuidGenerator<Long>,
     private val timeSource: TimeSource,
+    private val taskDatabaseAgent: Optional<TaskDatabaseAgent>,
     private val sessionCompleteEventProvider: SessionCompleteEventProvider,
+    private val configProvider: ConfigProvider,
+    private val sessionConfigMap: Map<SessionType, @JvmSuppressWildcards SessionConfig>,
     private val sessionMap: SessionMap,
     private val lifecycleObserver: LifecycleObserver,
 ) : TaskManager {
@@ -63,6 +70,9 @@ internal constructor(
                 "ids: ${tasksQueue.map { it.taskMetadata.taskId }}\n " +
                 "Running tasks: ${runningTasksMap.values.sumOf { it.size }}, " +
                 "ids: ${runningTasksMap.values.flatMap { runningTasksSet -> runningTasksSet.map { it.taskRunner.taskMetadata.taskId } }}"
+
+    private val sessionFlag
+        get() = configProvider.config.sessionFlag
 
     // Sort tasks by priority descending. Tasks with the same priority will be sorted FIFO.
     private val tasksQueue: PriorityQueue<TaskRunner> =
@@ -283,12 +293,38 @@ internal constructor(
             sessionId == firstSessionId.get(),
         )
 
+        val sessionResultsTag =
+            session.sessionMetadata.sessionResultsTag ?: SessionResultsTag.newBuilder().build()
+        val overallTTL =
+            minOf(
+                maxOf(sessionResultsTag.searchableTtlMs, sessionResultsTag.referenceableTtlMs),
+                sessionFlag.sessionCacheMaxTtl.inWholeMilliseconds,
+            )
+        Log.i(
+            TAG,
+            "Check whether should delay session removal," +
+                " searchableTtlMs: ${sessionResultsTag.searchableTtlMs}, referenceableTtlMs: ${sessionResultsTag.referenceableTtlMs}, sessionCacheMaxTtlMs: ${sessionFlag.sessionCacheMaxTtl.inWholeMilliseconds}, overallTTL: $overallTTL",
+        )
         val job =
             backgroundScope.launch {
+                runCatching {
+                    if (overallTTL > 0L) {
+                        // Save session data to the database if the ttl is not zero.
+                        if (taskDatabaseAgent.isPresent()) {
+                            taskDatabaseAgent
+                                .get()
+                                .insertSessionData(sessionId, session.sessionMetadata, events)
+                        }
+                    }
+                }
+
                 // Remove the session from the in-memory sessions after the session data is saved to
                 // the
                 // db.
-                sessionMap.removeSession(sessionId)
+                sessionMap.removeSession(
+                    sessionId,
+                    minOf(overallTTL, MAX_DURATION_OF_RAM_CACHE.inWholeMilliseconds),
+                )
                 Log.i(TAG, "destroyed session: $session")
             }
 
@@ -377,9 +413,22 @@ internal constructor(
         var referredSession: ReferredSession? = null
         var createdSession: SessionView? = null
 
+        val referenceableCompletedSessions =
+            if (taskDatabaseAgent.isPresent()) {
+                taskDatabaseAgent.get().getAllReferenceableSessionMetadatasByType(sessionType)
+            } else {
+                emptyList()
+            }
+
         // Synchronize the access to the referredSession and createdSession.
         scheduleMutex.withLock {
-            referredSession = referToSessionInternal(sessionType, sessionTag, predicateFn)
+            referredSession =
+                referToSessionInternal(
+                    sessionType,
+                    sessionTag,
+                    referenceableCompletedSessions,
+                    predicateFn,
+                )
             if (referredSession == null) {
                 createdSession =
                     createSessionInternal(
@@ -395,9 +444,9 @@ internal constructor(
         }
 
         if (createdSession != null) {
-            taskSubmitFn(createdSession!!)
-            sealSession(createdSession!!.sessionId)
-            return createdSession!!
+            taskSubmitFn(createdSession)
+            sealSession(createdSession.sessionId)
+            return createdSession
         }
         checkNotNull(referredSession) { "referredSession should not be null" }
 
@@ -409,7 +458,10 @@ internal constructor(
                     newSessionResultsTag =
                         SessionResultsTag.newBuilder()
                             .setReferenceableTtlMs(0L)
-                            .setSearchableTtlMs(1.days.inWholeMilliseconds)
+                            .setSearchableTtlMs(
+                                referredSession.session.sessionMetadata.sessionResultsTag
+                                    ?.searchableTtlMs ?: 1.days.inWholeMilliseconds
+                            )
                             .build()
                     SessionView(
                         sessionId,
@@ -427,7 +479,10 @@ internal constructor(
                     newSessionResultsTag =
                         SessionResultsTag.newBuilder()
                             .setReferenceableTtlMs(0L)
-                            .setSearchableTtlMs(1.days.inWholeMilliseconds)
+                            .setSearchableTtlMs(
+                                referredSession.sessionResultsTag?.searchableTtlMs
+                                    ?: 1.days.inWholeMilliseconds
+                            )
                             .build()
                     SessionView(
                         sessionId,
@@ -438,7 +493,11 @@ internal constructor(
                             sessionTag,
                             newSessionResultsTag,
                         ),
-                        emptyList<SessionEvent>().asFlow(),
+                        (taskDatabaseAgent
+                                .get()
+                                .getSessionResultsBySessionId(referredSession.referencedSessionId)
+                                ?.eventData ?: emptyList())
+                            .asFlow(),
                     )
                 }
             }
@@ -456,6 +515,11 @@ internal constructor(
             ),
             sessionId == firstSessionId.get(),
         )
+
+        // Saves the session metadata to the database.
+        if (taskDatabaseAgent.isPresent()) {
+            taskDatabaseAgent.get().insertSessionMetadata(sessionId, sessionView.sessionMetadata)
+        }
 
         return sessionView
     }
@@ -541,6 +605,45 @@ internal constructor(
             }
         }
 
+        // If not found, get the session from database.
+        if (taskDatabaseAgent.isPresent()) {
+            val sessionMetadata =
+                taskDatabaseAgent
+                    .get()
+                    .getAllSessionMetadatasByTypeFlow(sessionType)
+                    .first()
+                    .firstOrNull { predicateFn(it) }
+            if (sessionMetadata == null) {
+                Log.i(TAG, "No session found, return null.")
+                return null
+            }
+
+            val referencedSessionId = sessionMetadata.referencedSessionId
+            // If the referenced session is an in memory session, get the session events from the in
+            // memory session. Otherwise, get the session events from the database.
+            val sessionFlow =
+                if (targetActiveSessions.any { it.sessionId == referencedSessionId }) {
+                    val targetActiveSession =
+                        targetActiveSessions.first { it.sessionId == referencedSessionId }
+                    targetActiveSession.getSessionEventsFlow()
+                } else {
+                    val sessionResult =
+                        taskDatabaseAgent
+                            .get()
+                            .getSessionResultsBySessionId(sessionMetadata.referencedSessionId)
+
+                    Log.i(TAG, "get completed session: ${sessionMetadata.referencedSessionId}")
+                    sessionResult?.eventData?.asFlow()
+                }
+
+            if (sessionFlow == null) {
+                Log.i(TAG, "No session found, return null.")
+                return null
+            }
+
+            return SessionView(sessionMetadata.referencedSessionId, sessionMetadata, sessionFlow)
+        }
+
         Log.i(TAG, "No session found, return null.")
         return null
     }
@@ -557,6 +660,7 @@ internal constructor(
     private fun referToSessionInternal(
         sessionType: SessionType,
         sessionTag: SessionTag,
+        referenceableCompletedSessions: List<SessionMetadata>,
         predicateFn: (SessionMetadata) -> Boolean,
     ): ReferredSession? {
         val now = timeSource.instant()
@@ -603,6 +707,16 @@ internal constructor(
             }
         }
 
+        // Refer to completed sessions.
+        for (sessionMetadata in referenceableCompletedSessions) {
+            if (predicateFn(sessionMetadata)) {
+                Log.i(TAG, "refer to cached session: ${sessionMetadata.referencedSessionId}")
+                return ReferredSession.ReferredCachedSession(
+                    sessionMetadata.referencedSessionId,
+                    sessionMetadata.sessionResultsTag,
+                )
+            }
+        }
         Log.i(TAG, "No session found, cannot refer to any session.")
         return null
     }
@@ -801,9 +915,19 @@ internal constructor(
         if (taskConfig != null) {
             return taskConfig
         }
+        val sessionConfig =
+            sessionConfigMap[sessionType]
+                ?: return InternalTaskConfig(
+                    priority = DEFAULT_PRIORITY,
+                    taskLabel = DEFAULT_TASK_LABEL.copy(sessionType = sessionType),
+                )
         return InternalTaskConfig(
-            priority = DEFAULT_PRIORITY,
-            taskLabel = DEFAULT_TASK_LABEL.copy(sessionType = sessionType),
+            priority = sessionConfig.sessionSchedulingConfig.priority,
+            taskLabel =
+                InternalTaskLabel(
+                    sessionConfig.sessionSchedulingConfig.isInteractive,
+                    sessionType = sessionType,
+                ),
         )
     }
 
@@ -825,6 +949,8 @@ internal constructor(
         // As elements are added to a priority queue, its capacity grows automatically.
         const val DEFAULT_INITIAL_CAPACITY = 11
         const val DEFAULT_PRIORITY: Int = 0
+
+        val MAX_DURATION_OF_RAM_CACHE: Duration = 5.minutes
 
         val DEFAULT_TASK_LABEL: InternalTaskLabel =
             InternalTaskLabel(interactive = false, rateLimit = 1, sessionType = SessionType.UNKNOWN)

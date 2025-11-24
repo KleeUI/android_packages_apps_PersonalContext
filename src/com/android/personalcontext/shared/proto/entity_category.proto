@@ -15,9 +15,9 @@
  */
 syntax = "proto3";
 
-package com.android.personalcontext.task.proto;
+package com.android.personalcontext.shared.proto;
 
-option java_package = "com.android.personalcontext.task.proto";
+option java_package = "com.android.personalcontext.shared.proto";
 option java_outer_classname = "EntityCategoryProto";
 
 message MemoryEntityCategory {
