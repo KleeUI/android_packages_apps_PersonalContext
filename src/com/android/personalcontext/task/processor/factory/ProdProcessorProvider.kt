@@ -22,10 +22,10 @@ import com.android.personalcontext.common.processor.ProcessorType as IProcessorT
 import com.android.personalcontext.common.task.TaskRequest
 import com.android.personalcontext.common.utils.TimeSource
 import com.android.personalcontext.common.uuidgenerator.UuidGenerator
-import com.android.personalcontext.magicactions.MagicActionsTaskRequest.MagicActionsE2ETaskRequest
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationProcessor
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationRequest
 import com.android.personalcontext.task.processor.magicactions.MagicActionsProcessor
+import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskRequest.MagicActionsE2ETaskRequest
 import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallProcessor
 import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskRequest
 import javax.inject.Inject

@@ -16,6 +16,8 @@
 
 package com.android.personalcontext.task.processor.magicrecall
 
+import com.android.personalcontext.common.cache.Cacheable
+import com.android.personalcontext.common.cache.proto.CacheConverterTypeProto.CacheConverterType
 import com.android.personalcontext.magicrecall.data.RecallSuggestionResult
 import com.android.personalcontext.task.LoggableTaskResponse
 
@@ -23,6 +25,11 @@ import com.android.personalcontext.task.LoggableTaskResponse
 data class ChatMagicRecallTaskResponse(
     val response: RecallSuggestionResult,
     val recallTaskDetails: RecallTaskDetails,
-) : LoggableTaskResponse {
+) : LoggableTaskResponse, Cacheable {
     override fun isLoggedInEvaluation(): Boolean = true
+
+    override val cacheConverterType: CacheConverterType =
+        CacheConverterType.TYPE_CHAT_MAGIC_RECALL_TASK_RESPONSE
 }
+
+// TODO: Implement ChatMagicRecallTaskResponseCacheConverter when RecallSuggestionResult is ready

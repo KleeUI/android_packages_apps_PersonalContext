@@ -33,3 +33,6 @@ object MagicActionsUtils {
             else -> null
         }
 }
+
+/** Data class that contains data to help package manager look for an icon */
+data class IconInfo(val id: Int, val packageName: String)

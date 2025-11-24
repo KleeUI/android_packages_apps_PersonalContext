@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.magicactions
+package com.android.personalcontext.task.processor.magicactions
 
 import com.android.personalcontext.model.proto.ActionClassificationProto.ActionClassificationRequest
 import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionParamExtractionRequest

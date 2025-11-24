@@ -20,8 +20,8 @@ import com.android.personalcontext.common.processor.Node
 import com.android.personalcontext.common.processor.NodeName
 import com.android.personalcontext.common.producer.ErrorProducerInput
 import com.android.personalcontext.common.task.TaskUtils
-import com.android.personalcontext.magicactions.MagicActionsTaskRequest.MagicActionsE2ETaskRequest
-import com.android.personalcontext.magicactions.MagicActionsTaskRequest.MagicActionsTokenIntentTaskRequest
+import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskRequest.MagicActionsE2ETaskRequest
+import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskRequest.MagicActionsTokenIntentTaskRequest
 import com.android.personalcontext.task.producer.model.ActionClassificationProducerInput
 
 /** Object containing utility functions for processing magic action classification results. */
