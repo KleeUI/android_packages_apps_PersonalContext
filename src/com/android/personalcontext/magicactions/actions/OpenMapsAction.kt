@@ -31,9 +31,9 @@ import com.android.personalcontext.search.AttributionInfo
 import com.android.personalcontext.shared.RemoteActionUtils
 import com.android.personalcontext.shared.attribution.AttributionUtils.createAttributionPendingIntent
 import com.android.personalcontext.shared.attribution.AttributionUtils.toAttributionDialogDataProto
+import com.android.personalcontext.shared.proto.Action as OsiAction
 import com.android.personalcontext.shared.proto.ActionIntent
 import com.android.personalcontext.storage.proto.UserInteractionKtProto.SourceData
-import com.android.personalcontext.shared.proto.Action as OsiAction
 
 /** Action for opening a mapping application. */
 data class OpenMapsAction(

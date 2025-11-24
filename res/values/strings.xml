@@ -142,6 +142,8 @@
     <string name="open_email_action_chip_label">Open \u2018<xliff:g id="email_title" example="Your Doctor Appointment">%1$s</xliff:g>\u2019</string>
     <!-- Action chip label for opening an email via deeplink when the email title is unavailable. [CHAR_LIMIT=50] -->
     <string name="open_email_action_chip_label_no_title">Open email</string>
+    <!-- Accessibility description for an item in the action chip to search an email. Magic Cue is a feature name. [CHAR LIMIT=NONE]-->
+    <string name="open_email_description_no_title">Magic Cue - Open Email in <xliff:g id="email_app_name" example="Gmail">%1$s</xliff:g></string>
     <!-- Action chip label for opening maps with a query. [CHAR_LIMIT=50] -->
     <string name="open_maps_action_chip_label">View <xliff:g id="query" example="coffee shops nearby">%1$s</xliff:g></string>
     <!-- Action chip label for sending a payment, including payee, amount, and title. [CHAR_LIMIT=70] -->

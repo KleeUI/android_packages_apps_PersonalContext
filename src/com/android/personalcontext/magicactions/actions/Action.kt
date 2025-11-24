@@ -386,9 +386,13 @@ sealed class Parameters {
     /**
      * Data class for parameters required to deeplink to an email
      *
-     * @property gmailDeeplink the link that is returned from the Personal Context Database
+     * @property emailDeeplink the link that is returned from the Personal Context Database
      */
-    data class OpenEmailParameters(val gmailDeeplink: String?) : Parameters()
+    data class OpenEmailParameters(
+        val emailDeeplink: String?,
+        val emailTitle: String?,
+        val emailAppPackage: String?,
+    ) : Parameters()
 }
 
 /** Data class that contains data to help package manager look for an icon */
