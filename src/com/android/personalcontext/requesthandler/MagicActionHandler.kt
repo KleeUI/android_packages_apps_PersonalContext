@@ -22,13 +22,13 @@ import com.android.personalcontext.common.task.SessionType
 import com.android.personalcontext.common.task.SkippingTaskRequest
 import com.android.personalcontext.common.task.TaskManager
 import com.android.personalcontext.common.task.TaskName
-import com.android.personalcontext.magicactions.MagicActionsRequestInput
-import com.android.personalcontext.magicactions.MagicActionsTaskRequest
 import com.android.personalcontext.magicactions.util.MagicActionsUtils.getActionsSkipReason
 import com.android.personalcontext.model.proto.ActionClassificationProto.ActionClassificationRequest
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessages
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationRequest
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationResponse
+import com.android.personalcontext.task.processor.magicactions.MagicActionsRequestInput
+import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskRequest
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.currentCoroutineContext

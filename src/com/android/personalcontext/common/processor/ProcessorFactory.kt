@@ -18,7 +18,7 @@ package com.android.personalcontext.common.processor
 import com.android.personalcontext.common.task.TaskRequest
 
 /** The interface of [ProcessorFactory]. */
-interface ProcessorFactory {
+fun interface ProcessorFactory {
 
     /**
      * Provides the [Processor] instance according to the given [TaskRequest].

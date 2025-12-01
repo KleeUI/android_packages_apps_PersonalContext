@@ -17,14 +17,19 @@
 package com.android.personalcontext.task.processor.factory
 
 import com.android.personalcontext.common.processor.ProcessorFactory
-import dagger.Binds
 import dagger.Module
+import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
 /** Module providing the implementation of [ProcessorFactory] interface. */
+/** Module providing the implementation of [ProcessorFactory] interface. */
 @Module
 @InstallIn(SingletonComponent::class)
-interface ProdProcessorFactoryModule {
-    @Binds fun bindProcessorFactory(prodProcessorFactory: ProdProcessorFactory): ProcessorFactory
+internal object ProdProcessorFactoryModule {
+    @Provides
+    fun provideProcessorFactory(prodProcessorProvider: ProdProcessorProvider): ProcessorFactory =
+        ProcessorFactory { taskRequest ->
+            prodProcessorProvider.getProcessor(taskRequest)
+        }
 }
