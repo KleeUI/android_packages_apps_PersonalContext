@@ -37,6 +37,13 @@ interface ProducerModule {
 
     @Binds
     @IntoMap
+    @LazyClassKey(IntentQueryGenerationProducerInput::class)
+    fun bindIntentQueryGenerationProducer(
+        intentQueryGenerationProducer: IntentQueryGenerationProducer
+    ): Producer
+
+    @Binds
+    @IntoMap
     @LazyClassKey(ActionClassificationProducerInput::class)
     fun bindActionClassificationProducer(
         actionClassificationProducer: ActionClassificationProducer

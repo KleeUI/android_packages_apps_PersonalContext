@@ -25,6 +25,9 @@ import com.android.personalcontext.common.task.ResponseCode
 import com.android.personalcontext.common.task.TaskUtils
 import com.android.personalcontext.common.utils.TimeSource
 import com.android.personalcontext.magicrecall.data.RecallSuggestionResult
+import com.android.personalcontext.model.proto.IntentQueryGenerationProto.IntentQueryGenerationRequest
+import com.android.personalcontext.task.producer.model.IntentQueryGenerationProducerInput
+import com.android.personalcontext.task.producer.model.IntentQueryGenerationProducerOutput
 import com.android.personalcontext.task.producer.model.ModelWarmupProducerInput
 import com.android.personalcontext.task.producer.model.ModelWarmupProducerOutput
 
@@ -40,7 +43,21 @@ class ChatMagicRecallProcessor(private val timeSource: TimeSource) : StaticTaskP
             Node(
                 nodeName = MODEL_WARMUP_PROCESSOR_NODE_NAME,
                 buildInput = { _ -> ModelWarmupProducerInput("test warmup input") },
-            )
+            ),
+            // Step 1.1, run the query generation model to generate the DB query
+            Node(
+                nodeName = INTENT_QUERY_GENERATION_PROCESSOR_NODE_NAME,
+                buildInput = { context ->
+                    IntentQueryGenerationProducerInput(
+                        IntentQueryGenerationRequest.newBuilder()
+                            .setChatMessages(
+                                TaskUtils.cast<ChatMagicRecallTaskRequest>(context.taskRequest)
+                                    .chatMessages
+                            )
+                            .build()
+                    )
+                },
+            ),
         )
 
     override suspend fun onResponse(
@@ -48,12 +65,18 @@ class ChatMagicRecallProcessor(private val timeSource: TimeSource) : StaticTaskP
         responseCode: ResponseCode,
     ): ChatMagicRecallTaskResponse {
         // TODO(jiuyu): the warm up response is not needed for the final TaskResponse
-        val temp =
+        val temp1 =
             TaskUtils.getRequiredProducerOutput<ModelWarmupProducerOutput>(
                 MODEL_WARMUP_PROCESSOR_NODE_NAME,
                 context,
             )
-        Log.i(TAG, "onResponse $temp")
+        val temp2 =
+            TaskUtils.getRequiredProducerOutput<IntentQueryGenerationProducerOutput>(
+                    INTENT_QUERY_GENERATION_PROCESSOR_NODE_NAME,
+                    context,
+                )
+                .response
+        Log.i(TAG, "onResponse warmup: $temp1; intent_query:$temp2")
 
         return ChatMagicRecallTaskResponse(
             RecallSuggestionResult("test recall suggestion result"),
@@ -65,5 +88,6 @@ class ChatMagicRecallProcessor(private val timeSource: TimeSource) : StaticTaskP
         private val TAG = "ChatMagicRecallProcessor"
 
         val MODEL_WARMUP_PROCESSOR_NODE_NAME = NodeName("ModelWarmupNode")
+        val INTENT_QUERY_GENERATION_PROCESSOR_NODE_NAME = NodeName("IntentQueryGenerationNode")
     }
 }
