@@ -35,11 +35,11 @@ internal constructor(private val appSearchSessionProvider: AppSearchSessionProvi
   private val _entities = MutableStateFlow<List<String>>(emptyList())
   val entities = _entities.asStateFlow()
 
-  fun readEntities() {
-    viewModelScope.launch { readEntitiesFromAppSearch() }
+  fun readEntities(query: String = "") {
+    viewModelScope.launch { readEntitiesFromAppSearch(query) }
   }
 
-  private suspend fun readEntitiesFromAppSearch() {
+  private suspend fun readEntitiesFromAppSearch(query: String) {
     val globalSearchSession = appSearchSessionProvider.getGlobalSearchSession()
     val searchSpec = SearchSpec.Builder()
           .setRankingStrategy(SearchSpec.RANKING_STRATEGY_RELEVANCE_SCORE)
@@ -47,7 +47,7 @@ internal constructor(private val appSearchSessionProvider: AppSearchSessionProvi
           .addFilterNamespaces("ANDROID_CONTEXT_ENGINE")
           .addFilterSchemas("AndroidContextEngine_ANDROID_CONTEXT_ENGINE")
           .build()
-    val searchResults = globalSearchSession.search("", searchSpec)
+    val searchResults = globalSearchSession.search(query, searchSpec)
     val results = searchResults.nextPageAsync.await()
     _entities.value = results.map { it.genericDocument.toString() }
     Log.i("EntityDebugViewModel", "Found ${results?.size} entities")
