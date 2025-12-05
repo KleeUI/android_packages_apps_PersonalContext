@@ -48,6 +48,7 @@ fun EntityDebugScreen(
       modifier = Modifier.fillMaxSize().padding(16.dp),
       horizontalAlignment = Alignment.Start,
   ) {
+    Button(onClick = { viewModel.publishEntities() }) { Text(text = "Publish Sample Entities") }
     TextField(state = query, placeholder = { Text("Search query") })
     Button(onClick = { viewModel.readEntities(query.text.toString()) }) { Text(text = "Search Entities") }
     LazyColumn(modifier = Modifier.fillMaxSize()) {

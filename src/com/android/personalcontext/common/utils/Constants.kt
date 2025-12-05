@@ -17,6 +17,8 @@
 package com.android.personalcontext.common.utils
 
 object Constants {
+    const val PERSONAL_CONTEXT_APPSEARCH_DB_NAME = "personal_context_db"
+
     const val PERSONAL_INFO_DEEPLINK_PREFIX = "https://accounts.google.com/AccountChooser?Email="
     const val PERSONAL_INFO_DEEPLINK_SUFFIX = "&continue=https://myaccount.google.com/personal-info"
 }

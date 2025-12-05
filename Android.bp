@@ -81,6 +81,7 @@ android_library {
     plugins: [
         "dagger2-compiler",
         "androidx.room_room-compiler-plugin",
+        "androidx.appsearch_appsearch-compiler-plugin",
     ],
     resource_dirs: ["res"],
     platform_apis: true,

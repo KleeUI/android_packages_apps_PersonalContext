@@ -16,10 +16,14 @@
 
 package com.android.personalcontext.app.debug
 
+import android.app.appsearch.GenericDocument
 import android.util.Log
+import androidx.appsearch.app.PutDocumentsRequest
 import androidx.appsearch.app.SearchSpec
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.android.personalcontext.app.debug.sampledata.HotelSampleData
+import com.android.personalcontext.app.debug.sampledata.TransportationSampleData
 import com.android.personalcontext.storage.appsearch.AppSearchSessionProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -39,18 +43,31 @@ internal constructor(private val appSearchSessionProvider: AppSearchSessionProvi
     viewModelScope.launch { readEntitiesFromAppSearch(query) }
   }
 
+  fun publishEntities() {
+    val entities = listOf(TransportationSampleData.transportation, HotelSampleData.hotel)
+    viewModelScope.launch { publishEntitiesToAppSearch(entities) }
+  }
+
   private suspend fun readEntitiesFromAppSearch(query: String) {
     val globalSearchSession = appSearchSessionProvider.getGlobalSearchSession()
     val searchSpec = SearchSpec.Builder()
           .setRankingStrategy(SearchSpec.RANKING_STRATEGY_RELEVANCE_SCORE)
           .setResultCountPerPage(100)
           .addFilterNamespaces("ANDROID_CONTEXT_ENGINE")
-          .addFilterSchemas("AndroidContextEngine_ANDROID_CONTEXT_ENGINE")
           .build()
     val searchResults = globalSearchSession.search(query, searchSpec)
     val results = searchResults.nextPageAsync.await()
     _entities.value = results.map { it.genericDocument.toString() }
     Log.i("EntityDebugViewModel", "Found ${results?.size} entities")
     Log.i("EntityDebugViewModel", "Entities: ${results.map { it.genericDocument.toString() }}")
+  }
+
+  private suspend fun publishEntitiesToAppSearch(entities: List<Any>) {
+    val appSearchSession = appSearchSessionProvider.getAppSearchSession()
+    val putDocumentsRequestBuilder = PutDocumentsRequest.Builder()
+    for (entity in entities) {
+      putDocumentsRequestBuilder.addDocuments(entity)
+    }
+    appSearchSession.putAsync(putDocumentsRequestBuilder.build()).await()
   }
 }

@@ -123,6 +123,7 @@ dependencies {
     // appsearch
     implementation(libs.androidx.appsearch)
     implementation(libs.androidx.appsearch.platform.storage)
+    kapt("androidx.appsearch:appsearch-compiler")
     // compose
     implementation(libs.compose.runtime)
     implementation(libs.compose.material3)

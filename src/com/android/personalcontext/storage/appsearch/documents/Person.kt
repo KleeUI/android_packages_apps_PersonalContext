@@ -64,7 +64,7 @@ data class Person(
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
   val address: String? = null,
   /** The birthday of the person. */
-  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE) val birthday: LongArray,
+  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE) val birthday: LongArray? = null,
   /** The drivers license number of the person. */
   @DocumentProperty(indexNestedProperties = true) val driversLicense: IdDocument? = null,
   /** The ID number of the person. */

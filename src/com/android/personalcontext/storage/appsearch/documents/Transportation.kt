@@ -48,7 +48,7 @@ class Transportation(
   @DocumentProperty(indexableNestedPropertiesList = ["displayName"])
   val travelers: List<Person> = emptyList(),
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
-  val vehicleLicensePlate: String,
+  val vehicleLicensePlate: String? = null,
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
   val departure: String? = null,
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
