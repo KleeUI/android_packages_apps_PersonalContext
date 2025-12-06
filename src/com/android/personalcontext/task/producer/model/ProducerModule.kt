@@ -44,6 +44,13 @@ interface ProducerModule {
 
     @Binds
     @IntoMap
+    @LazyClassKey(IntentKeywordExtractionProducerInputWrapper::class)
+    fun bindIntentKeywordExtractionProducer(
+        intentKeywordExtractionProducer: IntentKeywordExtractionProducer
+    ): Producer
+
+    @Binds
+    @IntoMap
     @LazyClassKey(ActionClassificationProducerInput::class)
     fun bindActionClassificationProducer(
         actionClassificationProducer: ActionClassificationProducer
