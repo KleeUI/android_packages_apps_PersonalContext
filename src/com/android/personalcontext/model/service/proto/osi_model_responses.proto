@@ -1,0 +1,49 @@
+/*
+ * Copyright (C) 2025 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+syntax = "proto3";
+
+package com.android.personalcontext.model.service.proto;
+
+import "model/proto/intent_classification.proto";
+import "model/proto/intent_keyword_extraction.proto";
+import "model/proto/intent_query_generation.proto";
+import "model/service/proto/osi_model_info.proto";
+import "model/proto/model_type.proto";
+
+option java_package = "com.android.personalcontext.model.service.proto";
+option java_outer_classname = "ModelResponseProto";
+
+message NonLlmModelResponse {
+  oneof response {
+    model.proto.IntentClassificationResponse intent_classification_response = 1;
+    model.proto.IntentQueryGenerationResponse intent_query_generation_response = 2;
+    model.proto.IntentKeywordExtractionResponse intent_keyword_extraction_response = 3;
+  }
+  // TODO: error code
+}
+
+message ModelResponse {
+  oneof model_response {
+    NonLlmModelResponse non_llm_model_response = 1;
+  }
+}
+
+message InferenceResponse {
+  ModelRequestId request_id = 1;
+  model.proto.ModelType model_type = 2;
+  ModelResponse model_response = 3;
+  string model_version = 4;
+}

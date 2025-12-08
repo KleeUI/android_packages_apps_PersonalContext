@@ -28,9 +28,10 @@ import com.android.personalcontext.common.task.TaskUtils
 import com.android.personalcontext.model.proto.ActionParamExtractionProto
 import com.android.personalcontext.model.proto.IntentKeywordExtractionProto.IntentKeywordExtractionRequest
 import com.android.personalcontext.model.proto.IntentKeywordExtractionProto.IntentKeywordExtractionResponse
-import com.android.personalcontext.model.proto.ModelTypeProto
+import com.android.personalcontext.model.proto.ModelTypeProto.ModelType
 import com.android.personalcontext.model.proto.ModelTypeProto.NonLlmModelType
-import com.android.personalcontext.model.service.proto.ModelInfoProto
+import com.android.personalcontext.model.service.OsiModelService
+import com.android.personalcontext.model.service.proto.ModelInfoProto.ModelRequestId
 import com.android.personalcontext.model.service.proto.ModelRequestProto.InferenceRequest
 import com.android.personalcontext.model.service.proto.ModelRequestProto.ModelRequest
 import com.android.personalcontext.model.service.proto.ModelRequestProto.NonLlmModelRequest
@@ -44,7 +45,9 @@ import javax.inject.Singleton
 
 /** A model producer that runs the intent keyword extraction model. */
 @Singleton
-class IntentKeywordExtractionProducer @Inject internal constructor() : Producer {
+class IntentKeywordExtractionProducer
+@Inject
+internal constructor(private val modelService: OsiModelService) : Producer {
 
     override suspend fun execute(
         input: ProducerInput,
@@ -79,6 +82,12 @@ class IntentKeywordExtractionProducer @Inject internal constructor() : Producer 
     ): ProducerOutput {
         val request = createSingleInferenceRequest(inputType.request)
         // TODO: call inference
+        try {
+            val response = modelService.runInference(request)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error calling modelService runInference", e)
+        }
+
         val temp = IntentKeywordExtractionResponse.newBuilder().build()
         return IntentKeywordExtractionProducerOutputWrapper(
             IntentKeywordExtractionOutputType.SingleResponse(temp)
@@ -104,12 +113,9 @@ class IntentKeywordExtractionProducer @Inject internal constructor() : Producer 
         request: IntentKeywordExtractionRequest
     ): InferenceRequest {
         return InferenceRequest.newBuilder()
-            .setRequestId(
-                ModelInfoProto.ModelRequestId.newBuilder().setTaskId(UUID.randomUUID().toString())
-            )
+            .setRequestId(ModelRequestId.newBuilder().setTaskId(UUID.randomUUID().toString()))
             .setModelType(
-                ModelTypeProto.ModelType.newBuilder()
-                    .setNonllmModel(NonLlmModelType.INTENT_KEYWORD_EXTRACTION)
+                ModelType.newBuilder().setNonllmModel(NonLlmModelType.INTENT_KEYWORD_EXTRACTION)
             )
             .setModelRequest(
                 ModelRequest.newBuilder()
