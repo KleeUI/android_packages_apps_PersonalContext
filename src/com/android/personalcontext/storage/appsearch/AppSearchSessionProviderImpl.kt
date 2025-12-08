@@ -17,10 +17,18 @@
 package com.android.personalcontext.storage.appsearch
 
 import android.content.Context
+import android.os.Trace
 import android.util.Log
+import androidx.appsearch.app.AppSearchSession
 import androidx.appsearch.app.GlobalSearchSession
+import androidx.appsearch.app.SetSchemaRequest
 import androidx.appsearch.platformstorage.PlatformStorage
+import com.android.personalcontext.common.utils.Constants
 import com.android.personalcontext.dagger.BackgroundExecutor
+import com.android.personalcontext.storage.appsearch.documents.Transportation
+import com.android.personalcontext.storage.appsearch.documents.Hotel
+import com.android.personalcontext.storage.appsearch.documents.PropertyMetadata
+import com.android.personalcontext.systrace.SysTraceConstants
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.Executor
 import javax.inject.Inject
@@ -42,6 +50,8 @@ internal constructor(
 
   private val createGlobalSearchSessionMutex = Mutex()
   private var globalSearchSession: GlobalSearchSession? = null
+  private val createAppSearchSessionMutex = Mutex()
+  private var appSearchSession: AppSearchSession? = null
 
   override suspend fun getGlobalSearchSession(): GlobalSearchSession {
     createGlobalSearchSessionMutex.withLock {
@@ -65,8 +75,65 @@ internal constructor(
       )
       .await()
 
+  override suspend fun getAppSearchSession(): AppSearchSession {
+    createAppSearchSessionMutex.withLock {
+      if (appSearchSession == null) {
+        Log.i(LOG_TAG, "Creating AppSearchSession.")
+        try {
+          withTimeout(CREATE_SESSION_TIMEOUT) { appSearchSession = createAppSearchSession() }
+        } catch (e: Exception) {
+          Log.e(LOG_TAG, "Failed to create AppSearchSession", e)
+          throw e
+        }
+        Log.i(LOG_TAG, "Created AppSearchSession.")
+      }
+    }
+    return requireNotNull(appSearchSession) { "appSearchSession is null" }
+  }
+
+  private suspend fun createAppSearchSession(): AppSearchSession {
+    Trace.beginAsyncSection(
+      SysTraceConstants.APPSEARCH_SESSION_INIT_LABEL,
+      SysTraceConstants.APPSEARCH_SESSION_INIT_COOKIE,
+    )
+    val searchSession = PlatformStorage.createSearchSessionAsync(
+        PlatformStorage.SearchContext.Builder(context, Constants.PERSONAL_CONTEXT_APPSEARCH_DB_NAME)
+          .setWorkerExecutor(executor)
+          .build()
+      )
+      .await()
+
+    val documentClasses = listOf(
+        Transportation::class.java,
+        Hotel::class.java,
+        PropertyMetadata::class.java,
+      )
+    val setSchemaRequestBuilder = SetSchemaRequest.Builder()
+      // If setForceOverride=true, when found backward incompatible changes, during the setSchema
+      // operation, all documents that are incompatible with the new schema will be deleted.
+      // See
+      // https://developer.android.com/reference/android/app/appsearch/SetSchemaRequest.Builder#setForceOverride(boolean)
+      // If add backward imcompatible changes, please bump the version and add Migrator here.
+      // See https://developer.android.com/reference/android/app/appsearch/Migrator
+      .setVersion(SCHEMA_VERSION)
+      .setForceOverride(true)
+    for (clazz in documentClasses) {
+      setSchemaRequestBuilder.addDocumentClasses(clazz)
+      // Disable the system from reading these Documents.
+      setSchemaRequestBuilder.setDocumentClassDisplayedBySystem(clazz, false)
+    }
+    val setSchemaRequest = setSchemaRequestBuilder.build()
+    searchSession.setSchemaAsync(setSchemaRequest).await()
+    Trace.endAsyncSection(
+      SysTraceConstants.APPSEARCH_SESSION_INIT_LABEL,
+      SysTraceConstants.APPSEARCH_SESSION_INIT_COOKIE,
+    )
+    return searchSession
+  }
+
   private companion object {
     val CREATE_SESSION_TIMEOUT = 30.seconds
     const val LOG_TAG = "AppSearchSessionProviderImpl"
+    const val SCHEMA_VERSION = 1
   }
 }

@@ -23,4 +23,10 @@ import androidx.appsearch.app.GlobalSearchSession
 interface AppSearchSessionProvider {
   /** Gets GlobalSearchSession to read entity data. Init it if it doesn't exist. */
   suspend fun getGlobalSearchSession(): GlobalSearchSession
+
+  /**
+   * Gets AppSearchSession which provides access to write/read operations on L1+ Memory Data. Init
+   * it if it doesn't exist.
+   */
+  suspend fun getAppSearchSession(): AppSearchSession
 }

@@ -16,27 +16,43 @@
 
 package com.android.personalcontext.app.debug
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 
 /** Debug screen for debugging the annotator. */
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 fun EntityDebugScreen(
   viewModel: EntityDebugViewModel = hiltViewModel(),
 ) {
   val entities: List<String> by viewModel.entities.collectAsStateWithLifecycle()
+  val query = rememberTextFieldState()
 
-  Button(onClick = { viewModel.readEntities() }) { Text(text = "Read Entities") }
-  LazyColumn(modifier = Modifier.fillMaxSize()) {
-    items(items = entities, key = { it }) { entity -> Text(text = entity) }
+  Column(
+      modifier = Modifier.fillMaxSize().padding(16.dp),
+      horizontalAlignment = Alignment.Start,
+  ) {
+    Button(onClick = { viewModel.publishEntities() }) { Text(text = "Publish Sample Entities") }
+    TextField(state = query, placeholder = { Text("Search query") })
+    Button(onClick = { viewModel.readEntities(query.text.toString()) }) { Text(text = "Search Entities") }
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+      items(items = entities, key = { it }) { entity -> Text(text = entity) }
+    }
   }
 }
