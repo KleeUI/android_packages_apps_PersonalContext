@@ -47,23 +47,23 @@ constructor(
             listOf(
                 ChatMessage.newBuilder()
                     .apply {
-                        authorName = "User"
-                        isOutgoingMessage = true
-                        text = "Hey!!"
-                    }
-                    .build(),
-                ChatMessage.newBuilder()
-                    .apply {
-                        authorName = "Christoph"
+                        authorName = "Fred"
                         isOutgoingMessage = false
-                        text = "what's up?"
+                        text = "How's the Paris trip planning going?"
                     }
                     .build(),
                 ChatMessage.newBuilder()
                     .apply {
-                        authorName = "User"
+                        authorName = "Ted"
                         isOutgoingMessage = true
-                        text = "I need to ask your dad for a referral, mind sharing his email?"
+                        text = "Everything's under control. I just booked the flight."
+                    }
+                    .build(),
+                ChatMessage.newBuilder()
+                    .apply {
+                        authorName = "Fred"
+                        isOutgoingMessage = false
+                        text = "Awesome! Do you have the flight number handy?"
                     }
                     .build(),
             )

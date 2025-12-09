@@ -19,6 +19,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.android.personalcontext">
 
+    <uses-permission android:name="android.permission.USE_ON_DEVICE_INTELLIGENCE"/>
+
     <application
         android:label="Personal Context"
         android:name=".PersonalContextApplication">

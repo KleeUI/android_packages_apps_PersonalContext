@@ -23,6 +23,8 @@ import com.android.personalcontext.model.inference.intentquerygenerator.IntentQu
 import com.android.personalcontext.model.proto.ModelTypeProto.NonLlmModelType
 import com.android.personalcontext.model.service.proto.ModelRequestProto.InferenceRequest
 import com.android.personalcontext.model.service.proto.ModelResponseProto.InferenceResponse
+import com.android.personalcontext.model.service.proto.ModelResponseProto.ModelResponse
+import com.android.personalcontext.model.service.proto.ModelResponseProto.NonLlmModelResponse
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -52,12 +54,23 @@ internal constructor(
                     }
                     NonLlmModelType.INTENT_QUERY_GENERATION -> {
                         val baseModelName = intentQueryGenerator.getBaseModelName()
-                        intentQueryGenerator.runInference("test")
+                        val modelResponse =
+                            ModelResponse.newBuilder()
+                                .setNonLlmModelResponse(
+                                    NonLlmModelResponse.newBuilder()
+                                        .setIntentQueryGenerationResponse(
+                                            intentQueryGenerator.runInference(
+                                                request.modelRequest.nonLlmModelRequest
+                                                    .intentQueryGenerationRequest
+                                            )
+                                        )
+                                )
+                                .build()
                         InferenceResponse.newBuilder()
                             .setRequestId(request.requestId)
                             .setModelType(request.modelType)
                             .setModelVersion(baseModelName)
-                            // .setModelResponse()
+                            .setModelResponse(modelResponse)
                             .build()
                     }
                     NonLlmModelType.INTENT_KEYWORD_EXTRACTION -> {
@@ -70,13 +83,17 @@ internal constructor(
                             // .setModelResponse()
                             .build()
                     }
-                    else -> {}
+                    else -> {
+                        // TODO: complete other non-llm model types
+                        InferenceResponse.newBuilder().build()
+                    }
                 }
                 // TODO: implement inference to llm model
             } catch (e: Exception) {
-                Log.e(TAG, "Error running inference for request type: ${request.modelType}", e)
+                Log.e(TAG, "Error running inference", e)
+                InferenceResponse.newBuilder().build()
             }
-        return InferenceResponse.newBuilder().build()
+        return response
     }
 
     private companion object {

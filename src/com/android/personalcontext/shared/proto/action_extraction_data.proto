@@ -37,8 +37,7 @@ message ActionParameter {
   repeated IntentType intent_type = 3 [deprecated = true];
   repeated com.android.personalcontext.shared.proto.IntentDataTypeMessage
       .IntentDataType intent_data_type = 4;
-  repeated
-  com.android.personalcontext.shared.proto.MemoryEntityCategory.EntityCategory
+  repeated com.android.personalcontext.shared.proto.MemoryEntityCategory.EntityCategory
       entity_category = 5;
 
   message ParameterValue {
@@ -81,6 +80,11 @@ message ActionParameter {
     PARAMETER_NAME_RECOMMEND = 15;
     PARAMETER_NAME_URL = 16;
     PARAMETER_NAME_SEARCH = 17;
+    PARAMETER_NAME_APP = 18;
+    PARAMETER_NAME_FROM = 19;
+    PARAMETER_NAME_TO = 20;
+    PARAMETER_NAME_ITEM = 21;
+    PARAMETER_NAME_STORE = 22;
   }
 
   // TODO(xlxtong): Move to shared place for both model and ma cuj to reuse
