@@ -29,6 +29,7 @@ import com.android.personalcontext.model.proto.IntentQueryGenerationProto.Intent
 import com.android.personalcontext.model.proto.IntentQueryGenerationProto.IntentQueryGenerationResponse
 import com.android.personalcontext.model.proto.ModelTypeProto.ModelType
 import com.android.personalcontext.model.proto.ModelTypeProto.NonLlmModelType
+import com.android.personalcontext.model.service.OsiModelService
 import com.android.personalcontext.model.service.proto.ModelInfoProto.ModelRequestId
 import com.android.personalcontext.model.service.proto.ModelRequestProto.InferenceRequest
 import com.android.personalcontext.model.service.proto.ModelRequestProto.ModelRequest
@@ -43,7 +44,9 @@ import javax.inject.Singleton
 
 /** A model producer that runs the intent query generation model. */
 @Singleton
-class IntentQueryGenerationProducer @Inject internal constructor() : Producer {
+class IntentQueryGenerationProducer
+@Inject
+internal constructor(private val modelService: OsiModelService) : Producer {
 
     override suspend fun execute(
         input: ProducerInput,
@@ -77,6 +80,7 @@ class IntentQueryGenerationProducer @Inject internal constructor() : Producer {
                 .build()
         try {
             // TODO: run inference and emitEventFn
+            val response = modelService.runInference(inferenceRequest)
             val temp = IntentQueryGenerationResponse.newBuilder().build()
             return IntentQueryGenerationProducerOutput(temp)
         } catch (e: Exception) {

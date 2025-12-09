@@ -26,16 +26,26 @@ import com.android.personalcontext.common.task.TaskEvent
 import com.android.personalcontext.common.task.TaskUtils
 import com.android.personalcontext.model.proto.IntentClassificationProto.IntentClassificationRequest
 import com.android.personalcontext.model.proto.IntentClassificationProto.IntentClassificationResponse
+import com.android.personalcontext.model.proto.ModelTypeProto.ModelType
+import com.android.personalcontext.model.proto.ModelTypeProto.NonLlmModelType
 import com.android.personalcontext.model.proto.common.ClassificationProto.Classification
+import com.android.personalcontext.model.service.OsiModelService
+import com.android.personalcontext.model.service.proto.ModelInfoProto.ModelRequestId
+import com.android.personalcontext.model.service.proto.ModelRequestProto.InferenceRequest
+import com.android.personalcontext.model.service.proto.ModelRequestProto.ModelRequest
+import com.android.personalcontext.model.service.proto.ModelRequestProto.NonLlmModelRequest
 import com.android.personalcontext.shared.ProducerType
 import com.android.personalcontext.task.LoggableProducerInput
 import com.android.personalcontext.task.LoggableProducerOutput
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /** A model producer that runs the intent classification model. */
 @Singleton
-class IntentClassificationProducer @Inject internal constructor() : Producer {
+class IntentClassificationProducer
+@Inject
+internal constructor(private val modelService: OsiModelService) : Producer {
 
     override suspend fun execute(
         input: ProducerInput,
@@ -47,19 +57,41 @@ class IntentClassificationProducer @Inject internal constructor() : Producer {
         val intentClassificationProducerInput =
             TaskUtils.cast<IntentClassificationProducerInput>(input)
 
-        // TODO: implement inference
+        val inferenceRequest: InferenceRequest =
+            InferenceRequest.newBuilder()
+                .setRequestId(
+                    ModelRequestId.newBuilder().setTaskId(UUID.randomUUID().toString()).build()
+                )
+                .setModelType(
+                    ModelType.newBuilder()
+                        .setNonllmModel(NonLlmModelType.INTENT_CLASSIFICATION)
+                        .build()
+                )
+                .setModelRequest(
+                    ModelRequest.newBuilder()
+                        .setNonLlmModelRequest(
+                            NonLlmModelRequest.newBuilder()
+                                .setIntentClassificationRequest(
+                                    intentClassificationProducerInput.request
+                                )
+                                .build()
+                        )
+                        .build()
+                )
+                .build()
+
+        // TODO: call inference
         try {
-            Thread.sleep(3000)
-        } catch (e: InterruptedException) {
-            Thread.currentThread().interrupt()
+            val response = modelService.runInference(inferenceRequest)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error calling modelService runInference", e)
         }
-        Log.i(TAG, "execute $intentClassificationProducerInput")
 
         return IntentClassificationProducerOutput(ALWAYS_POSITIVE_INTENTION_OUTPUT)
     }
 
     companion object {
-        private val TAG = "IntentClassificationProducer"
+        private const val TAG = "IntentClassificationProducer"
 
         val ALWAYS_POSITIVE_INTENTION_OUTPUT: IntentClassificationResponse =
             IntentClassificationResponse.newBuilder()

@@ -42,7 +42,7 @@ message ModelRequest {
 
 message InferenceRequest {
   ModelRequestId request_id = 1;
-  ModelType model_type = 2;
+  model.proto.ModelType model_type = 2;
   ModelRequest model_request = 3;
   // The priority of the inference request. The higher the priority, the more
   // prioritized the request is.
