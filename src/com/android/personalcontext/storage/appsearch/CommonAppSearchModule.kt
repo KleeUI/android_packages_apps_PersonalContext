@@ -24,8 +24,10 @@ import dagger.hilt.components.SingletonComponent
 @Module
 @InstallIn(SingletonComponent::class)
 interface CommonAppSearchModule {
-  @Binds fun bindMemoryAppSearchManager(impl: MemoryAppSearchManagerImpl): MemoryAppSearchManager
+    @Binds fun bindMemoryAppSearchManager(impl: MemoryAppSearchManagerImpl): MemoryAppSearchManager
 
-  @Binds
-  fun bindAppSearchSessionProvider(impl: AppSearchSessionProviderImpl): AppSearchSessionProvider
+    @Binds
+    fun bindAppSearchSessionProvider(impl: AppSearchSessionProviderImpl): AppSearchSessionProvider
+
+    @Binds fun bindMemoryIndexManager(impl: MemoryIndexManagerImpl): MemoryIndexManager
 }
