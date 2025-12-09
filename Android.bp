@@ -74,6 +74,8 @@ android_library {
         "PersonalContextProtoLib",
         "services.core",
         "androidx.room_room-runtime",
+        "aicore-context",
+        "play-services-basement-18.10.0",
     ],
     kotlincflags: [
         "-Xjvm-default=all",
