@@ -39,6 +39,7 @@ import com.android.personalcontext.shared.ProducerErrorCode
 import com.android.personalcontext.shared.ProducerType
 import com.android.personalcontext.task.LoggableProducerInput
 import com.android.personalcontext.task.LoggableProducerOutput
+import com.android.personalcontext.task.event.IntentKeywordExtractionTaskEvent
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -81,16 +82,19 @@ internal constructor(private val modelService: OsiModelService) : Producer {
         emitEventFn: ((TaskEvent) -> Unit),
     ): ProducerOutput {
         val request = createSingleInferenceRequest(inputType.request)
-        // TODO: call inference
-        try {
-            val response = modelService.runInference(request)
-        } catch (e: Exception) {
-            Log.e(TAG, "Error calling modelService runInference", e)
-        }
+        val response = modelService.runInference(request)
+        val intentKeywordExtractionResponse =
+            response.modelResponse.nonLlmModelResponse.intentKeywordExtractionResponse
 
-        val temp = IntentKeywordExtractionResponse.newBuilder().build()
+        emitEventFn(
+            IntentKeywordExtractionTaskEvent(
+                response = intentKeywordExtractionResponse,
+                query = query,
+            )
+        )
+
         return IntentKeywordExtractionProducerOutputWrapper(
-            IntentKeywordExtractionOutputType.SingleResponse(temp)
+            IntentKeywordExtractionOutputType.SingleResponse(intentKeywordExtractionResponse)
         )
     }
 

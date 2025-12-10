@@ -75,12 +75,23 @@ internal constructor(
                     }
                     NonLlmModelType.INTENT_KEYWORD_EXTRACTION -> {
                         val baseModelName = intentKeywordExtraction.getBaseModelName()
-                        intentKeywordExtraction.runInference("test")
+                        val modelResponse =
+                            ModelResponse.newBuilder()
+                                .setNonLlmModelResponse(
+                                    NonLlmModelResponse.newBuilder()
+                                        .setIntentKeywordExtractionResponse(
+                                            intentKeywordExtraction.runInference(
+                                                request.modelRequest.nonLlmModelRequest
+                                                    .intentKeywordExtractionRequest
+                                            )
+                                        )
+                                )
+                                .build()
                         InferenceResponse.newBuilder()
                             .setRequestId(request.requestId)
                             .setModelType(request.modelType)
                             .setModelVersion(baseModelName)
-                            // .setModelResponse()
+                            .setModelResponse(modelResponse)
                             .build()
                     }
                     else -> {
