@@ -110,7 +110,10 @@ class ChatMagicRecallProcessor(private val timeSource: TimeSource) : StaticTaskP
                     )
                     .outputType as? IntentKeywordExtractionOutputType.SingleResponse)
                 ?.response
-        Log.i(TAG, "onResponse warmup: $temp1; intent_query:$temp2; keyword_extraction:$temp3")
+        Log.i(
+            TAG,
+            "onResponse warmup: $temp1; intent_query:${temp2.intentQuery}; keyword_extraction:${temp3?.namedEntitiesList?.get(0)?.data}",
+        )
 
         return ChatMagicRecallTaskResponse(
             RecallSuggestionResult("test recall suggestion result"),
