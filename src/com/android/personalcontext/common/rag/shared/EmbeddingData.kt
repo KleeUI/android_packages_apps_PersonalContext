@@ -20,15 +20,15 @@ import androidx.appsearch.app.EmbeddingVector
 
 /** Embedding data class. */
 data class EmbeddingData(val embedding: List<Float>, val modelName: String) {
-  fun toEmbeddingVector(): EmbeddingVector {
-    return EmbeddingVector(this.embedding.toFloatArray(), this.modelName)
-  }
+    fun toEmbeddingVector(): EmbeddingVector {
+        return EmbeddingVector(this.embedding.toFloatArray(), this.modelName)
+    }
 
-  companion object {
-    fun EmbeddingVector.toEmbeddingData(): EmbeddingData =
-      EmbeddingData(
-        embedding = this@toEmbeddingData.values.toList(),
-        modelName = this@toEmbeddingData.modelSignature,
-      )
-  }
+    companion object {
+        fun EmbeddingVector.toEmbeddingData(): EmbeddingData =
+            EmbeddingData(
+                embedding = this@toEmbeddingData.values.toList(),
+                modelName = this@toEmbeddingData.modelSignature,
+            )
+    }
 }

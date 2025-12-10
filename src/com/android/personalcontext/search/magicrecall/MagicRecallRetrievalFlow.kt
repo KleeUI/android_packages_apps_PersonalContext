@@ -19,10 +19,10 @@ package com.android.personalcontext.search.magicrecall
 import com.android.personalcontext.common.processor.NodeName
 import com.android.personalcontext.common.processor.ProcessorContext
 import com.android.personalcontext.common.producer.ProducerErrorCode
-import com.android.personalcontext.common.rag.shared.EmbeddingData
 import com.android.personalcontext.common.rag.document.Document
 import com.android.personalcontext.common.rag.document.DocumentId
 import com.android.personalcontext.common.rag.document.DocumentType
+import com.android.personalcontext.common.rag.shared.EmbeddingData
 import com.android.personalcontext.model.proto.common.NamedEntityProto.NamedEntity
 import com.android.personalcontext.search.MemorySearchResult
 import com.android.personalcontext.search.shared.RetrievalFlowBuilder

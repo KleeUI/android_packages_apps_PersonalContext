@@ -28,19 +28,19 @@ import kotlin.reflect.KClass
  * ```
  */
 abstract class DocumentType<T : Document<T>>(val name: String, val kClass: KClass<T>) {
-  fun createId(id: String, namespace: String = ""): DocumentId<T> {
-    return DocumentId(id = id, documentType = this, namespace = namespace)
-  }
+    fun createId(id: String, namespace: String = ""): DocumentId<T> {
+        return DocumentId(id = id, documentType = this, namespace = namespace)
+    }
 
-  override fun equals(other: Any?): Boolean {
-    if (this === other) return true
-    if (other !is DocumentType<*>) return false
-    return this.name == other.name
-  }
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is DocumentType<*>) return false
+        return this.name == other.name
+    }
 
-  override fun hashCode(): Int = name.hashCode()
+    override fun hashCode(): Int = name.hashCode()
 
-  override fun toString(): String = name
+    override fun toString(): String = name
 }
 
 /**
@@ -48,26 +48,26 @@ abstract class DocumentType<T : Document<T>>(val name: String, val kClass: KClas
  * collections
  */
 class DocumentId<T : Document<T>>(
-  val id: String,
-  val documentType: DocumentType<T>, // The generic "Type Token"
-  val namespace: String,
+    val id: String,
+    val documentType: DocumentType<T>, // The generic "Type Token"
+    val namespace: String,
 ) {
-  override fun equals(other: Any?): Boolean {
-    if (this === other) return true
-    if (other !is DocumentId<*>) return false
-    return id == other.id &&
-      documentType.name == other.documentType.name &&
-      namespace == other.namespace
-  }
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is DocumentId<*>) return false
+        return id == other.id &&
+            documentType.name == other.documentType.name &&
+            namespace == other.namespace
+    }
 
-  override fun hashCode(): Int = java.util.Objects.hash(id, documentType.name, namespace)
+    override fun hashCode(): Int = java.util.Objects.hash(id, documentType.name, namespace)
 
-  override fun toString(): String {
-    return "DocumentId(id=$id, type=${documentType.name}, namespace=$namespace)"
-  }
+    override fun toString(): String {
+        return "DocumentId(id=$id, type=${documentType.name}, namespace=$namespace)"
+    }
 }
 
 /** The base interface for all documents. */
 interface Document<T : Document<T>> {
-  val documentId: DocumentId<T>
+    val documentId: DocumentId<T>
 }
