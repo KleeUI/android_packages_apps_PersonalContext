@@ -24,6 +24,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.graphics.drawable.Icon
 import com.android.personalcontext.common.utils.SaferPendingIntent
+import com.android.personalcontext.magicactions.util.IconInfo
 
 object RemoteActionUtils {
     const val DEFAULT_ICON_RESOURCE_ID: Int = android.R.drawable.ic_menu_more
@@ -153,5 +154,16 @@ object RemoteActionUtils {
     fun getBestMatchAppName(appContext: Context, intent: Intent): String? {
         val bestMatchResolveInfo = getBestMatchResolveInfo(appContext, intent)
         return bestMatchResolveInfo?.loadLabel(appContext.packageManager)?.toString()
+    }
+
+    fun PendingIntent.buildRemoteAction(
+        title: String,
+        description: String,
+        iconInfo: IconInfo,
+    ): RemoteAction? {
+        val icon = Icon.createWithResource(iconInfo.packageName, iconInfo.id)
+        return RemoteAction(icon, title, description, this).apply {
+            setShouldShowIcon(iconInfo.packageName.isNotBlank() && iconInfo.id != 0)
+        }
     }
 }

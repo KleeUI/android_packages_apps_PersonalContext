@@ -42,9 +42,23 @@ object DeeplinkUtils {
         return when (dataSourceType) {
             DataSource.FOUNDATIONAL ->
                 createPendingIntentPersonalInfo(context, deeplink, dataSourceType)
+            DataSource.EMAIL -> createPendingIntentEmail(context, deeplink, dataSourceType)
             // Add more cases above as we iterate
             else -> null
         }
+    }
+
+    private fun createPendingIntentEmail(
+        context: Context,
+        deeplink: String?,
+        dataSourceType: DataSource,
+    ): PendingIntent? {
+        if (deeplink == null) return null
+        val uri = deeplink.toUri()
+        val intent =
+            Intent(Intent.ACTION_VIEW, uri)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        return intent.toPendingIntent(context)
     }
 
     /**

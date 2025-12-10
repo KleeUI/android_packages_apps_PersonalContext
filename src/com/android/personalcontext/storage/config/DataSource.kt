@@ -34,5 +34,6 @@ enum class DataSource(
 ) {
     // L1 memory of unknown type will be cleared during sync.
     UNKNOWN(0, "", false, false),
+    EMAIL(id = 2, "", isAppDataSource = true, isSupported = true),
     FOUNDATIONAL(id = 1001, packageName = "", isAppDataSource = false, isSupported = true),
 }
