@@ -38,6 +38,7 @@ import com.android.personalcontext.shared.ProducerErrorCode
 import com.android.personalcontext.shared.ProducerType
 import com.android.personalcontext.task.LoggableProducerInput
 import com.android.personalcontext.task.LoggableProducerOutput
+import com.android.personalcontext.task.event.IntentQueryGenerationTaskEvent
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -79,10 +80,20 @@ internal constructor(private val modelService: OsiModelService) : Producer {
                 )
                 .build()
         try {
-            // TODO: run inference and emitEventFn
             val response = modelService.runInference(inferenceRequest)
-            val temp = IntentQueryGenerationResponse.newBuilder().build()
-            return IntentQueryGenerationProducerOutput(temp)
+            val intentQueryGenerationResponse =
+                response.modelResponse.nonLlmModelResponse.intentQueryGenerationResponse
+
+            emitEventFn(
+                IntentQueryGenerationTaskEvent(
+                    response = intentQueryGenerationResponse,
+                    chatMessages =
+                        intentQueryGenerationProducerInput.request.chatMessages.chatMessagesList
+                            .map { it.text },
+                )
+            )
+
+            return IntentQueryGenerationProducerOutput(intentQueryGenerationResponse)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to run intent query generation model", e)
             return NullProducerOutput(errorCode = ProducerErrorCode.FAILED)
