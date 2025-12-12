@@ -24,6 +24,7 @@ import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessages
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -35,11 +36,15 @@ constructor(
 ) : ViewModel() {
 
     fun onMagicRecallClicked() {
-        viewModelScope.launch { magicRecallHandler.handleRequest(buildSampleMRChatMessages()) }
+        viewModelScope.launch(Dispatchers.IO) {
+            magicRecallHandler.handleRequest(buildSampleMRChatMessages())
+        }
     }
 
     fun onMagicActionClicked() {
-        viewModelScope.launch { magicActionHandler.handleRequest(buildSampleMAChatMessages()) }
+        viewModelScope.launch(Dispatchers.IO) {
+            magicActionHandler.handleRequest(buildSampleMAChatMessages())
+        }
     }
 
     private fun buildSampleMRChatMessages(): ChatMessages {

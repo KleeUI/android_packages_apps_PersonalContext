@@ -21,6 +21,7 @@ import android.util.Log
 import com.android.personalcontext.dagger.BackgroundExecutor
 import com.android.personalcontext.model.inference.GenericModelInferenceRunner
 import com.android.personalcontext.model.inference.helper.IntentData
+import com.android.personalcontext.model.inference.helper.PrePostProcessHelper.cleanText
 import com.android.personalcontext.model.inference.helper.PrePostProcessHelper.joinMessagesWithSelfTag
 import com.android.personalcontext.model.proto.IntentQueryGenerationProto.IntentQueryGenerationRequest
 import com.android.personalcontext.model.proto.IntentQueryGenerationProto.IntentQueryGenerationResponse
@@ -43,14 +44,8 @@ internal constructor(
     @BackgroundExecutor private val backgroundScope: CoroutineScope,
 ) : GenericModelInferenceRunner {
 
-    private val intentExtractor: IntentExtractor
-
-    init {
-        intentExtractor =
-            IntentExtractor.getClient(
-                context = applicationContext,
-                options = IntentExtractorOptions(),
-            )
+    private val intentExtractor: IntentExtractor by lazy {
+        IntentExtractor.getClient(context = applicationContext, options = IntentExtractorOptions())
     }
 
     override suspend fun warmup() {
@@ -63,8 +58,8 @@ internal constructor(
 
     suspend fun runInference(request: IntentQueryGenerationRequest): IntentQueryGenerationResponse {
         try {
-            val featureStatus1 = intentExtractor.checkStatus()
-            Log.d(TAG, "intentExtractor featureStatus=$featureStatus1")
+            val featureStatus = intentExtractor.checkStatus()
+            Log.d(TAG, "intentExtractor featureStatus=$featureStatus")
 
             val modelInput = preprocess(request)
             Log.d(TAG, "modelInput=$modelInput")
@@ -85,9 +80,10 @@ internal constructor(
         return IntentQueryGenerationResponse.newBuilder().build()
     }
 
-    // ModelAdapterImplV8
+    // intentquerygenerator/ModelAdapterImplV8
     private fun preprocess(input: IntentQueryGenerationRequest): String {
-        return parseModelInputFromChatMessagesWithSelfTag(input.chatMessages)
+        val inputWithTag = parseModelInputFromChatMessagesWithSelfTag(input.chatMessages)
+        return inputWithTag.cleanText(skipEscapeSequences = true)
     }
 
     private fun parseModelInputFromChatMessagesWithSelfTag(chatMessages: ChatMessages): String =
