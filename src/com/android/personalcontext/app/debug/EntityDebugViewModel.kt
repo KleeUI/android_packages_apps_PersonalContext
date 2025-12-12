@@ -24,6 +24,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.personalcontext.app.debug.sampledata.HotelSampleData
 import com.android.personalcontext.app.debug.sampledata.TransportationSampleData
+import com.android.personalcontext.search.MemorySearchAgent
+import com.android.personalcontext.search.MemorySearchRequest
+import com.android.personalcontext.search.QuerySearchInfo
 import com.android.personalcontext.storage.appsearch.AppSearchSessionProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -35,12 +38,19 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class EntityDebugViewModel
 @Inject
-internal constructor(private val appSearchSessionProvider: AppSearchSessionProvider): ViewModel() {
+internal constructor(
+  private val appSearchSessionProvider: AppSearchSessionProvider,
+  private val memorySearchAgent: MemorySearchAgent,
+): ViewModel() {
   private val _entities = MutableStateFlow<List<String>>(emptyList())
   val entities = _entities.asStateFlow()
 
   fun readEntities(query: String = "") {
     viewModelScope.launch { readEntitiesFromAppSearch(query) }
+  }
+
+  fun search(query: String = "") {
+    viewModelScope.launch { searchMemories(query) }
   }
 
   fun publishEntities() {
@@ -60,6 +70,11 @@ internal constructor(private val appSearchSessionProvider: AppSearchSessionProvi
     _entities.value = results.map { it.genericDocument.toString() }
     Log.i("EntityDebugViewModel", "Found ${results?.size} entities")
     Log.i("EntityDebugViewModel", "Entities: ${results.map { it.genericDocument.toString() }}")
+  }
+
+  private suspend fun searchMemories(query: String) {
+    val response = memorySearchAgent.search(MemorySearchRequest(querySearchInfo = QuerySearchInfo(query = query)))
+    _entities.value = response.results.map { it.resultText ?: "[empty result]" }
   }
 
   private suspend fun publishEntitiesToAppSearch(entities: List<Any>) {
