@@ -50,7 +50,8 @@ fun EntityDebugScreen(
   ) {
     Button(onClick = { viewModel.publishEntities() }) { Text(text = "Publish Sample Entities") }
     TextField(state = query, placeholder = { Text("Search query") })
-    Button(onClick = { viewModel.readEntities(query.text.toString()) }) { Text(text = "Search Entities") }
+    Button(onClick = { viewModel.search(query.text.toString()) }) { Text(text = "Embedding Search") }
+    Button(onClick = { viewModel.readEntities(query.text.toString()) }) { Text(text = "Substring Search") }
     LazyColumn(modifier = Modifier.fillMaxSize()) {
       items(items = entities, key = { it }) { entity -> Text(text = entity) }
     }
