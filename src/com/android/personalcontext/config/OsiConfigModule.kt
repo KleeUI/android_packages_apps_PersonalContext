@@ -19,11 +19,21 @@ package com.android.personalcontext.config
 import com.android.personalcontext.common.config.ConfigProvider
 import dagger.Binds
 import dagger.Module
+import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
 interface OsiConfigModule {
     @Binds fun bindConfigProvider(impl: OsiConfigProvider): ConfigProvider
+
+    companion object {
+        @Provides
+        @Singleton
+        @JvmStatic
+        fun provideOsiConfig(): OsiConfig = OsiConfig()
+    }
+
 }

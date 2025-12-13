@@ -23,6 +23,9 @@ import androidx.appsearch.app.GenericDocument
 import androidx.appsearch.app.PutDocumentsRequest
 import androidx.appsearch.app.SearchResult
 import androidx.appsearch.app.SearchSpec
+import com.android.personalcontext.common.rag.shared.EmbeddingData
+import com.android.personalcontext.search.EntityResultData
+import com.android.personalcontext.search.MemoryResult
 import com.android.personalcontext.common.utils.Constants
 import com.android.personalcontext.common.uuidgenerator.UuidGenerator
 import com.android.personalcontext.storage.config.DataSource
@@ -40,6 +43,25 @@ internal constructor(
   private val idGenerator: UuidGenerator<String>,
   private val appSearchSessionProvider: AppSearchSessionProvider,
 ) : MemoryAppSearchManager {
+  override suspend fun searchOnMemory(
+    query: String?,
+    queryEmbedding: EmbeddingData?,
+    querySpec: TwoStepSearchQuerySpec,
+  ): List<MemoryResult> {
+    // TODO: Implement
+    return emptyList()
+  }
+
+  override suspend fun searchOnEntity(
+    query: String?,
+    queryEmbedding: EmbeddingData?,
+    relatedMemoryIds: List<String>,
+    querySpec: TwoStepSearchQuerySpec,
+  ): List<EntityResultData> {
+    // TODO: Implement
+    return emptyList()
+  }
+
   override suspend fun entityTextMatchWithFilters(
     query: List<String>?,
     querySpec: EntityTextMatchQuerySpec,

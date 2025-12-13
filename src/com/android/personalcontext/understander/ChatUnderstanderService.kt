@@ -1,0 +1,91 @@
+/*
+ * Copyright (C) 2025 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.personalcontext.understander
+
+import android.service.personalcontext.hint.ChatMessageData
+import android.service.personalcontext.hint.ContextHintWithSignature
+import android.service.personalcontext.hint.ConversationEvent
+import android.service.personalcontext.hint.ConversationHint
+import android.service.personalcontext.insight.ContextInsight
+import android.service.personalcontext.understander.ContextUnderstanderService
+import android.util.Log
+import com.android.personalcontext.dagger.BackgroundExecutor
+import com.android.personalcontext.requesthandler.MagicRecallHandler
+import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
+import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessages
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+@AndroidEntryPoint(ContextUnderstanderService::class)
+class ChatUnderstanderService : Hilt_ChatUnderstanderService() {
+
+    @Inject lateinit var magicRecallHandler: MagicRecallHandler
+    @Inject @BackgroundExecutor lateinit var backgroundScope: CoroutineScope
+
+    override fun onUnderstand(hints: List<ContextHintWithSignature>) {
+        Log.i(TAG, "onUnderstand: ${hints.size}")
+
+        val outputInsights = mutableListOf<ContextInsight>()
+
+        for (hint in hints) {
+            Log.i(TAG, "hintType=${hint.contextHint.hintType}")
+            when (val contextHint = hint.contextHint) {
+                is ConversationHint -> {
+                    val conversationEvent = contextHint.conversationEvent
+                    if (conversationEvent is ConversationEvent.ConversationUpdateEvent) {
+                        // chatMessages is the only field we handled in a conversationData for now
+                        val conversationData = conversationEvent.conversationData
+                        val chatMessagesProtoList = mutableListOf<ChatMessage>()
+                        for (chatMessage in conversationData.chatMessages) {
+                            val chatMessageProto = toMessage(chatMessage)
+                            chatMessagesProtoList.add(chatMessageProto)
+                        }
+
+                        backgroundScope.launch {
+                            magicRecallHandler.handleRequest(
+                                ChatMessages.newBuilder()
+                                    .addAllChatMessages(chatMessagesProtoList)
+                                    .build()
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // TODO: Fill in outputInsights
+        Log.i(TAG, "Posting insights to understood")
+        understood(outputInsights)
+    }
+
+    private fun toMessage(chatMessageData: ChatMessageData): ChatMessage {
+        val messageBuilder = ChatMessage.newBuilder()
+        messageBuilder.text = chatMessageData.text
+        messageBuilder.authorName = chatMessageData.author
+        messageBuilder.referenceTimeMillis = chatMessageData.referenceTime.toEpochMilli()
+        messageBuilder.isOutgoingMessage = chatMessageData.isOutgoingMessage
+        messageBuilder.timestamp = chatMessageData.timeText
+        messageBuilder.date = chatMessageData.dateText
+        return messageBuilder.build()
+    }
+
+    private companion object {
+        const val TAG = "ChatUnderstanderService"
+    }
+}

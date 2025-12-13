@@ -16,12 +16,19 @@
 
 package com.android.personalcontext.search.magicrecall
 
+import com.android.personalcontext.common.processor.Node
 import com.android.personalcontext.common.processor.NodeGroup
 import com.android.personalcontext.common.processor.NodeName
 import com.android.personalcontext.common.processor.ProcessorContext
 import com.android.personalcontext.common.processor.ProcessorSignal
 import com.android.personalcontext.common.producer.ProducerErrorCode
 import com.android.personalcontext.common.rag.agent.retrieve.ScoredDocument
+import com.android.personalcontext.common.task.TaskUtils
+import com.android.personalcontext.search.MemorySearchRequest
+import com.android.personalcontext.search.QuerySearchInfo
+import com.android.personalcontext.search.proto.SearchConfigsProto.SemanticSearchConfigs
+import com.android.personalcontext.task.producer.retrieval.MemoryDocumentRetrievalProducerInput
+import com.android.personalcontext.task.producer.retrieval.MemoryDocumentRetrievalProducerOutput
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -35,7 +42,36 @@ class MagicRecallRetrievalFlowImpl @Inject internal constructor() : MagicRecallR
         requiredSignals: List<ProcessorSignal>,
         nullableSignals: List<ProcessorSignal>,
     ): NodeGroup {
-        throw UnsupportedOperationException("Not implemented")
+        return NodeGroup(nodeGroupName, requiredSignals, nullableSignals) { context ->
+            val magicRecallRetrievalRequest = bindRequest(context)
+
+            listOf(
+                Node(
+                    nodeName = MagicRecallRetrievalFlow.MAGIC_RECALL_RETRIEVAL_FLOW_NODE_NAME,
+                    buildInput = { context ->
+                        MemoryDocumentRetrievalProducerInput(
+                            MemorySearchRequest(
+                                querySearchInfo =
+                                    QuerySearchInfo(
+                                        query = magicRecallRetrievalRequest.query,
+                                        dateTimes = magicRecallRetrievalRequest.dateTimes,
+                                        entityTypeFilters =
+                                            listOf(magicRecallRetrievalRequest.entityTypeFilters),
+                                        namedEntities = magicRecallRetrievalRequest.namedEntities,
+                                        locale = magicRecallRetrievalRequest.locale,
+                                        // TODO: Add real config for MagicRecallSearch once setup
+                                        searchConfigs = SemanticSearchConfigs.getDefaultInstance(),
+                                        enableEntityTypeSpecificFiltering = false,
+                                    ),
+                                queryTimeMs = magicRecallRetrievalRequest.queryTimeMs,
+                                sourceDataSources = magicRecallRetrievalRequest.enabledDataSources,
+                                sessionId = magicRecallRetrievalRequest.sessionId,
+                            )
+                        )
+                    },
+                )
+            )
+        }
     }
 
     override fun getRetrievedDocuments(
@@ -45,12 +81,39 @@ class MagicRecallRetrievalFlowImpl @Inject internal constructor() : MagicRecallR
     }
 
     override fun getRetrieveResult(context: ProcessorContext): MagicRecallRetrievalResponse {
-        throw UnsupportedOperationException("Not implemented")
+        val memoryDocumentRetrievalResponse =
+            TaskUtils.getRequiredProducerOutput<MemoryDocumentRetrievalProducerOutput>(
+                    MagicRecallRetrievalFlow.MAGIC_RECALL_RETRIEVAL_FLOW_NODE_NAME,
+                    context,
+                )
+                .response
+        return MagicRecallRetrievalResponse(
+            results = memoryDocumentRetrievalResponse.results
+            // TODO: Add additional result for Mini RG
+        )
     }
 
     override fun getRetrieveResultAndErrorCodeOrNull(
         context: ProcessorContext
     ): Pair<MagicRecallRetrievalResponse?, ProducerErrorCode?>? {
-        throw UnsupportedOperationException("Not implemented")
+        // TODO(b/453546528): Refactor the return value to a more accurate type.
+        val memoryDocumentRetrievalResponse =
+            TaskUtils.getProducerOutputAndErrorCodeOrNull<MemoryDocumentRetrievalProducerOutput>(
+                MagicRecallRetrievalFlow.MAGIC_RECALL_RETRIEVAL_FLOW_NODE_NAME,
+                context,
+            )
+        if (memoryDocumentRetrievalResponse == null) {
+            return null
+        }
+        val (producerOutput, errorCode) = memoryDocumentRetrievalResponse
+        val response = producerOutput?.response
+        if (response == null) {
+            return Pair(null, errorCode)
+        }
+
+        return MagicRecallRetrievalResponse(
+            results = response.results
+            // TODO: Add additional result for Mini RG
+        ) to errorCode
     }
 }

@@ -24,6 +24,7 @@
     <application
         android:label="Personal Context"
         android:name=".PersonalContextApplication">
+
         <service
             android:name=".TextClassifierUnderstanderService"
             android:enabled="true"
@@ -32,6 +33,15 @@
                 <action android:name="android.service.personalcontext.UnderstanderService" />
             </intent-filter>
         </service>
-    </application>
 
+        <service
+            android:name=".understander.ChatUnderstanderService"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.personalcontext.UnderstanderService" />
+            </intent-filter>
+        </service>
+
+    </application>
 </manifest>

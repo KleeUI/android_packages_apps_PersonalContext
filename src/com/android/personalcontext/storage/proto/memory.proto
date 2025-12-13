@@ -25,8 +25,8 @@ option java_outer_classname = "MemoryProto";
 
 // The time range of the L1 memory.
 message TimeRange {
-  int64 start_time_ms = 1;
-  int64 end_time_ms = 2;
+  optional int64 start_time_ms = 1;
+  optional int64 end_time_ms = 2;
 }
 
 enum AnnotationState {
