@@ -76,6 +76,7 @@ android_library {
         "androidx.room_room-runtime",
         "aicore-context",
         "play-services-basement-18.10.0",
+        "aicore-nonllm",
     ],
     kotlincflags: [
         "-Xjvm-default=all",
