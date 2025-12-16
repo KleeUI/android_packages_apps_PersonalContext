@@ -73,7 +73,7 @@ internal constructor(
                 Log.d(TAG, "filter $index=${filter.intentDataType}; ${filter.entityCategory}")
             }
             return response
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
             Log.e(TAG, "Error running inference", e)
         }
 
