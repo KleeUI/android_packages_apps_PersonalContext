@@ -28,34 +28,42 @@ import com.android.personalcontext.storage.proto.MemoryProto.TimeRange
 
 /** Manages L1+ Memory read/write via AppSearch. */
 interface MemoryAppSearchManager {
-  /** Search for memories by text and embedding to support the first step of two-step search. */
-  suspend fun searchOnMemory(
-    query: String?,
-    queryEmbedding: EmbeddingData?,
-    querySpec: TwoStepSearchQuerySpec = TwoStepSearchQuerySpec(),
-  ): List<MemoryResult>
+    /** Search for memories by text and embedding to support the first step of two-step search. */
+    suspend fun searchOnMemory(
+        query: String?,
+        queryEmbedding: EmbeddingData?,
+        querySpec: TwoStepSearchQuerySpec = TwoStepSearchQuerySpec(),
+    ): List<MemoryResult>
 
-  /**
-   * Search for memory entities by text and embedding to support the second step of two-step search.
-   */
-  suspend fun searchOnEntity(
-    query: String?,
-    queryEmbedding: EmbeddingData?,
-    relatedMemoryIds: List<String>,
-    querySpec: TwoStepSearchQuerySpec = TwoStepSearchQuerySpec(),
-  ): List<EntityResultData>
+    /**
+     * Search for memory entities by text and embedding to support the second step of two-step
+     * search.
+     */
+    suspend fun searchOnEntity(
+        query: String?,
+        queryEmbedding: EmbeddingData?,
+        relatedMemoryIds: List<String>,
+        querySpec: TwoStepSearchQuerySpec = TwoStepSearchQuerySpec(),
+    ): List<EntityResultData>
 
-  /**
-   * Search for memory entities by text match.
-   *
-   * @param query the queries to search for. If there are multiple queries, they will be OR'ed.
-   * @param querySpec the query spec for entity text match search.
-   * @return the list of memory entities that match the query and filters.
-   */
-  suspend fun entityTextMatchWithFilters(
-    query: List<String>?,
-    querySpec: EntityTextMatchQuerySpec = EntityTextMatchQuerySpec(),
-  ): List<GenericDocument>
+    /**
+     * Search for memory entities by text match.
+     *
+     * @param query the queries to search for. If there are multiple queries, they will be OR'ed.
+     * @param querySpec the query spec for entity text match search.
+     * @return the list of memory entities that match the query and filters.
+     */
+    suspend fun entityTextMatchWithFilters(
+        query: List<String>?,
+        querySpec: EntityTextMatchQuerySpec = EntityTextMatchQuerySpec(),
+    ): List<GenericDocument>
+
+    /**
+     * Indexes documents into the AppSearchSession database.
+     *
+     * @param entities the entities to be published.
+     */
+    suspend fun publishEntities(entities: List<GenericDocument>)
 }
 
 /**
@@ -65,84 +73,86 @@ interface MemoryAppSearchManager {
  *   data source types that fit for the specified search config.
  */
 data class TwoStepSearchQuerySpec(
-  // The max number of memories to retrieve, will add more memories to avoid being filtered out.
-  val maxMemoryNumber: Int = 5,
-  // The final number of memories to return in memory retrieval.
-  val finalMemoryNumber: Int = 5,
-  // The max number of results to return.
-  val maxResultNumber: Int = 1,
-  // The locale of the query.
-  val locale: String = "en",
+    // The max number of memories to retrieve, will add more memories to avoid being filtered out.
+    val maxMemoryNumber: Int = 5,
+    // The final number of memories to return in memory retrieval.
+    val finalMemoryNumber: Int = 5,
+    // The max number of results to return.
+    val maxResultNumber: Int = 1,
+    // The locale of the query.
+    val locale: String = "en",
 
-  // The weight of text match score in the final ranking score. Used on both memory and entity
-  // retrieval.
-  val textMatchScoreWeight: Double = 0.1,
+    // The weight of text match score in the final ranking score. Used on both memory and entity
+    // retrieval.
+    val textMatchScoreWeight: Double = 0.1,
 
-  // Filter the source data types to fetch from. Used in memory retrieval.If unset, fetch from all
-  // data source types
-  // that fit for the specified search config.
-  val sourceDataSources: List<DataSource>? = null,
-  // The embedding threshold. Used in memory retrieval.If null, use the default value.
-  val embeddingThreshold: Double = 0.0,
+    // Filter the source data types to fetch from. Used in memory retrieval.If unset, fetch from all
+    // data source types
+    // that fit for the specified search config.
+    val sourceDataSources: List<DataSource>? = null,
+    // The embedding threshold. Used in memory retrieval.If null, use the default value.
+    val embeddingThreshold: Double = 0.0,
 
-  // The factor to calculate embedding dynamic threshold: |max(embeddingMatchScore) * factor| will
-  // be the threshold. Used on memory result.
-  val embeddingDynamicThresholdFactor: Double = 0.0,
+    // The factor to calculate embedding dynamic threshold: |max(embeddingMatchScore) * factor| will
+    // be the threshold. Used on memory result.
+    val embeddingDynamicThresholdFactor: Double = 0.0,
 
-  // The factor to calculate entity embedding dynamic threshold: |max(embeddingMatchScore) * factor|
-  // will be the threshold. Used on entity result.
-  val entityEmbeddingDynamicThresholdFactor: Double = 0.0,
+    // The factor to calculate entity embedding dynamic threshold: |max(embeddingMatchScore) *
+    // factor|
+    // will be the threshold. Used on entity result.
+    val entityEmbeddingDynamicThresholdFactor: Double = 0.0,
 
-  // The top k entities to use for group score calculation. Used on entity result.
-  val topKEntitiesForGroupScore: Int = 0,
-  // The cut off threshold for entity and group embedding. Used on entity result.
-  val entityCutOffThreshold: Double = 0.0,
+    // The top k entities to use for group score calculation. Used on entity result.
+    val topKEntitiesForGroupScore: Int = 0,
+    // The cut off threshold for entity and group embedding. Used on entity result.
+    val entityCutOffThreshold: Double = 0.0,
 
-  // The max number of memories to rerank by recency decay rate. Used in memory retrieval.
-  val maxRerankNumber: Int = 0,
-  // The threshold for keywords hit rate filtering. Used in memory retrieval.
-  val keywordHitRateThreshold: Double = 0.0,
+    // The max number of memories to rerank by recency decay rate. Used in memory retrieval.
+    val maxRerankNumber: Int = 0,
+    // The threshold for keywords hit rate filtering. Used in memory retrieval.
+    val keywordHitRateThreshold: Double = 0.0,
 
-  // The constant to calculate the decay rate. Used in memory and entity retrieval.
-  val recencyDecayConstant: Double = 0.0,
-  // The updated rules for time decay.
-  val updatedTimeDecayRules: List<Pair<EntityCategory, IntentDataType>> = emptyList(),
-  // The rate to calculate the decay rate. Used in memory and entity retrieval.
-  val recencyDecayRate: Double = 0.0,
-  // The rate to calculate the past decay rate. Used in memory and entity retrieval.
-  val recencyPastDecayRate: Double = 0.05,
-  // The rate to calculate the past decay rate. Used in memory and entity retrieval.
-  val recencyFutureDecayRate: Double = 0.01,
-  // Flag guard decay changes.
-  val shouldUseTwoPhaseDecayRate: Boolean = false,
-  // The memory relevance threshold for relaxed intent filter. Used in post-entity-retrieval
-  // filtering.
-  val relaxedIntentFilterThreshold: Double = 0.725,
-  // Flag guard entity category filter.
-  val shouldUseEntityCategoryFilter: Boolean = false,
+    // The constant to calculate the decay rate. Used in memory and entity retrieval.
+    val recencyDecayConstant: Double = 0.0,
+    // The updated rules for time decay.
+    val updatedTimeDecayRules: List<Pair<EntityCategory, IntentDataType>> = emptyList(),
+    // The rate to calculate the decay rate. Used in memory and entity retrieval.
+    val recencyDecayRate: Double = 0.0,
+    // The rate to calculate the past decay rate. Used in memory and entity retrieval.
+    val recencyPastDecayRate: Double = 0.05,
+    // The rate to calculate the past decay rate. Used in memory and entity retrieval.
+    val recencyFutureDecayRate: Double = 0.01,
+    // Flag guard decay changes.
+    val shouldUseTwoPhaseDecayRate: Boolean = false,
+    // The memory relevance threshold for relaxed intent filter. Used in post-entity-retrieval
+    // filtering.
+    val relaxedIntentFilterThreshold: Double = 0.725,
+    // Flag guard entity category filter.
+    val shouldUseEntityCategoryFilter: Boolean = false,
 
-  // The time range to filter the memories. Used in memory retrieval. If null, no filter.
-  val timeRange: TimeRange? = null,
+    // The time range to filter the memories. Used in memory retrieval. If null, no filter.
+    val timeRange: TimeRange? = null,
 
-  // The projections to serve for the search. If null, serve all fields. It should be a list of
-  // pairs, where the first element is the document schema name, and the second element is the list
-  // of fields to serve, e.g., [("MemoryDocument", listOf("title", "summary")),
-  // ("MemoryEntityDocument", listOf("entityText", "entityDescription"))].
-  val servedProjections: List<Pair<String, List<String>>>? = null,
+    // The projections to serve for the search. If null, serve all fields. It should be a list of
+    // pairs, where the first element is the document schema name, and the second element is the
+    // list
+    // of fields to serve, e.g., [("MemoryDocument", listOf("title", "summary")),
+    // ("MemoryEntityDocument", listOf("entityText", "entityDescription"))].
+    val servedProjections: List<Pair<String, List<String>>>? = null,
 
-  // The needed serving state of the memories, e.g: for MR, it should be STATE_MR_OK. If null, no
-  // filter.
-  val servingState: List<ServingState>? = null,
+    // The needed serving state of the memories, e.g: for MR, it should be STATE_MR_OK. If null, no
+    // filter.
+    val servingState: List<ServingState>? = null,
 
-  // Whether to include the data for RG in result MemoryData.
-  val includeDataForRg: Boolean = false,
+    // Whether to include the data for RG in result MemoryData.
+    val includeDataForRg: Boolean = false,
 )
 
 /**
  * The query spec for entity text match search.
  *
- * @property attributeNames Filter the attribute names to fetch from. If there are multiple attribute names,
- *   they will be OR'ed.
+ * @property attributeNames Filter the attribute names to fetch from. If there are multiple
+ *   attribute names, they will be OR'ed.
  * @property maxResultNumber The max number of results to return.
  * @property sourceDataSources Filter the source data types to fetch from. If unset, fetch from all
  *   data source types that fit for the specified search config. If there are multiple source data
@@ -155,12 +165,12 @@ data class TwoStepSearchQuerySpec(
  * @property timeRange Filter the entities by time range. If null, no filter.
  */
 data class EntityTextMatchQuerySpec(
-  val attributeNames: List<String>? = null,
-  val maxResultNumber: Int? = null,
-  val sourceDataSources: List<DataSource>? = null,
-  val servedProjections: List<Pair<String, List<String>>>? = null,
-  val matchAllQueries: Boolean = false,
-  val timeRange: Pair<Long?, Long?>? = null,
+    val attributeNames: List<String>? = null,
+    val maxResultNumber: Int? = null,
+    val sourceDataSources: List<DataSource>? = null,
+    val servedProjections: List<Pair<String, List<String>>>? = null,
+    val matchAllQueries: Boolean = false,
+    val timeRange: Pair<Long?, Long?>? = null,
 )
 
 /**
@@ -179,8 +189,8 @@ data class EntityTextMatchQuerySpec(
  *   [("Person", listOf("displayName", "givenName")), ("Hotel", listOf("name", "address"))].
  */
 data class QuerySpec(
-  val maxResultNumber: Int? = null,
-  val textMatchScoreWeight: Double = 1.0,
-  val servedProjections: List<Pair<String, List<String>>>? = null,
-  val filterProperties: List<Pair<String, List<String>>>? = null,
+    val maxResultNumber: Int? = null,
+    val textMatchScoreWeight: Double = 1.0,
+    val servedProjections: List<Pair<String, List<String>>>? = null,
+    val filterProperties: List<Pair<String, List<String>>>? = null,
 )

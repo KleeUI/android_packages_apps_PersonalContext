@@ -28,3 +28,9 @@ android_library_import {
     aars: ["play-services-basement-18.10.0.aar"],
     sdk_version: "current",
 }
+
+android_library_import {
+    name: "aicore-nonllm",
+    aars: ["aicore-nonllm.aar"],
+    sdk_version: "current",
+}
