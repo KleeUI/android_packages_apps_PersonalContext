@@ -32,7 +32,7 @@ message NonLlmModelResponse {
     model.proto.IntentQueryGenerationResponse intent_query_generation_response = 2;
     model.proto.IntentKeywordExtractionResponse intent_keyword_extraction_response = 3;
   }
-  // TODO: error code
+  // TODO(jiuyu): error code
 }
 
 message ModelResponse {

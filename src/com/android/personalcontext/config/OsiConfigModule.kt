@@ -17,6 +17,8 @@
 package com.android.personalcontext.config
 
 import com.android.personalcontext.common.config.ConfigProvider
+import com.android.personalcontext.config.magicactions.MagicActionsConfig
+import com.android.personalcontext.config.magicrecall.MagicRecallConfig
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -30,10 +32,16 @@ interface OsiConfigModule {
     @Binds fun bindConfigProvider(impl: OsiConfigProvider): ConfigProvider
 
     companion object {
+        @Provides @Singleton @JvmStatic fun provideOsiConfig(): OsiConfig = OsiConfig()
+
         @Provides
         @Singleton
         @JvmStatic
-        fun provideOsiConfig(): OsiConfig = OsiConfig()
-    }
+        fun provideMagicRecallConfig(): MagicRecallConfig = MagicRecallConfig()
 
+        @Provides
+        @Singleton
+        @JvmStatic
+        fun provideMagicActionsConfig(): MagicActionsConfig = MagicActionsConfig()
+    }
 }

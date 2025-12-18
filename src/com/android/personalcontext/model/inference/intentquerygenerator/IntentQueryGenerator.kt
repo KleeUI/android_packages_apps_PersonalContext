@@ -49,7 +49,7 @@ internal constructor(
     }
 
     override suspend fun warmup() {
-        // TODO:  implement
+        // TODO(jiuyu): implement
     }
 
     override suspend fun getBaseModelName(): String {
@@ -105,7 +105,7 @@ internal constructor(
             output.actionParameter.parameterValue.queryBasedValue.queryToResolveList.firstOrNull()
                 ?: ""
         )
-        // TODO: inputTokenLength and outputTokenLength
+        // TODO(jiuyu): inputTokenLength and outputTokenLength
         return responseBuilder.build()
     }
 

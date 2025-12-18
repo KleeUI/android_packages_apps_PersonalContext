@@ -17,5 +17,5 @@
 package com.android.personalcontext.magicrecall.data
 
 data class RecallSuggestionResult(val temp: String) {
-    // TODO: This is a temporary placeholder implementation.
+    // TODO(jiuyu): This is a temporary placeholder implementation.
 }

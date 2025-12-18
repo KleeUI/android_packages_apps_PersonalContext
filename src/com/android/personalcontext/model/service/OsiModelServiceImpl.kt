@@ -106,11 +106,11 @@ internal constructor(
                             .build()
                     }
                     else -> {
-                        // TODO: complete other non-llm model types
+                        // TODO(jiuyu): complete other non-llm model types
                         InferenceResponse.newBuilder().build()
                     }
                 }
-                // TODO: implement inference to llm model
+                // TODO(jiuyu): implement inference to llm model
             } catch (e: Exception) {
                 Log.e(TAG, "Error running inference", e)
                 InferenceResponse.newBuilder().build()

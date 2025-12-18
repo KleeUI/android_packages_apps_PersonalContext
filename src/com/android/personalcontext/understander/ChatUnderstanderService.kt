@@ -27,7 +27,6 @@ import android.util.Log
 import com.android.personalcontext.dagger.BackgroundExecutor
 import com.android.personalcontext.requesthandler.MagicRecallHandler
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
-import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessages
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -63,18 +62,14 @@ class ChatUnderstanderService : Hilt_ChatUnderstanderService() {
                         }
 
                         backgroundScope.launch {
-                            magicRecallHandler.handleRequest(
-                                ChatMessages.newBuilder()
-                                    .addAllChatMessages(chatMessagesProtoList)
-                                    .build()
-                            )
+                            magicRecallHandler.handleRequest(chatMessagesProtoList)
                         }
                     }
                 }
             }
         }
 
-        // TODO: Fill in outputInsights
+        // TODO(jiuyu): Fill in outputInsights
         Log.i(TAG, "Posting insights to understood")
         understood(outputInsights)
     }

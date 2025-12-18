@@ -17,5 +17,5 @@
 package com.android.personalcontext.task.processor.magicrecall
 
 data class RecallTaskDetails(val temp: String) {
-    // TODO: This is a temporary placeholder implementation.
+    // TODO(jiuyu): This is a temporary placeholder implementation.
 }
