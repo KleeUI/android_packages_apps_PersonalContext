@@ -76,7 +76,8 @@ internal constructor(private val taskManager: TaskManager, private val timeSourc
                     )
                     SkippingTaskRequest(recallSkipReason)
                 } else {
-                    // TODO(jiuyu): reformat chat; update requestTimeMs
+                    Log.i(TAG, "Valid for MR")
+                    // TODO(jiuyu): update requestTimeMs and use timeout from config
                     ChatMagicRecallTaskRequest(
                         chatMessages = chatMessagesToSubmit,
                         requestTimeMs = timeSource.instant().toEpochMilli(),
@@ -100,7 +101,7 @@ internal constructor(private val taskManager: TaskManager, private val timeSourc
     }
 
     private companion object {
-        val TAG = "MagicRecallHandler"
+        const val TAG = "MagicRecallHandler"
 
         val CHAT_INTENT_CLASSIFICATION_TASK_NAME: TaskName = TaskName("ChatIntentClassification")
         val CHAT_REPLY_RECALL_TASK_NAME: TaskName = TaskName("ChatReplyRecallTask")
