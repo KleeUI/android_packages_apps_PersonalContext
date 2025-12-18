@@ -62,7 +62,7 @@ class ChatIntentClassificationProcessor() : StaticTaskProcessor() {
                 )
                 .response
                 .intentClassesList
-        Log.e(TAG, "onResponse $classificationResult")
+        Log.i(TAG, "classificationResult=$classificationResult")
 
         return ChatIntentClassificationResponse(
             isNotSafe = false,

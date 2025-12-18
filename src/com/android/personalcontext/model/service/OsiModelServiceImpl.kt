@@ -44,12 +44,23 @@ internal constructor(
                 when (request.modelType.nonllmModel) {
                     NonLlmModelType.INTENT_CLASSIFICATION -> {
                         val baseModelName = intentClassifier.getBaseModelName()
-                        intentClassifier.runInference("test")
+                        val modelResponse =
+                            ModelResponse.newBuilder()
+                                .setNonLlmModelResponse(
+                                    NonLlmModelResponse.newBuilder()
+                                        .setIntentClassificationResponse(
+                                            intentClassifier.runInference(
+                                                request.modelRequest.nonLlmModelRequest
+                                                    .intentClassificationRequest
+                                            )
+                                        )
+                                )
+                                .build()
                         InferenceResponse.newBuilder()
                             .setRequestId(request.requestId)
                             .setModelType(request.modelType)
                             .setModelVersion(baseModelName)
-                            // .setModelResponse()
+                            .setModelResponse(modelResponse)
                             .build()
                     }
                     NonLlmModelType.INTENT_QUERY_GENERATION -> {
