@@ -20,6 +20,7 @@ import android.os.Trace
 import android.util.Log
 import android.service.personalcontext.hint.CapturedText;
 import androidx.appsearch.app.GenericDocument
+import com.android.personalcontext.common.rag.shared.EmbeddingData
 import com.android.personalcontext.common.utils.TimeSource
 import com.android.personalcontext.config.OsiConfig
 import com.android.personalcontext.search.QueryUtils.removePunctuation
@@ -107,12 +108,7 @@ internal constructor(
     }
 
     Log.i(TAG, "Retrieval query: ${querySearchInfo.query}")
-    val queryEmbedding =
-      querySearchInfo.queryEmbedding
-        ?: embeddingUtils.embedText(
-          QueryUtils.SEMANTIC_SEARCH_QUERY_EMBEDDING_TYPE,
-          querySearchInfo.query,
-        )
+    val queryEmbedding: EmbeddingData? = null // TODO: Add embedding
 
     // Log the embedding latency.
     val embeddingFinishTime = timeSource.instant()
@@ -147,7 +143,7 @@ internal constructor(
     // Step 3: retrieve the top memory entities by embedding search.
     // TODO: Implement
 
-    val results: List<MemorySearchResult> = memoryResults.map { result: MemoryResult -> MemorySearchResult(result.toString())} // TODO: Used for debug
+    val results: List<MemorySearchResult> = memoryResults.map { result: MemoryResult -> MemorySearchResult(result.memoryData.rawText?.get(0)?.toString())} // TODO: Used for debug
     return MemorySearchResponse(results, AdditionalResult())
   }
 

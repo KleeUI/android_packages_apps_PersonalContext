@@ -19,6 +19,7 @@ package com.android.personalcontext.storage.appsearch
 import android.os.Trace
 import android.util.Log
 import androidx.appsearch.app.AppSearchSession
+import androidx.appsearch.app.GlobalSearchSession
 import androidx.appsearch.app.GenericDocument
 import androidx.appsearch.app.PutDocumentsRequest
 import androidx.appsearch.app.SearchResult
@@ -27,6 +28,9 @@ import com.android.personalcontext.common.rag.shared.EmbeddingData
 import com.android.personalcontext.common.uuidgenerator.UuidGenerator
 import com.android.personalcontext.search.EntityResultData
 import com.android.personalcontext.search.MemoryResult
+import com.android.personalcontext.storage.common.MemoryData
+import com.android.personalcontext.common.utils.AppSearchDebugUtils
+import com.android.personalcontext.storage.config.DataSource
 import com.android.personalcontext.systrace.SysTraceConstants
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -44,8 +48,65 @@ internal constructor(
         queryEmbedding: EmbeddingData?,
         querySpec: TwoStepSearchQuerySpec,
     ): List<MemoryResult> {
-        // TODO: Implement
-        return emptyList()
+        Log.d(TAG, "searchOnMemory: query: ${query}, queryEmbedding: ${queryEmbedding}, querySpec: ${querySpec}")
+
+        val memoryNamespace = listOf(NAMESPACE)
+        val appSearchSession = getGlobalSearchSession()
+        val embeddingThreshold = querySpec.embeddingThreshold
+
+        val searchMemorySpec =
+          getSearchSpec(
+            query,
+            queryEmbedding,
+            memoryNamespace,
+            querySpec,
+            null,
+            querySpec.maxMemoryNumber,
+          )
+
+        // Build the search query string for text and embedding. If null, no filter will be applied.
+        val searchQueryStringForTextAndEmbedding =
+          getSearchQueryForTextAndEmbedding(query, queryEmbedding, embeddingThreshold)
+
+        // TODO: Implement L0 data types filter
+
+        // TODO: Filter by time range
+
+        // Build the search query for MemoryDocument.
+        val searchMemoryQuery =
+          listOfNotNull(
+              searchQueryStringForTextAndEmbedding,
+            )
+            .joinToString(" AND ")
+        Log.d(TAG, "SearchMemoryQuery: ${searchMemoryQuery}")
+
+        // Search for MemoryDocument and get the top k results.
+        val memoryResults = searchWithTrace(appSearchSession, searchMemoryQuery, searchMemorySpec)
+        val memoryResultList =
+            memoryResults.take(querySpec.maxMemoryNumber).map {
+                val fields: List<String> = it.matchInfos.map { it.propertyPath }
+                Log.d(TAG, "matchInfos: ${it.matchInfos.toString()}")
+                Log.d(TAG, "fields: ${fields.size} \n ${fields.joinToString("\n")}")
+                MemoryResult(
+                    memoryData = MemoryData(
+                        id = it.getGenericDocument().getId(),
+                        sourceDataType = DataSource.UNKNOWN,
+                        rawText = fields.map { field ->
+                            it.getGenericDocument().getPropertyString(field) ?: ""
+                        },
+                    ),
+                    // TODO: fillEmbeddings
+                    score = it.rankingSignal,
+                    textMatchScore = it.informationalRankingSignals[0],
+                    embeddingMatchScore = it.informationalRankingSignals[1],
+                )
+            }
+
+        Log.d(TAG,
+            "memoryResultList: size: ${memoryResultList.size} \n" +
+            memoryResultList.take(10).map { it.toDebugString() }.joinToString("\n")
+        )
+        return memoryResultList
     }
 
     override suspend fun searchOnEntity(
@@ -78,9 +139,36 @@ internal constructor(
         Log.i(TAG, "SearchQuery: $searchQuery")
 
         val searchSpec = getSearchSpec(searchQueryForTextMatch, listOf(NAMESPACE), querySpec)
-        val appSearchSession = getAppSearchSession()
+        val appSearchSession = getGlobalSearchSession()
         val results: List<SearchResult> = searchWithTrace(appSearchSession, searchQuery, searchSpec)
         return results.map { it.genericDocument }
+    }
+
+    private fun getSearchSpec(
+        query: String?,
+        queryEmbedding: EmbeddingData?,
+        nameSpaces: List<String>,
+        querySpec: TwoStepSearchQuerySpec,
+        filterProperties: List<Pair<String, List<String>>>? = null,
+        maxResultCount: Int = MAX_SEARCH_RESULT_COUNT,
+    ): SearchSpec {
+        val querySpecToBuildSearchSpec =
+        QuerySpec(
+            maxResultNumber = maxResultCount,
+            textMatchScoreWeight = querySpec.textMatchScoreWeight,
+            servedProjections = querySpec.servedProjections,
+            filterProperties = filterProperties,
+        )
+        if (queryEmbedding == null && query == null) {
+            return getSearchSpecRankingByTime(nameSpaces, querySpecToBuildSearchSpec)
+        }
+        if (queryEmbedding == null) {
+            return getSearchSpecTextOnly(nameSpaces, querySpecToBuildSearchSpec)
+        } else if (query == null) {
+            return getSearchSpecEmbeddingOnly(nameSpaces, queryEmbedding, querySpecToBuildSearchSpec)
+        } else {
+            return getSearchSpecTextAndEmbedding(nameSpaces, queryEmbedding, querySpecToBuildSearchSpec)
+        }
     }
 
     override suspend fun publishEntities(entities: List<GenericDocument>) {
@@ -93,7 +181,7 @@ internal constructor(
     }
 
     private suspend fun searchWithTrace(
-        appSearchSession: AppSearchSession,
+        appSearchSession: GlobalSearchSession,
         searchQuery: String,
         searchSpec: SearchSpec,
     ): List<SearchResult> {
@@ -101,6 +189,8 @@ internal constructor(
             SysTraceConstants.APPSEARCH_QUERY_LABEL,
             SysTraceConstants.APPSEARCH_QUERY_COOKIE,
         )
+        Log.i(TAG, "SearchQuery: $searchQuery")
+        Log.i(TAG, "SearchSpec: ${AppSearchDebugUtils.toDebugString(searchSpec)}")
         val results =
             try {
                 val searchResults = appSearchSession.search(searchQuery, searchSpec)
@@ -111,7 +201,7 @@ internal constructor(
                 Log.e(TAG, "Failed to search with query: $searchQuery", e)
                 emptyList()
             }
-        Log.i("MemoryAppSearchManagerImpl", "Found ${results?.size} entities")
+        Log.d(TAG, "Found ${results?.size} entities")
         Trace.endAsyncSection(
             SysTraceConstants.APPSEARCH_QUERY_LABEL,
             SysTraceConstants.APPSEARCH_QUERY_COOKIE,
@@ -138,9 +228,36 @@ internal constructor(
         }
     }
 
+    /**
+    * Gets the search query string for text and embedding. If null, no filter will be applied.
+    *
+    * If query and embedding is not empty, the query string will be like: "(($query) OR
+    * semanticSearch(getEmbeddingParameter(0), $threshold, 1.05)))"
+    */
+    private fun getSearchQueryForTextAndEmbedding(
+        query: String?,
+        queryEmbedding: EmbeddingData?,
+        embeddingThreshold: Double,
+    ): String? {
+        if (queryEmbedding == null) {
+            return query?.ifEmpty { null }
+        } else if (query == null) {
+            return searchQueryEmbeddingOnly(embeddingThreshold)
+        } else {
+            // If text query is empty, the hybrid search query would be "() OR semanticSearch...",
+            // then AppSearch will crash with error.
+            // Here we replace the query with "\'\'", in this case only embedding search takes effect.
+            return searchQueryTextAndEmbedding(query.ifEmpty { "\'\'" }, embeddingThreshold)
+        }
+    }
+
     /** Gets appSearchSession, if it's not initialized, create it. */
     private suspend fun getAppSearchSession(): AppSearchSession =
         appSearchSessionProvider.getAppSearchSession()
+
+    /** Gets globalSearchSession, if it's not initialized, create it. */
+    private suspend fun getGlobalSearchSession(): GlobalSearchSession =
+      appSearchSessionProvider.getGlobalSearchSession()
 
     /**
      * Gets the search query string for filtering by verbatim match. If null, no filter will be
@@ -200,6 +317,14 @@ internal constructor(
             .joinToString(operator, "(", ")")
     }
 
+    private fun searchQueryTextAndEmbedding(query: String, threshold: Double): String {
+        return "(($query) OR semanticSearch(getEmbeddingParameter(0), $threshold, 1.05))"
+    }
+
+    private fun searchQueryEmbeddingOnly(threshold: Double): String {
+        return "(semanticSearch(getEmbeddingParameter(0), $threshold, 1.05))"
+    }
+
     private fun getMaxResultCount(querySpec: QuerySpec): Int {
         val maxResultNumber = querySpec.maxResultNumber
         Log.i(TAG, "maxResultNumber: $maxResultNumber")
@@ -224,6 +349,7 @@ internal constructor(
                 // Embedding match score, set to 0 to keep the same informational ranking expression
                 // size.
                 .addInformationalRankingExpressions("0.0")
+                .setSnippetCount(getMaxResultCount(querySpec))
         return addFiltersOnFields(searchSpecBuilder, querySpec).build()
     }
 
@@ -245,8 +371,67 @@ internal constructor(
                 // Embedding match score, set to 0 to keep the same informational ranking expression
                 // size.
                 .addInformationalRankingExpressions("0.0")
+                .setSnippetCount(getMaxResultCount(querySpec))
         return addFiltersOnFields(searchSpecBuilder, querySpec).build()
     }
+
+    private fun getSearchSpecEmbeddingOnly(
+        namespaces: List<String>,
+        embedding: EmbeddingData,
+        querySpec: QuerySpec = QuerySpec(),
+    ): SearchSpec {
+        val searchSpecBuilder =
+        SearchSpec.Builder()
+            .addFilterNamespaces(namespaces)
+            .setResultCountPerPage(getMaxResultCount(querySpec))
+            .setListFilterQueryLanguageEnabled(true)
+            .setTermMatch(SearchSpec.TERM_MATCH_PREFIX)
+            .setVerbatimSearchEnabled(true)
+            .setDefaultEmbeddingSearchMetricType(SearchSpec.EMBEDDING_SEARCH_METRIC_TYPE_DOT_PRODUCT)
+            .addEmbeddingParameters(embedding.toEmbeddingVector())
+            .setNumericSearchEnabled(true)
+            .setRankingStrategy(
+                "maxOrDefault(this.matchedSemanticScores(getEmbeddingParameter(0)), 0.0)"
+            )
+            // Text match score, set to 0 to keep the same informational ranking expression size.
+            .addInformationalRankingExpressions("0.0")
+            // Embedding match score.
+            .addInformationalRankingExpressions(
+                "maxOrDefault(this.matchedSemanticScores(getEmbeddingParameter(0)), 0.0)"
+            )
+            .setSnippetCount(getMaxResultCount(querySpec))
+
+        return addFiltersOnFields(searchSpecBuilder, querySpec).build()
+    }
+
+    private fun getSearchSpecTextAndEmbedding(
+        namespaces: List<String>,
+        embedding: EmbeddingData,
+        querySpec: QuerySpec,
+    ): SearchSpec {
+        val searchSpecBuilder =
+        SearchSpec.Builder()
+            .addFilterNamespaces(namespaces)
+            .setResultCountPerPage(getMaxResultCount(querySpec))
+            .setListFilterQueryLanguageEnabled(true)
+            .setTermMatch(SearchSpec.TERM_MATCH_PREFIX)
+            .setVerbatimSearchEnabled(true)
+            .setDefaultEmbeddingSearchMetricType(SearchSpec.EMBEDDING_SEARCH_METRIC_TYPE_DOT_PRODUCT)
+            .addEmbeddingParameters(embedding.toEmbeddingVector())
+            .setNumericSearchEnabled(true)
+            .setRankingStrategy(
+                "maxOrDefault(this.matchedSemanticScores(getEmbeddingParameter(0)), 0.0) + ${querySpec.textMatchScoreWeight} * this.relevanceScore()"
+            )
+            // Text match score.
+            .addInformationalRankingExpressions("this.relevanceScore()")
+            // Embedding match score.
+            .addInformationalRankingExpressions(
+                "maxOrDefault(this.matchedSemanticScores(getEmbeddingParameter(0)), 0.0)"
+            )
+            .setSnippetCount(getMaxResultCount(querySpec))
+        return addFiltersOnFields(searchSpecBuilder, querySpec).build()
+    }
+
 
     /**
      * Adds filters on fields to the search spec.
