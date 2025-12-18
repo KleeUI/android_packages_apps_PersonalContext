@@ -17,18 +17,40 @@ package com.android.personalcontext.aicore
 
 import android.app.ondeviceintelligence.OnDeviceIntelligenceManager
 import android.content.Context
+import com.android.personalcontext.aicore.keywordextraction.KeywordExtractionRequest
+import com.android.personalcontext.aicore.keywordextraction.KeywordExtractionResponse
+import com.android.personalcontext.aicore.keywordextraction.KeywordExtractor
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import javax.inject.Qualifier
 import javax.inject.Singleton
+import kotlin.annotation.AnnotationRetention.RUNTIME
+
+/** Qualifier for injecting [KeywordExtractor] for intent keyword extraction. */
+@Qualifier @Retention(RUNTIME) annotation class IntentKeywordExtraction
+
+/** Qualifier for injecting [KeywordExtractor] for memory entity extraction. */
+@Qualifier @Retention(RUNTIME) annotation class MemoryEntityExtraction
 
 /** Provides singleton dependencies for aicore module. */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class AiCoreModule {
     companion object {
+        // TODO(b/469510116): Provide KeywordExtractor for memory entity extraction.
+
+        @IntentKeywordExtraction
+        @Provides
+        @Singleton
+        fun provideKeywordExtractor(
+            apiProcessor: ApiProcessor
+        ): ApiEndpoint<KeywordExtractionRequest, KeywordExtractionResponse> {
+            return KeywordExtractor(apiProcessor, FeatureType.INTENT_KEYWORD_EXTRACTION)
+        }
+
         @Provides
         @Singleton
         fun provideOnDeviceIntelligenceManager(
