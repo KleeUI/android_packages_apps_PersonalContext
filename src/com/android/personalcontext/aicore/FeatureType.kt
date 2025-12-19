@@ -23,6 +23,6 @@ value class FeatureType private constructor(val type: Int) {
         val ACTION_CLASSIFICATION = FeatureType(802)
         val INTENT_CLASSIFICATION = FeatureType(803)
         val INTENT_KEYWORD_EXTRACTION = FeatureType(804)
-        // TODO(b/469510116): Add MEMORY_ENTITY_EXTRACTION
+        val MEMORY_ENTITY_EXTRACTION = FeatureType(806)
     }
 }
