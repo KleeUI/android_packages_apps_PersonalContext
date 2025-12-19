@@ -19,7 +19,9 @@ import android.app.ondeviceintelligence.FeatureDetails.Status
 import com.android.personalcontext.aicore.ApiEndpoint
 import com.android.personalcontext.aicore.ApiProcessor
 import com.android.personalcontext.aicore.ApiProcessor.Companion.toResponse
+import com.android.personalcontext.aicore.DownloadStatus
 import com.android.personalcontext.aicore.FeatureType
+import kotlinx.coroutines.flow.Flow
 
 /** Provides API endpoint for keyword extraction. */
 class KeywordExtractor
@@ -34,13 +36,10 @@ internal constructor(private val apiProcessor: ApiProcessor, private val feature
 
     override suspend fun runInference(
         request: KeywordExtractionRequest
-    ): KeywordExtractionResponse? {
-        return apiProcessor
+    ): KeywordExtractionResponse? =
+        apiProcessor
             .runInference(featureType, request)
             ?.toResponse(KeywordExtractionResponse.CREATOR)
-    }
 
-    override fun download() {
-        // TODO(b/469510116): Implement download for keyword extraction.
-    }
+    override fun download(): Flow<DownloadStatus> = apiProcessor.download(featureType)
 }

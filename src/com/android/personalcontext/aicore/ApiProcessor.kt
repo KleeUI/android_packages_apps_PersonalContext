@@ -16,6 +16,7 @@
 package com.android.personalcontext.aicore
 
 import android.Manifest
+import android.app.ondeviceintelligence.DownloadCallback
 import android.app.ondeviceintelligence.Feature
 import android.app.ondeviceintelligence.FeatureDetails
 import android.app.ondeviceintelligence.FeatureDetails.Status
@@ -28,6 +29,7 @@ import android.os.OutcomeReceiver
 import android.os.Parcel
 import android.os.Parcelable
 import android.os.Parcelable.Creator
+import android.os.PersistableBundle
 import android.util.Log
 import androidx.annotation.RequiresPermission
 import androidx.core.os.use
@@ -37,6 +39,9 @@ import java.util.concurrent.Executor
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 /**
@@ -125,8 +130,45 @@ internal constructor(
     }
 
     @RequiresPermission(Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
-    suspend fun download() {
-        // TODO(b/469509640): implement downloading model.
+    fun download(featureType: FeatureType): Flow<DownloadStatus> = callbackFlow {
+        val feature = getFeature(featureType)
+        val callback =
+            object : DownloadCallback {
+                override fun onDownloadStarted(bytesToDownload: Long) {
+                    trySend(DownloadStatus.DownloadStarted(bytesToDownload))
+                }
+
+                override fun onDownloadProgress(totalBytesDownloaded: Long) {
+                    trySend(DownloadStatus.DownloadProgress(totalBytesDownloaded))
+                }
+
+                override fun onDownloadFailed(
+                    failureStatus: Int,
+                    errorMessage: String?,
+                    errorParams: PersistableBundle,
+                ) {
+                    Log.w(TAG, "Feature ${feature.name} download failed, msg=$errorMessage")
+                    trySend(DownloadStatus.DownloadFailed(failureStatus))
+                    close()
+                }
+
+                override fun onDownloadCompleted(downloadParams: PersistableBundle) {
+                    trySend(DownloadStatus.DownloadCompleted)
+                    close()
+                }
+            }
+
+        val cancellationSignal = CancellationSignal()
+        try {
+            odiManager.requestFeatureDownload(feature, cancellationSignal, bgExecutor, callback)
+        } catch (t: Throwable) {
+            close(t)
+        }
+
+        awaitClose {
+            // Cancel the download when the flow is closed or cancelled.
+            cancellationSignal.cancel()
+        }
     }
 
     @RequiresPermission(Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)

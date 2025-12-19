@@ -16,6 +16,7 @@
 package com.android.personalcontext.aicore
 
 import android.app.ondeviceintelligence.FeatureDetails.Status
+import kotlinx.coroutines.flow.Flow
 
 /** Defines common APIs for all endpoints. */
 interface ApiEndpoint<RequestT, ResponseT> {
@@ -37,8 +38,16 @@ interface ApiEndpoint<RequestT, ResponseT> {
      */
     suspend fun checkStatus(): @Status Int
 
-    // TODO(b/469509640): implement downloading model.
-    fun download()
+    /**
+     * Downloads the required model assets if they are not already available.
+     *
+     * Use this method to proactively download models before inference. The returned [Flow] emits
+     * [DownloadStatus] to report progress and completion status.
+     *
+     * @return a [Flow] which will emit [DownloadStatus]s for download progress updates.
+     * @throws [android.app.ondeviceintelligence.OnDeviceIntelligenceException] if download failed.
+     */
+    fun download(): Flow<DownloadStatus>
 
     /**
      * Warms up the inference engine for use by loading necessary models and initializing runtime
