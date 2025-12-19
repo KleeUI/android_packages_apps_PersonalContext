@@ -21,5 +21,5 @@ interface GenericModelInferenceRunner {
 
     suspend fun getBaseModelName(): String
 
-    // TODO: add runInference() interface with typealias
+    // TODO(jiuyu): add runInference() interface with typealias
 }
