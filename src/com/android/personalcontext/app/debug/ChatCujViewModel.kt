@@ -47,7 +47,7 @@ constructor(
         }
     }
 
-    private fun buildSampleMRChatMessages(): ChatMessages {
+    private fun buildSampleMRChatMessages(): List<ChatMessage> {
         val chatMessagesList: List<ChatMessage> =
             listOf(
                 ChatMessage.newBuilder()
@@ -72,7 +72,7 @@ constructor(
                     }
                     .build(),
             )
-        return ChatMessages.newBuilder().apply { addAllChatMessages(chatMessagesList) }.build()
+        return chatMessagesList
     }
 
     private fun buildSampleMAChatMessages(): ChatMessages {

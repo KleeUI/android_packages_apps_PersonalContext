@@ -17,6 +17,7 @@
 package com.android.personalcontext.task.producer.model
 
 import android.util.Log
+import com.android.personalcontext.common.producer.NullProducerOutput
 import com.android.personalcontext.common.producer.Producer
 import com.android.personalcontext.common.producer.ProducerErrorCode as IProducerErrorCode
 import com.android.personalcontext.common.producer.ProducerInput
@@ -34,6 +35,7 @@ import com.android.personalcontext.model.service.proto.ModelInfoProto.ModelReque
 import com.android.personalcontext.model.service.proto.ModelRequestProto.InferenceRequest
 import com.android.personalcontext.model.service.proto.ModelRequestProto.ModelRequest
 import com.android.personalcontext.model.service.proto.ModelRequestProto.NonLlmModelRequest
+import com.android.personalcontext.shared.ProducerErrorCode
 import com.android.personalcontext.shared.ProducerType
 import com.android.personalcontext.task.LoggableProducerInput
 import com.android.personalcontext.task.LoggableProducerOutput
@@ -80,19 +82,22 @@ internal constructor(private val modelService: OsiModelService) : Producer {
                 )
                 .build()
 
-        // TODO: call inference
         try {
             val response = modelService.runInference(inferenceRequest)
+            return IntentClassificationProducerOutput(
+                response.modelResponse.nonLlmModelResponse.intentClassificationResponse
+            )
         } catch (e: Exception) {
             Log.e(TAG, "Error calling modelService runInference", e)
+            return NullProducerOutput(errorCode = ProducerErrorCode.FAILED)
         }
-
-        return IntentClassificationProducerOutput(ALWAYS_POSITIVE_INTENTION_OUTPUT)
     }
 
     companion object {
         private const val TAG = "IntentClassificationProducer"
 
+        // Return IntentClassificationProducerOutput(ALWAYS_POSITIVE_INTENTION_OUTPUT) to skip
+        // intent classification
         val ALWAYS_POSITIVE_INTENTION_OUTPUT: IntentClassificationResponse =
             IntentClassificationResponse.newBuilder()
                 .addAllIntentClasses(

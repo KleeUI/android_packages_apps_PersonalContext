@@ -98,7 +98,7 @@ class MagicActionHandler @Inject internal constructor(private val taskManager: T
             TaskName("AmbientCueActionIntentClassificationTask")
         val AMBIENT_CUE_MAGIC_ACTIONS_TASK_NAME = TaskName("AmbientCueMagicActionsTask")
         const val MAX_MAGIC_ACTIONS_GENERATION_COUNT = 3
-        // TODO: Take the maximum of chat messages
+        // TODO(jiuyu): Take the maximum of chat messages
         const val MAX_MAGIC_ACTIONS_MESSAGES_COUNT = 10
     }
 }

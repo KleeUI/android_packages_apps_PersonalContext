@@ -32,4 +32,5 @@ data class ChatMagicRecallTaskResponse(
         CacheConverterType.TYPE_CHAT_MAGIC_RECALL_TASK_RESPONSE
 }
 
-// TODO: Implement ChatMagicRecallTaskResponseCacheConverter when RecallSuggestionResult is ready
+// TODO(jiuyu): Implement ChatMagicRecallTaskResponseCacheConverter when RecallSuggestionResult is
+// ready

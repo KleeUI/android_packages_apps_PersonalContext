@@ -23,7 +23,10 @@ import com.android.personalcontext.common.task.TaskManager
 import com.android.personalcontext.common.task.TaskName
 import com.android.personalcontext.common.task.waitUntilCompleted
 import com.android.personalcontext.common.utils.TimeSource
+import com.android.personalcontext.config.magicrecall.MagicRecallConfig
 import com.android.personalcontext.magicrecall.util.MagicRecallUtils.getRecallSkipReason
+import com.android.personalcontext.shared.ChatMessagesUtils.reformat
+import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessages
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationRequest
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationResponse
@@ -35,9 +38,20 @@ import kotlinx.coroutines.currentCoroutineContext
 
 class MagicRecallHandler
 @Inject
-internal constructor(private val taskManager: TaskManager, private val timeSource: TimeSource) {
+internal constructor(
+    private val taskManager: TaskManager,
+    private val timeSource: TimeSource,
+    private val magicRecallConfig: MagicRecallConfig,
+) {
 
-    suspend fun handleRequest(chatMessagesToSubmit: ChatMessages) {
+    suspend fun handleRequest(messages: List<ChatMessage>) {
+        val maxChatMessagesCount = magicRecallConfig.maxChatMessagesCount
+        val formattedMessages =
+            ChatMessages.newBuilder()
+                .addAllChatMessages(messages.takeLast(maxChatMessagesCount).map { it.reformat() })
+                .build()
+        val endToEndTimeoutMs = magicRecallConfig.autofillChatRequestTimeoutMs
+
         val magicRecallSessionView =
             taskManager.createSession(
                 ttl = 5.minutes,
@@ -47,7 +61,7 @@ internal constructor(private val taskManager: TaskManager, private val timeSourc
         taskManager.submitTask(
             magicRecallSessionView.sessionId,
             CHAT_INTENT_CLASSIFICATION_TASK_NAME,
-            onTaskCreate = { ChatIntentClassificationRequest(chatMessagesToSubmit) },
+            onTaskCreate = { ChatIntentClassificationRequest(formattedMessages) },
         )
         taskManager.submitTask(
             magicRecallSessionView.sessionId,
@@ -76,11 +90,12 @@ internal constructor(private val taskManager: TaskManager, private val timeSourc
                     )
                     SkippingTaskRequest(recallSkipReason)
                 } else {
-                    // TODO(jiuyu): reformat chat; update requestTimeMs
+                    Log.i(TAG, "Valid for MR")
+                    // TODO(jiuyu): use passed in requestTimeMs
                     ChatMagicRecallTaskRequest(
-                        chatMessages = chatMessagesToSubmit,
+                        chatMessages = formattedMessages,
                         requestTimeMs = timeSource.instant().toEpochMilli(),
-                        acceptableLatencyInMs = 1500L,
+                        acceptableLatencyInMs = endToEndTimeoutMs,
                         detectedLanguage = detectedLanguage,
                     )
                 }
@@ -100,7 +115,7 @@ internal constructor(private val taskManager: TaskManager, private val timeSourc
     }
 
     private companion object {
-        val TAG = "MagicRecallHandler"
+        const val TAG = "MagicRecallHandler"
 
         val CHAT_INTENT_CLASSIFICATION_TASK_NAME: TaskName = TaskName("ChatIntentClassification")
         val CHAT_REPLY_RECALL_TASK_NAME: TaskName = TaskName("ChatReplyRecallTask")
