@@ -1,0 +1,216 @@
+/*
+ * Copyright (C) 2025 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.android.personalcontext.aicore
+
+import android.Manifest
+import android.app.ondeviceintelligence.Feature
+import android.app.ondeviceintelligence.FeatureDetails
+import android.app.ondeviceintelligence.FeatureDetails.Status
+import android.app.ondeviceintelligence.OnDeviceIntelligenceException
+import android.app.ondeviceintelligence.OnDeviceIntelligenceManager
+import android.app.ondeviceintelligence.ProcessingCallback
+import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.OutcomeReceiver
+import android.os.Parcel
+import android.os.Parcelable
+import android.os.Parcelable.Creator
+import android.util.Log
+import androidx.annotation.RequiresPermission
+import androidx.core.os.use
+import com.android.personalcontext.aicore.FeatureDetails.FEATURE_STATUS
+import com.android.personalcontext.dagger.BackgroundExecutor
+import java.util.concurrent.Executor
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.suspendCancellableCoroutine
+
+/**
+ * Processes the API requests through [OnDeviceIntelligenceManager].
+ *
+ * [OnDeviceIntelligenceManager] runs callbacks on [bgExecutor].
+ */
+@Singleton
+class ApiProcessor
+@Inject
+internal constructor(
+    private val odiManager: OnDeviceIntelligenceManager,
+    @param:BackgroundExecutor private val bgExecutor: Executor,
+) {
+    @RequiresPermission(Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
+    suspend fun getBaseModelName(featureType: FeatureType): String? {
+        return getFeature(featureType).modelName
+    }
+
+    @RequiresPermission(Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
+    suspend fun checkStatus(featureType: FeatureType): @Status Int {
+        val feature = getFeature(featureType)
+        feature.featureParams.putString(FEATURE_DETAILS_REQUEST_TYPE, FEATURE_STATUS)
+
+        return suspendCancellableCoroutine { continuation ->
+            odiManager.getFeatureDetails(
+                feature,
+                bgExecutor,
+                object : OutcomeReceiver<FeatureDetails, OnDeviceIntelligenceException> {
+
+                    override fun onResult(result: FeatureDetails) {
+                        Log.d(TAG, "Feature ${feature.name} details: ${result.featureStatus}")
+                        if (continuation.isActive) {
+                            continuation.resume(result.featureStatus) { _, _, _ -> }
+                        }
+                    }
+
+                    override fun onError(error: OnDeviceIntelligenceException) {
+                        Log.w(
+                            TAG,
+                            "Feature ${feature.name} checkStatus failed:" +
+                                "error=${error.errorCode}, message=${error.message}",
+                        )
+                        if (continuation.isActive) {
+                            continuation.resumeWithException(error)
+                        }
+                    }
+                },
+            )
+        }
+    }
+
+    @RequiresPermission(Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
+    suspend fun warmup(featureType: FeatureType) {
+        val feature = getFeature(featureType)
+        suspendCancellableCoroutine { continuation ->
+            odiManager.processRequest(
+                feature,
+                Bundle(),
+                OnDeviceIntelligenceManager.REQUEST_TYPE_PREPARE,
+                CancellationSignal(),
+                /* processingSignal = */ null,
+                bgExecutor,
+                object : ProcessingCallback {
+
+                    override fun onResult(result: Bundle) {
+                        Log.d(TAG, "Feature ${feature.name} warmup result: $result")
+                        if (continuation.isActive) {
+                            continuation.resume(Unit) { _, _, _ -> }
+                        }
+                    }
+
+                    override fun onError(error: OnDeviceIntelligenceException) {
+                        Log.w(
+                            TAG,
+                            "Feature ${feature.name} warmup failed:" +
+                                "error=${error.errorCode}, message=${error.message}",
+                        )
+                        if (continuation.isActive) {
+                            continuation.resumeWithException(error)
+                        }
+                    }
+                },
+            )
+        }
+    }
+
+    @RequiresPermission(Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
+    suspend fun download() {
+        // TODO(b/469509640): implement downloading model.
+    }
+
+    @RequiresPermission(Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
+    suspend fun runInference(featureType: FeatureType, request: Parcelable): Bundle? {
+        val feature = getFeature(featureType)
+        val bundle = request.writeToBundle()
+
+        return suspendCancellableCoroutine { continuation ->
+            odiManager.processRequest(
+                feature,
+                bundle,
+                OnDeviceIntelligenceManager.REQUEST_TYPE_INFERENCE,
+                CancellationSignal(),
+                /* processingSignal = */ null,
+                bgExecutor,
+                object : ProcessingCallback {
+
+                    override fun onResult(result: Bundle) {
+                        Log.d(TAG, "Feature ${feature.name} runInference result: $result")
+                        if (continuation.isActive) {
+                            continuation.resume(result) { _, _, _ -> }
+                        }
+                    }
+
+                    override fun onError(error: OnDeviceIntelligenceException) {
+                        Log.w(
+                            TAG,
+                            "Feature ${feature.name} runInference failed:" +
+                                "error=${error.errorCode}, message=${error.message}",
+                        )
+                        if (continuation.isActive) {
+                            continuation.resumeWithException(error)
+                        }
+                    }
+                },
+            )
+        }
+    }
+
+    @RequiresPermission(Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
+    private suspend fun getFeature(featureType: FeatureType): Feature =
+        suspendCancellableCoroutine { continuation ->
+            odiManager.getFeature(featureType.type, bgExecutor) {
+                Log.d(TAG, "Feature $featureType: $it")
+                if (continuation.isActive) {
+                    continuation.resume(it) { _, _, _ -> }
+                }
+            }
+        }
+
+    companion object {
+        private const val TAG = "ApiProcessor"
+
+        /**
+         * A bundle key to put request type into feature params in
+         * [android.app.ondeviceintelligence.Feature].
+         */
+        private const val FEATURE_DETAILS_REQUEST_TYPE = "feature_details_request_type"
+
+        /** The bundle key used to sent the request for inference. */
+        private const val REQUEST_KEY = "request"
+        /** The bundle key to get response from inference result. */
+        private const val RESPONSE_KEY = "response"
+
+        /** Writes the parcelable into a bundle with request key. */
+        fun Parcelable.writeToBundle(bundle: Bundle? = null): Bundle {
+            val outBundle = bundle ?: Bundle()
+            Parcel.obtain().use {
+                writeToParcel(it, /* flags= */ 0)
+                outBundle.putByteArray(REQUEST_KEY, it.marshall())
+            }
+            return outBundle
+        }
+
+        /** Creates a response T from the response data in the bundle. */
+        fun <T : Parcelable> Bundle.toResponse(creator: Creator<T>): T {
+            val bytes = checkNotNull(getByteArray(RESPONSE_KEY))
+            return Parcel.obtain().use {
+                it.apply {
+                    unmarshall(bytes, 0, bytes.size)
+                    setDataPosition(0)
+                }
+                creator.createFromParcel(it)
+            }
+        }
+    }
+}

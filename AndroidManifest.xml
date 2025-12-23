@@ -19,6 +19,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.android.personalcontext">
 
+    <!-- Permission for accessing OnDeviceIntelligenceManager API -->
     <uses-permission android:name="android.permission.USE_ON_DEVICE_INTELLIGENCE"/>
 
     <application
