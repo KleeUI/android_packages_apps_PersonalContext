@@ -24,7 +24,7 @@ import kotlin.annotation.Target
     OverrideRequestKind.UNSPECIFIED,
     OverrideRequestKind.INTERACTIVE,
     OverrideRequestKind.NON_INTERACTIVE,
-    OverrideRequestKind.OPPORTUNISTIC
+    OverrideRequestKind.OPPORTUNISTIC,
 )
 @Target(AnnotationTarget.TYPE_PARAMETER, AnnotationTarget.TYPE)
 annotation class OverrideRequestKind {

@@ -41,14 +41,141 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
+import com.android.personalcontext.aicore.ActionClassification
+import com.android.personalcontext.aicore.ApiEndpoint
+import com.android.personalcontext.aicore.IntentClassification
+import com.android.personalcontext.aicore.IntentExtraction
+import com.android.personalcontext.aicore.IntentKeywordExtraction
+import com.android.personalcontext.aicore.MemoryEntityExtraction
+import com.android.personalcontext.aicore.TextEmbedding
+import com.android.personalcontext.aicore.contextclassification.ContextClassificationRequest
+import com.android.personalcontext.aicore.contextclassification.ContextClassificationResponse
+import com.android.personalcontext.aicore.intentextraction.IntentExtractionRequest
+import com.android.personalcontext.aicore.intentextraction.IntentExtractionResponse
+import com.android.personalcontext.aicore.keywordextraction.KeywordExtractionRequest
+import com.android.personalcontext.aicore.keywordextraction.KeywordExtractionResponse
+import com.android.personalcontext.aicore.textembedding.TextEmbeddingRequest
+import com.android.personalcontext.aicore.textembedding.TextEmbeddingResponse
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint(ComponentActivity::class)
 class DebugActivity : Hilt_DebugActivity() {
+
+    @Inject
+    @IntentKeywordExtraction
+    lateinit var keywordExtractor: ApiEndpoint<KeywordExtractionRequest, KeywordExtractionResponse>
+    @Inject
+    @MemoryEntityExtraction
+    lateinit var entityExtractor: ApiEndpoint<KeywordExtractionRequest, KeywordExtractionResponse>
+    @Inject
+    @IntentClassification
+    lateinit var intentClassifier:
+        ApiEndpoint<ContextClassificationRequest, ContextClassificationResponse>
+    @Inject
+    @ActionClassification
+    lateinit var actionClassifier:
+        ApiEndpoint<ContextClassificationRequest, ContextClassificationResponse>
+    @Inject
+    @IntentExtraction
+    lateinit var intentExtractor: ApiEndpoint<IntentExtractionRequest, IntentExtractionResponse>
+
+    @Inject
+    @TextEmbedding
+    lateinit var textEmbedder: ApiEndpoint<TextEmbeddingRequest, TextEmbeddingResponse>
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent { MaterialTheme(colorScheme = darkColorScheme()) { DebugDrawerContent() } }
+    }
+
+    override fun onStart() {
+        super.onStart()
+
+        // ----------IntentKeywordExtraction----------
+        /*val job1 =
+        lifecycleScope.launch {
+            keywordExtractor.runInference(
+                KeywordExtractionRequest("Dr. Smith's office closing time")
+            )
+        }*/
+
+        // ----------MemoryEntityExtraction----------
+        /*val job2 = lifecycleScope.launch {
+            job1.join()
+            entityExtractor.runInference(
+                KeywordExtractionRequest("[TASK: Browser] [SEP]  Read More  [unused1] Eater LA [unused1] This Hand Roll Bar From a Sushi Master Is Opening in Highland Park [unused1] A James Beard Award-Winning Chef Opens a Charming American Bistro in South Pasadena [unused1] Two Local Musicians Just Opened a Sprawling Restaurant and Music Venue in Yucca Valley [unused1] More From [unused1] New York’s Acclaimed Superiority Burger Is Coming to LA for One Day Only [unused1] Inside the Bull Pen, Redondo Beach’s Classic 77-Year-Old Steakhouse [unused1] Terms of Service")
+            )
+        }*/
+
+        // ----------IntentClassification----------
+        /*val job3 =
+        lifecycleScope.launch {
+            job1.join()
+            // job2.join()
+            intentClassifier.runInference(
+                ContextClassificationRequest(
+                    "<self>: Hey John, how's the holiday party planning going?\n" +
+                        "<other>: Hey Alice, it's going alright. Still need to finalize a few things.\n" +
+                        "<self>: Like what? Maybe I can help.\n" +
+                        "<other>: Well, I'm trying to remember what time the venue said they close. I have it written down somewhere..."
+                )
+            )
+        }*/
+
+        // ----------ActionClassification----------
+        /*val job4 =
+        lifecycleScope.launch {
+            job1.join()
+            // job2.join()
+            job3.join()
+            actionClassifier.runInference(
+                ContextClassificationRequest(
+                    "Early Bird Tickets On Sale Now!\n" +
+                        "Available until August 1st\n" +
+                        "Join us <B>Friday, October 28<E>th and Saturday, October 29th from 5:00 pm to 9:30 pm for the most exciting Halloween event the Valley has ever seen!!! <TEXT_SELECTION>"
+                )
+            )
+        }*/
+
+        // ----------IntentExtraction----------
+        val job5 =
+            lifecycleScope.launch {
+                // job1.join()
+                // job2.join()
+                // job3.join()
+                // job4.join()
+                intentExtractor.runInference(
+                    IntentExtractionRequest(
+                        "User A: Hey, do you know any good Italian restaurants in Mountain View?\\n<self>: I'm not sure, let me search.\\nUser A: Maybe something good for a birthday dinner? <Action> Chat to Query"
+                    )
+                )
+            }
+
+        // ----------TextEmbedder----------
+        /*val job6 =
+        lifecycleScope.launch {
+            // job1.join()
+            // job2.join()
+            // job3.join()
+            // job4.join()
+            job5.join()
+            textEmbedder.runInference(
+                TextEmbeddingRequest(
+                    listOf(
+                        TextEmbeddingMessage(
+                            "<self>: Hey John, how's the holiday party planning going?\n" +
+                                "<other>: Hey Alice, it's going alright. Still need to finalize a few things.\n" +
+                                "<self>: Like what? Maybe I can help.\n" +
+                                "<other>: Well, I'm trying to remember what time the venue said they close. I have it written down somewhere..."
+                        )
+                    ),
+                    OverrideRequestKind.NON_INTERACTIVE,
+                )
+            )
+        }*/
     }
 }
 
