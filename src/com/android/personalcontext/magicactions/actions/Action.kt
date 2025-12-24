@@ -31,7 +31,7 @@ import com.android.personalcontext.attribution.proto.AttributionDialogData
 import com.android.personalcontext.common.proto.SessionResultsProto.SuggestionMetadata
 import com.android.personalcontext.common.task.processor.magicactions.PipelineType
 import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionType
-import com.android.personalcontext.model.proto.magicactions.ActionParametersProto
+import com.android.personalcontext.model.proto.magicactions.ActionParametersProto.CallOrTextParameters.CallOrTextMethod as CallOrTextMethodProto
 import com.android.personalcontext.shared.proto.ActionIntent
 import com.android.personalcontext.storage.proto.UserInteractionKtProto.SourceData
 import java.text.SimpleDateFormat
@@ -160,6 +160,20 @@ sealed class Action {
         const val TAG = "Action"
     }
 }
+
+data class ActionInput(
+    val actionType: ActionType,
+    val parameters: Parameters,
+    val pipelineType: PipelineType,
+    val trampolineActivitySessionId: Long?,
+    val sourceDataList: List<SourceData> = emptyList(),
+    val showShortTitle: Boolean = false,
+    val rejectPastTime: Boolean = false,
+    val checkAppUsage: Boolean = false,
+    val shouldAutoSubmit: Boolean = false,
+    val fallbackToWeb: Boolean = false,
+    val accountName: String? = null,
+)
 
 object TrampolineActivityUtils {
     private const val TRAMPOLINE_ACTIVITY =
@@ -358,7 +372,7 @@ sealed class Parameters {
     data class CallOrTextParameters(
         val phoneNumber: String?,
         val personName: String?,
-        val method: ActionParametersProto.CallOrTextParameters.CallOrTextMethod,
+        val method: CallOrTextMethod,
         val summary: String?,
     ) : Parameters()
 
@@ -397,3 +411,25 @@ sealed class Parameters {
 
 /** Data class that contains data to help package manager look for an icon */
 data class IconInfo(val id: Int, val packageName: String)
+
+enum class CallOrTextMethod {
+    CALL,
+    TEXT,
+}
+
+private fun CallOrTextMethod.toProto(): CallOrTextMethodProto =
+    when (this) {
+        CallOrTextMethod.CALL -> CallOrTextMethodProto.METHOD_CALL
+        CallOrTextMethod.TEXT -> CallOrTextMethodProto.METHOD_TEXT
+    }
+
+private fun CallOrTextMethodProto.toKotlin(): CallOrTextMethod =
+    when (this) {
+        CallOrTextMethodProto.METHOD_CALL -> CallOrTextMethod.CALL
+        CallOrTextMethodProto.METHOD_TEXT -> CallOrTextMethod.TEXT
+        CallOrTextMethodProto.METHOD_UNKNOWN,
+        CallOrTextMethodProto.UNRECOGNIZED ->
+            throw IllegalArgumentException(
+                "Unknown or Unrecognized CallOrTextMethodProto value: $this"
+            )
+    }

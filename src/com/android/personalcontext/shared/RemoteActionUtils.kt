@@ -20,6 +20,7 @@ import android.app.PendingIntent
 import android.app.RemoteAction
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.graphics.drawable.Icon
@@ -67,6 +68,60 @@ object RemoteActionUtils {
             iconId,
             iconPackageName,
         )
+    }
+
+    /**
+     * Builds a [RemoteAction] from an [Intent].
+     *
+     * @param appContext The context.
+     * @param title The title of the action.
+     * @param description The description of the action.
+     * @param activityInfo The activity info of the action. This will be used to build the icon if
+     *   provided.
+     * @param iconInfo The icon info of the action. This will be used to build the icon if provided
+     *   and [activityInfo] is null.
+     * @param requestCode The request code for the pending intent. If the requestCode is not unique,
+     *   the pending intent will be canceled and a new one will be created.
+     * @param pendingIntentFlags The flags to be used when creating the pending intent.
+     * @return A [RemoteAction] object, or null if the pending intent creation fails.
+     */
+    fun Intent.buildRemoteAction(
+        appContext: Context,
+        title: String,
+        description: String,
+        activityInfo: ActivityInfo? = null,
+        iconInfo: IconInfo? = null,
+        requestCode: Int? = null,
+        pendingIntentFlags: Int = PendingIntent.FLAG_IMMUTABLE,
+    ): RemoteAction? {
+        if (activityInfo == null && iconInfo == null) {
+            return null
+        }
+        val pendingIntent =
+            SaferPendingIntent.getActivityImmutable(
+                appContext,
+                requestCode ?: this.hashCode(),
+                this,
+                pendingIntentFlags,
+            )
+        val icon =
+            if (activityInfo != null) {
+                if (activityInfo.packageName == "android") {
+                    // This happens when the default app is not set and the intent is resolved to
+                    // the
+                    // ResolverActivity which lets the user choose the app.
+                    // com.android.internal.app.ResolverActivity
+                    iconInfo?.let { Icon.createWithResource(appContext, it.id) }
+                        ?: Icon.createWithResource(appContext, DEFAULT_ICON_RESOURCE_ID)
+                } else {
+                    activityInfo.buildIcon()
+                }
+            } else if (iconInfo != null) {
+                Icon.createWithResource(iconInfo.packageName, iconInfo.id)
+            } else {
+                return null
+            }
+        return RemoteAction(icon, title, description, pendingIntent)
     }
 
     /**
@@ -166,4 +221,7 @@ object RemoteActionUtils {
             setShouldShowIcon(iconInfo.packageName.isNotBlank() && iconInfo.id != 0)
         }
     }
+
+    private fun ActivityInfo.buildIcon(): Icon =
+        Icon.createWithResource(this.packageName, this.iconResource)
 }
