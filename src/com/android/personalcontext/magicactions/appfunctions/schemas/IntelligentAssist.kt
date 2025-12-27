@@ -22,8 +22,12 @@ import androidx.appfunctions.AppFunctionSchemaDefinition
 import androidx.appfunctions.AppFunctionSerializable
 import androidx.appfunctions.AppFunctionStringValueConstraint
 
+/** Current Schema names defined in this file */
+const val APP_FUNCTION_SCHEMA_NAME_INVOKE_INTELLIGENT_ASSIST = "invokeIntelligentAssist"
+const val APP_FUNCTION_SCHEMA_NAME_CHECK_INTELLIGENT_ASSIST_AVAILABILITY =
+    "checkIntelligentAssistAvailability"
 /** Current IntelligentAssist schema category */
-private const val APP_FUNCTION_SCHEMA_CATEGORY_INTELLIGENT_ASSIST = "intelligent_assist"
+const val APP_FUNCTION_SCHEMA_CATEGORY_INTELLIGENT_ASSIST = "intelligent_assist"
 /** Current IntelligentAssist schema version. */
 const val APP_FUNCTION_SCHEMA_VERSION_INTELLIGENT_ASSIST: Int = 1
 
@@ -31,10 +35,10 @@ const val APP_FUNCTION_SCHEMA_VERSION_INTELLIGENT_ASSIST: Int = 1
  * Invocation method to trigger and leverage the intelligence capabilities of an assistant app i.e.
  * apps that implement the VoiceInteractionService.
  *
- * This will be implemented by the Assistant app and will be invoked by privileged components
- * that holds permissions to discover & execute AppFunctions. The invocation will usually be a result
- * of fulfilling a user intent or need which will be determined by intelligence components such as
- * the Android System Intelligence or even other Assistant apps possibly.
+ * This will be implemented by the Assistant app and will be invoked by privileged components that
+ * holds permissions to discover & execute AppFunctions. The invocation will usually be a result of
+ * fulfilling a user intent or need which will be determined by intelligence components such as the
+ * Android System Intelligence or even other Assistant apps possibly.
  *
  * Examples:
  * 1. Freeform queries such as "Find places to eat near me"
@@ -45,7 +49,7 @@ const val APP_FUNCTION_SCHEMA_VERSION_INTELLIGENT_ASSIST: Int = 1
  * fulfilling user needs anticipated by intelligence components.
  */
 @AppFunctionSchemaDefinition(
-    name = "invokeIntelligentAssist",
+    name = APP_FUNCTION_SCHEMA_NAME_INVOKE_INTELLIGENT_ASSIST,
     version = APP_FUNCTION_SCHEMA_VERSION_INTELLIGENT_ASSIST,
     category = APP_FUNCTION_SCHEMA_CATEGORY_INTELLIGENT_ASSIST,
 )
@@ -76,7 +80,7 @@ interface InvokeIntelligentAssist {
  * the associated UI could choose to not be shown.
  */
 @AppFunctionSchemaDefinition(
-    name = "checkIntelligentAssistAvailability",
+    name = APP_FUNCTION_SCHEMA_NAME_CHECK_INTELLIGENT_ASSIST_AVAILABILITY,
     version = APP_FUNCTION_SCHEMA_VERSION_INTELLIGENT_ASSIST,
     category = APP_FUNCTION_SCHEMA_CATEGORY_INTELLIGENT_ASSIST,
 )
@@ -121,12 +125,15 @@ data class TextQueryIntelligentAssistParams(
     override val callingPackageName: String,
     // TODO: b/473760056 Ensure Privacy and Security concerns are addressed.
     override val accountEmail: String?,
-    /** The text query to be executed by the intelligent assist. No safety checks have been run on
+    /**
+     * The text query to be executed by the intelligent assist. No safety checks have been run on
      * the query. It is up to the assistant app to sanitize this text query.
      */
     val textQuery: String,
-    /** If true, the assistant app should submit the query as is without prompting the user for
-    clarification. */
+    /**
+     * If true, the assistant app should submit the query as is without prompting the user for
+     * clarification.
+     */
     val autoSubmit: Boolean,
 ) : InvokeIntelligentAssistParams
 
@@ -138,12 +145,13 @@ const val UNAVAILABLE_NOT_ONBOARDED = "UNAVAILABLE_NOT_ONBOARDED"
 const val UNAVAILABLE_NOT_AUTHENTICATED = "UNAVAILABLE_NOT_AUTHENTICATED"
 // The caller has been rate-limited due to resource exhaustion.
 const val UNAVAILABLE_RESOURCE_EXHAUSTED = "UNAVAILABLE_RESOURCE_EXHAUSTED"
+
 @Retention(AnnotationRetention.SOURCE)
 @StringDef(
     UNAVAILABLE_INTERNAL,
     UNAVAILABLE_NOT_ONBOARDED,
     UNAVAILABLE_NOT_AUTHENTICATED,
-    UNAVAILABLE_RESOURCE_EXHAUSTED
+    UNAVAILABLE_RESOURCE_EXHAUSTED,
 )
 internal annotation class UnavailabilityReason
 
@@ -159,7 +167,7 @@ data class IntelligentAssistAvailabilityResult(
                 UNAVAILABLE_INTERNAL,
                 UNAVAILABLE_NOT_ONBOARDED,
                 UNAVAILABLE_NOT_AUTHENTICATED,
-                UNAVAILABLE_RESOURCE_EXHAUSTED
+                UNAVAILABLE_RESOURCE_EXHAUSTED,
             ]
     )
     @UnavailabilityReason
