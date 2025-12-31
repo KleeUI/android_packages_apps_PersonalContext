@@ -17,18 +17,93 @@ package com.android.personalcontext.aicore
 
 import android.app.ondeviceintelligence.OnDeviceIntelligenceManager
 import android.content.Context
+import com.android.personalcontext.aicore.contextclassification.ContextClassificationRequest
+import com.android.personalcontext.aicore.contextclassification.ContextClassificationResponse
+import com.android.personalcontext.aicore.contextclassification.ContextClassifier
+import com.android.personalcontext.aicore.intentextraction.IntentExtractionRequest
+import com.android.personalcontext.aicore.intentextraction.IntentExtractionResponse
+import com.android.personalcontext.aicore.intentextraction.IntentExtractor
+import com.android.personalcontext.aicore.keywordextraction.KeywordExtractionRequest
+import com.android.personalcontext.aicore.keywordextraction.KeywordExtractionResponse
+import com.android.personalcontext.aicore.keywordextraction.KeywordExtractor
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import javax.inject.Qualifier
 import javax.inject.Singleton
+import kotlin.annotation.AnnotationRetention.RUNTIME
+
+/** Qualifier for injecting [KeywordExtractor] for intent keyword extraction. */
+@Qualifier @Retention(RUNTIME) annotation class IntentKeywordExtraction
+
+/** Qualifier for injecting [KeywordExtractor] for memory entity extraction. */
+@Qualifier @Retention(RUNTIME) annotation class MemoryEntityExtraction
+
+/** Qualifier for injecting [ContextClassifier] for intent classification. */
+@Qualifier @Retention(RUNTIME) annotation class IntentClassification
+
+/** Qualifier for injecting [ContextClassifier] for action classification. */
+@Qualifier @Retention(RUNTIME) annotation class ActionClassification
+
+/**
+ * Qualifier for injecting [IntentExtractor] for intent query generation and action param
+ * extraction.
+ */
+@Qualifier @Retention(RUNTIME) annotation class IntentExtraction
 
 /** Provides singleton dependencies for aicore module. */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class AiCoreModule {
     companion object {
+
+        @ActionClassification
+        @Provides
+        @Singleton
+        fun provideActionClassifier(
+            apiProcessor: ApiProcessor
+        ): ApiEndpoint<ContextClassificationRequest, ContextClassificationResponse> {
+            return ContextClassifier(apiProcessor, FeatureType.ACTION_CLASSIFICATION)
+        }
+
+        @IntentClassification
+        @Provides
+        @Singleton
+        fun provideIntentClassifier(
+            apiProcessor: ApiProcessor
+        ): ApiEndpoint<ContextClassificationRequest, ContextClassificationResponse> {
+            return ContextClassifier(apiProcessor, FeatureType.INTENT_CLASSIFICATION)
+        }
+
+        @IntentExtraction
+        @Provides
+        @Singleton
+        fun provideIntentExtractor(
+            apiProcessor: ApiProcessor
+        ): ApiEndpoint<IntentExtractionRequest, IntentExtractionResponse> {
+            return IntentExtractor(apiProcessor, FeatureType.INTENT_EXTRACTION)
+        }
+
+        @MemoryEntityExtraction
+        @Provides
+        @Singleton
+        fun provideMemoryEntityExtractor(
+            apiProcessor: ApiProcessor
+        ): ApiEndpoint<KeywordExtractionRequest, KeywordExtractionResponse> {
+            return KeywordExtractor(apiProcessor, FeatureType.MEMORY_ENTITY_EXTRACTION)
+        }
+
+        @IntentKeywordExtraction
+        @Provides
+        @Singleton
+        fun provideIntentKeywordExtractor(
+            apiProcessor: ApiProcessor
+        ): ApiEndpoint<KeywordExtractionRequest, KeywordExtractionResponse> {
+            return KeywordExtractor(apiProcessor, FeatureType.INTENT_KEYWORD_EXTRACTION)
+        }
+
         @Provides
         @Singleton
         fun provideOnDeviceIntelligenceManager(
