@@ -26,6 +26,9 @@ import com.android.personalcontext.aicore.intentextraction.IntentExtractor
 import com.android.personalcontext.aicore.keywordextraction.KeywordExtractionRequest
 import com.android.personalcontext.aicore.keywordextraction.KeywordExtractionResponse
 import com.android.personalcontext.aicore.keywordextraction.KeywordExtractor
+import com.android.personalcontext.aicore.textembedding.TextEmbedder
+import com.android.personalcontext.aicore.textembedding.TextEmbeddingRequest
+import com.android.personalcontext.aicore.textembedding.TextEmbeddingResponse
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -52,6 +55,9 @@ import kotlin.annotation.AnnotationRetention.RUNTIME
  * extraction.
  */
 @Qualifier @Retention(RUNTIME) annotation class IntentExtraction
+
+/** Qualifier for injecting [TextEmbedder] for text embedding. */
+@Qualifier @Retention(RUNTIME) annotation class TextEmbedding
 
 /** Provides singleton dependencies for aicore module. */
 @Module
@@ -102,6 +108,15 @@ abstract class AiCoreModule {
             apiProcessor: ApiProcessor
         ): ApiEndpoint<KeywordExtractionRequest, KeywordExtractionResponse> {
             return KeywordExtractor(apiProcessor, FeatureType.INTENT_KEYWORD_EXTRACTION)
+        }
+
+        @TextEmbedding
+        @Provides
+        @Singleton
+        fun provideTextEmbedder(
+            apiProcessor: ApiProcessor
+        ): ApiEndpoint<TextEmbeddingRequest, TextEmbeddingResponse> {
+            return TextEmbedder(apiProcessor, FeatureType.TEXT_EMBEDDING)
         }
 
         @Provides
