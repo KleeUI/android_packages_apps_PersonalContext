@@ -20,6 +20,7 @@ package com.android.personalcontext.model.service.proto;
 import "model/proto/intent_classification.proto";
 import "model/proto/intent_keyword_extraction.proto";
 import "model/proto/intent_query_generation.proto";
+import "model/proto/action_classification.proto";
 import "model/service/proto/osi_model_info.proto";
 import "model/proto/model_type.proto";
 
@@ -31,6 +32,7 @@ message NonLlmModelRequest {
     model.proto.IntentClassificationRequest intent_classification_request = 1;
     model.proto.IntentQueryGenerationRequest intent_query_generation_request = 2;
     model.proto.IntentKeywordExtractionRequest intent_keyword_extraction_request = 3;
+    model.proto.ActionClassificationRequest action_classification_request = 4;
   }
 }
 

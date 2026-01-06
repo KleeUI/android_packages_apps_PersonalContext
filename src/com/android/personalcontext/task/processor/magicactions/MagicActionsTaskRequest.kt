@@ -52,10 +52,12 @@ data class MagicActionsRequestInput(
     val trampolineActivitySessionId: Long? = null,
     val showShortTitle: Boolean = false,
     val rejectPastTime: Boolean = false,
+    val surface: Surface = Surface.UNKNOWN,
 )
 
 data class MagicActionsTokenParamsRequestInput(
     val actionClassificationRequest: ActionClassificationRequest,
     val actionParamExtractionRequest: List<ActionParamExtractionRequest>,
     val skipPersonalContextQueries: Boolean = false,
+    val surface: Surface = Surface.UNKNOWN,
 )

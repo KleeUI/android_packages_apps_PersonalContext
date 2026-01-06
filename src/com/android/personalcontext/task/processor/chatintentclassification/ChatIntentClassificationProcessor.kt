@@ -49,6 +49,7 @@ class ChatIntentClassificationProcessor() : StaticTaskProcessor() {
                     )
                 },
             )
+            // TODO(jiuyu): language detection
         )
 
     override suspend fun onResponse(

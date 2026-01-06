@@ -16,6 +16,7 @@
 
 package com.android.personalcontext.task.producer.model
 
+import android.os.Trace
 import android.util.Log
 import com.android.personalcontext.common.producer.NullProducerOutput
 import com.android.personalcontext.common.producer.Producer
@@ -26,10 +27,19 @@ import com.android.personalcontext.common.producer.ProducerType as IProducerType
 import com.android.personalcontext.common.task.TaskEvent
 import com.android.personalcontext.common.task.TaskUtils
 import com.android.personalcontext.model.proto.ActionClassificationProto.ActionClassificationRequest
+import com.android.personalcontext.model.proto.ModelTypeProto.ModelType
+import com.android.personalcontext.model.proto.ModelTypeProto.NonLlmModelType
+import com.android.personalcontext.model.service.OsiModelService
+import com.android.personalcontext.model.service.proto.ModelInfoProto.ModelRequestId
+import com.android.personalcontext.model.service.proto.ModelRequestProto.InferenceRequest
+import com.android.personalcontext.model.service.proto.ModelRequestProto.ModelRequest
+import com.android.personalcontext.model.service.proto.ModelRequestProto.NonLlmModelRequest
 import com.android.personalcontext.shared.ProducerErrorCode
 import com.android.personalcontext.shared.ProducerType
+import com.android.personalcontext.systrace.SysTraceConstants
 import com.android.personalcontext.task.LoggableProducerInput
 import com.android.personalcontext.task.LoggableProducerOutput
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -38,7 +48,9 @@ import javax.inject.Singleton
  * action classifier.
  */
 @Singleton
-class ActionClassificationProducer @Inject internal constructor() : Producer {
+class ActionClassificationProducer
+@Inject
+internal constructor(private val modelService: OsiModelService) : Producer {
 
     override suspend fun execute(
         input: ProducerInput,
@@ -46,16 +58,57 @@ class ActionClassificationProducer @Inject internal constructor() : Producer {
         taskId: String,
         emitEventFn: ((TaskEvent) -> Unit),
     ): ProducerOutput {
-        try {
-            val actionClassificationProducerInput =
-                TaskUtils.cast<ActionClassificationProducerInput>(input)
-            // TODO(iamiam): Run model
+        logTraceStart()
 
+        val actionClassificationProducerInput =
+            TaskUtils.cast<ActionClassificationProducerInput>(input)
+        val inferenceRequest: InferenceRequest =
+            InferenceRequest.newBuilder()
+                .setRequestId(
+                    ModelRequestId.newBuilder().setTaskId(UUID.randomUUID().toString()).build()
+                )
+                .setModelType(
+                    ModelType.newBuilder()
+                        .setNonllmModel(NonLlmModelType.ACTION_CLASSIFICATION)
+                        .build()
+                )
+                .setModelRequest(
+                    ModelRequest.newBuilder()
+                        .setNonLlmModelRequest(
+                            NonLlmModelRequest.newBuilder()
+                                .setActionClassificationRequest(
+                                    actionClassificationProducerInput.request
+                                )
+                                .build()
+                        )
+                        .build()
+                )
+                .build()
+
+        try {
+            val response = modelService.runInference(inferenceRequest)
+            // TODO(jiuyu): handle response
+            logTraceEnd()
             return ActionClassificationProducerOutput()
         } catch (e: Exception) {
             Log.e(TAG, "Failed to run action classification model", e)
+            logTraceEnd()
             return NullProducerOutput(errorCode = ProducerErrorCode.FAILED)
         }
+    }
+
+    private fun logTraceStart() {
+        Trace.beginAsyncSection(
+            SysTraceConstants.MAGIC_ACTIONS_CLASSIFICATION_LABEL,
+            SysTraceConstants.MAGIC_ACTIONS_CLASSIFICATION_COOKIE,
+        )
+    }
+
+    private fun logTraceEnd() {
+        Trace.endAsyncSection(
+            SysTraceConstants.MAGIC_ACTIONS_CLASSIFICATION_LABEL,
+            SysTraceConstants.MAGIC_ACTIONS_CLASSIFICATION_COOKIE,
+        )
     }
 
     private companion object {
