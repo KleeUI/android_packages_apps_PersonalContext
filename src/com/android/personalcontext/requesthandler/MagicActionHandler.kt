@@ -22,19 +22,33 @@ import com.android.personalcontext.common.task.SessionType
 import com.android.personalcontext.common.task.SkippingTaskRequest
 import com.android.personalcontext.common.task.TaskManager
 import com.android.personalcontext.common.task.TaskName
+import com.android.personalcontext.config.magicactions.MagicActionsConfig
 import com.android.personalcontext.magicactions.util.MagicActionsUtils.getActionsSkipReason
 import com.android.personalcontext.model.proto.ActionClassificationProto.ActionClassificationRequest
+import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionType
+import com.android.personalcontext.shared.ProtoUtils.toActionTypes
+import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessages
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationRequest
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationResponse
 import com.android.personalcontext.task.processor.magicactions.MagicActionsRequestInput
 import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskRequest
+import com.android.personalcontext.task.processor.magicactions.Surface
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.currentCoroutineContext
 
-class MagicActionHandler @Inject internal constructor(private val taskManager: TaskManager) {
-    suspend fun handleRequest(chatMessagesToSubmit: ChatMessages) {
+class MagicActionHandler
+@Inject
+internal constructor(
+    private val taskManager: TaskManager,
+    private val magicActionsConfig: MagicActionsConfig,
+) {
+    suspend fun handleRequest(messages: List<ChatMessage>, packageName: String = "") {
+        val chatMessagesToSubmit =
+            ChatMessages.newBuilder()
+                .addAllChatMessages(messages.takeLast(MAX_MAGIC_ACTIONS_MESSAGES_COUNT))
+                .build()
         val magicActionSessionView =
             taskManager.createSession(
                 ttl = 5.minutes,
@@ -60,6 +74,8 @@ class MagicActionHandler @Inject internal constructor(private val taskManager: T
                     sessionResults.getTaskResponseOrNull<ChatIntentClassificationResponse>(
                         AMBIENT_CUE_ACTION_INTENT_CLASSIFICATION_TASK_NAME
                     )
+                Log.i(TAG, "$intentClassificationResult")
+
                 // TODO(jiuyu): detected language is a placeholder
                 val detectedLanguage = "en"
                 val actionSkipReason =
@@ -82,7 +98,9 @@ class MagicActionHandler @Inject internal constructor(private val taskManager: T
                                     )
                                     .build(),
                             actionGenerationCap = MAX_MAGIC_ACTIONS_GENERATION_COUNT,
+                            excludedActionTypes = getExcludedActionTypes(packageName),
                             rejectPastTime = true,
+                            surface = Surface.AMBIENT_CUE,
                         )
                     )
                 }
@@ -91,14 +109,25 @@ class MagicActionHandler @Inject internal constructor(private val taskManager: T
         taskManager.sealSession(magicActionSessionView.sessionId)
     }
 
+    private fun getExcludedActionTypes(packageName: String): List<ActionType> {
+        if (packageName == ANDROID_MESSAGES_PACKAGE_NAME) {
+            return magicActionsConfig.ambientCueExcludedMagicActionTypesFor1P.toActionTypes()
+        }
+        return magicActionsConfig.ambientCueExcludedMagicActionTypesFor3P.toActionTypes()
+    }
+
     private companion object {
         const val TAG = "MagicActionHandler"
 
         val AMBIENT_CUE_ACTION_INTENT_CLASSIFICATION_TASK_NAME =
             TaskName("AmbientCueActionIntentClassificationTask")
         val AMBIENT_CUE_MAGIC_ACTIONS_TASK_NAME = TaskName("AmbientCueMagicActionsTask")
+
+        // TODO: Make this configurable.
+        // Generate 3 total magic actions
         const val MAX_MAGIC_ACTIONS_GENERATION_COUNT = 3
-        // TODO(jiuyu): Take the maximum of chat messages
         const val MAX_MAGIC_ACTIONS_MESSAGES_COUNT = 10
+
+        const val ANDROID_MESSAGES_PACKAGE_NAME = "com.google.android.apps.messaging"
     }
 }

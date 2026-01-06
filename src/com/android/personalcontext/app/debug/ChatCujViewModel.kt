@@ -21,7 +21,6 @@ import androidx.lifecycle.viewModelScope
 import com.android.personalcontext.requesthandler.MagicActionHandler
 import com.android.personalcontext.requesthandler.MagicRecallHandler
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
-import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessages
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -75,7 +74,7 @@ constructor(
         return chatMessagesList
     }
 
-    private fun buildSampleMAChatMessages(): ChatMessages {
+    private fun buildSampleMAChatMessages(): List<ChatMessage> {
         val chatMessagesList: List<ChatMessage> =
             listOf(
                 ChatMessage.newBuilder()
@@ -135,6 +134,6 @@ constructor(
                     }
                     .build(),
             )
-        return ChatMessages.newBuilder().apply { addAllChatMessages(chatMessagesList) }.build()
+        return chatMessagesList
     }
 }
