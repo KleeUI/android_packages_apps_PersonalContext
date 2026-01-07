@@ -18,12 +18,6 @@ package {
 }
 
 android_library_import {
-    name: "aicore-context",
-    aars: ["aicore_context-0.0.1-exp01_12082025.aar"],
-    sdk_version: "current",
-}
-
-android_library_import {
     name: "play-services-basement-18.10.0",
     aars: ["play-services-basement-18.10.0.aar"],
     sdk_version: "current",
