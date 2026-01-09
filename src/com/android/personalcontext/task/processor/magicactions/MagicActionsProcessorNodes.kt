@@ -16,19 +16,31 @@
 
 package com.android.personalcontext.task.processor.magicactions
 
+import android.util.Log
+import com.android.personalcontext.common.processor.NextStep
 import com.android.personalcontext.common.processor.Node
 import com.android.personalcontext.common.processor.NodeName
+import com.android.personalcontext.common.processor.ProcessorSignal.NodeCompletion
+import com.android.personalcontext.common.processor.ValidationResult
 import com.android.personalcontext.common.producer.ErrorProducerInput
 import com.android.personalcontext.common.task.TaskUtils
+import com.android.personalcontext.model.proto.ActionParamExtractionProto
 import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskRequest.MagicActionsE2ETaskRequest
 import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskRequest.MagicActionsTokenIntentTaskRequest
+import com.android.personalcontext.task.producer.magicactions.ValidateClassificationProducerInput
+import com.android.personalcontext.task.producer.magicactions.ValidateClassificationProducerOutput
 import com.android.personalcontext.task.producer.model.ActionClassificationProducerInput
+import com.android.personalcontext.task.producer.model.ActionClassificationProducerOutput
 
 /** Object containing utility functions for processing magic action classification results. */
 internal object MagicActionsProcessorNodes {
 
+    private const val TAG = "MagicActionsProcessorNodes"
+
     val MAGIC_ACTIONS_CLASSIFICATION_PROCESSOR_NODE_NAME: NodeName =
         NodeName("magic_actions_classification_processor_node_name")
+    val MAGIC_ACTIONS_VALIDATE_CLASSIFICATION_PROCESSOR_NODE_NAME: NodeName =
+        NodeName("magic_actions_validate_classification_processor_node_name")
     val MAGIC_ACTIONS_PARSER_PROCESSOR_NODE_NAME: NodeName =
         NodeName("magic_actions_parser_processor_node_name")
 
@@ -58,6 +70,71 @@ internal object MagicActionsProcessorNodes {
                     PipelineType.TOKEN_PARAM -> {
                         ErrorProducerInput("Unsupported pipeline type: $pipelineType")
                     }
+                }
+            },
+        )
+
+    fun getMagicActionsValidateClassificationProcessorNode(pipelineType: PipelineType): Node =
+        Node(
+            MAGIC_ACTIONS_VALIDATE_CLASSIFICATION_PROCESSOR_NODE_NAME,
+            requiredSignals =
+                listOf(NodeCompletion(MAGIC_ACTIONS_CLASSIFICATION_PROCESSOR_NODE_NAME)),
+            buildInput = buildInput@{ processorContext ->
+                    val producerOutput =
+                        TaskUtils.getRequiredProducerOutput<ActionClassificationProducerOutput>(
+                            MAGIC_ACTIONS_CLASSIFICATION_PROCESSOR_NODE_NAME,
+                            processorContext,
+                        )
+                    val actionClassifications = producerOutput.response
+
+                    with(
+                        when (pipelineType) {
+                            PipelineType.E2E -> {
+                                TaskUtils.cast<MagicActionsE2ETaskRequest>(
+                                        processorContext.taskRequest
+                                    )
+                                    .magicActionsRequestInput
+                            }
+                            PipelineType.TOKEN_INTENT -> {
+                                TaskUtils.cast<MagicActionsTokenIntentTaskRequest>(
+                                        processorContext.taskRequest
+                                    )
+                                    .magicActionsRequestInput
+                            }
+                            PipelineType.TOKEN_PARAM -> {
+                                return@buildInput ErrorProducerInput(
+                                    "Unsupported pipeline type: $pipelineType"
+                                )
+                            }
+                        }
+                    ) {
+                        ValidateClassificationProducerInput(
+                            actionClassificationRequest,
+                            actionClassifications,
+                            actionGenerationCap,
+                            excludedActionTypes,
+                        )
+                    }
+                },
+            onComplete = { processorContext ->
+                val producerOutput =
+                    TaskUtils.getRequiredProducerOutput<ValidateClassificationProducerOutput>(
+                        MAGIC_ACTIONS_VALIDATE_CLASSIFICATION_PROCESSOR_NODE_NAME,
+                        processorContext,
+                    )
+                val classificationResultActionTypes = producerOutput.actonTypes
+
+                val isValid =
+                    classificationResultActionTypes.isNotEmpty() &&
+                        classificationResultActionTypes.none {
+                            it == ActionParamExtractionProto.ActionType.ACTION_TYPE_UNKNOWN
+                        }
+                Log.d(TAG, "isValid=isValid")
+
+                if (isValid) {
+                    ValidationResult(NextStep.CONTINUE)
+                } else {
+                    ValidationResult(NextStep.TERMINATE)
                 }
             },
         )

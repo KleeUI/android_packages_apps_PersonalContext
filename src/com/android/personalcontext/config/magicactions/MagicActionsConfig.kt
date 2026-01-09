@@ -17,19 +17,22 @@
 package com.android.personalcontext.config.magicactions
 
 import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionType
+import java.time.Duration
 
 data class MagicActionsConfig(
-    val setReminderMagicActionEnabled: Boolean = false,
-    val browseLocationMagicActionEnabled: Boolean = false,
-    val placeRecommendationMagicActionEnabled: Boolean = false,
-    val addToCalendarMagicActionEnabled: Boolean = false,
-    val viewCalendarMagicActionEnabled: Boolean = false,
-    val contactMagicActionEnabled: Boolean = false,
-    val callMagicActionEnabled: Boolean = false,
-    val textMagicActionEnabled: Boolean = false,
-    val sendPaymentMagicActionEnabled: Boolean = false,
-    val sharePhotoMagicActionEnabled: Boolean = false,
-    val searchEmailMagicActionEnabled: Boolean = false,
+    val setReminderMagicActionEnabled: Boolean = true,
+    val browseLocationMagicActionEnabled: Boolean = true,
+    val placeRecommendationMagicActionEnabled: Boolean = true,
+    val addToCalendarMagicActionEnabled: Boolean = true,
+    val viewCalendarMagicActionEnabled: Boolean = true,
+    val contactMagicActionEnabled: Boolean = true,
+    val callMagicActionEnabled: Boolean = true,
+    val textMagicActionEnabled: Boolean = true,
+    val sendPaymentMagicActionEnabled: Boolean = true,
+    val sharePhotoMagicActionEnabled: Boolean = true,
+    val searchEmailMagicActionEnabled: Boolean = true,
+    val bookRideMagicActionEnabled: Boolean = true,
+    val prepareGroceryMagicActionEnabled: Boolean = true,
     /**
      * If true, the magic action will be enabled for one-tap mode.
      *
@@ -54,6 +57,10 @@ data class MagicActionsConfig(
      * action chip.
      */
     val geminiActionsTextQueryAutoSubmitEnabled: Boolean = false,
+    val notificationGeminiActionsTextQueryAutoSubmitEnabled: Boolean = false,
+    val contextMenuGeminiActionsTextQueryAutoSubmitEnabled: Boolean = false,
+    val bugleGeminiActionsTextQueryAutoSubmitEnabled: Boolean = false,
+    val ambientCueGeminiActionsTextQueryAutoSubmitEnabled: Boolean = false,
     val ambientCueExcludedMagicActionTypesFor1P: List<String> =
         listOf(ActionType.ACTION_TYPE_SHARE_PHOTO.name),
     val ambientCueExcludedMagicActionTypesFor3P: List<String> =
@@ -82,4 +89,9 @@ data class MagicActionsConfig(
     /** If true, check app usage before showing magic actions. */
     val checkAppUsage: Boolean = false,
     val enableMagicActionsChatRawMsgFa: Boolean = false,
+    val enableMagicActionsChatFaMsgWithInteraction: Boolean = false,
+    val bookRideSupportedApps: List<String> = emptyList(),
+    val bookRideAppUsageDuration: Duration = Duration.ofDays(14),
+    /** If true, hide the calendar action if the event is happening today. */
+    val hideCurrentDayCalendarEvent: Boolean = false,
 )
