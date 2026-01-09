@@ -16,9 +16,11 @@
 
 package com.android.personalcontext.model.inference.intentclassifier
 
-import android.content.Context
 import android.util.Log
-import com.android.personalcontext.dagger.BackgroundExecutor
+import com.android.personalcontext.aicore.ApiEndpoint
+import com.android.personalcontext.aicore.IntentClassification
+import com.android.personalcontext.aicore.contextclassification.ContextClassificationRequest
+import com.android.personalcontext.aicore.contextclassification.ContextClassificationResponse
 import com.android.personalcontext.model.inference.GenericModelInferenceRunner
 import com.android.personalcontext.model.inference.helper.PrePostProcessHelper.cleanText
 import com.android.personalcontext.model.inference.helper.PrePostProcessHelper.joinMessagesWithSelfAndOtherTag
@@ -26,35 +28,23 @@ import com.android.personalcontext.model.proto.IntentClassificationProto.IntentC
 import com.android.personalcontext.model.proto.IntentClassificationProto.IntentClassificationResponse
 import com.android.personalcontext.model.proto.common.ClassificationProto
 import com.android.personalcontext.shared.proto.ChatDataProto
-import com.google.android.apps.aicore.context.api.contextclassification.ClassificationType
-import com.google.android.apps.aicore.context.api.contextclassification.ContextClassificationRequest
-import com.google.android.apps.aicore.context.api.contextclassification.ContextClassifier
-import com.google.android.apps.aicore.context.api.contextclassification.ContextClassifierOptions
-import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.CoroutineScope
 
 @Singleton
 class IntentClassifier
 @Inject
 internal constructor(
-    @ApplicationContext private val applicationContext: Context,
-    @BackgroundExecutor private val backgroundScope: CoroutineScope,
+    @IntentClassification
+    private val intentClassifier:
+        ApiEndpoint<ContextClassificationRequest, ContextClassificationResponse>
 ) : GenericModelInferenceRunner {
-
-    private val intentClassifier: ContextClassifier by lazy {
-        ContextClassifier.getClient(
-            context = applicationContext,
-            options = ContextClassifierOptions(ClassificationType.INTENT_CLASSIFICATION),
-        )
-    }
 
     override suspend fun warmup() {
         // TODO(jiuyu): implement
     }
 
-    override suspend fun getBaseModelName(): String {
+    override suspend fun getBaseModelName(): String? {
         return intentClassifier.getBaseModelName()
     }
 

@@ -16,43 +16,32 @@
 
 package com.android.personalcontext.model.inference.intentkeywordextraction
 
-import android.content.Context
 import android.util.Log
-import com.android.personalcontext.dagger.BackgroundExecutor
+import com.android.personalcontext.aicore.ApiEndpoint
+import com.android.personalcontext.aicore.IntentKeywordExtraction as IntentKeywordExtractionAnnotation
+import com.android.personalcontext.aicore.keywordextraction.KeywordExtractionRequest
+import com.android.personalcontext.aicore.keywordextraction.KeywordExtractionResponse
 import com.android.personalcontext.model.inference.GenericModelInferenceRunner
 import com.android.personalcontext.model.inference.helper.PrePostProcessHelper.cleanText
 import com.android.personalcontext.model.proto.IntentKeywordExtractionProto.IntentKeywordExtractionRequest
 import com.android.personalcontext.model.proto.IntentKeywordExtractionProto.IntentKeywordExtractionResponse
 import com.android.personalcontext.model.proto.common.NamedEntityProto.NamedEntity
-import com.google.android.apps.aicore.context.api.keywordextraction.KeywordExtractionRequest
-import com.google.android.apps.aicore.context.api.keywordextraction.KeywordExtractor
-import com.google.android.apps.aicore.context.api.keywordextraction.KeywordExtractorOptions
-import com.google.android.apps.aicore.context.api.keywordextraction.KeywordType
-import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.CoroutineScope
 
 @Singleton
 class IntentKeywordExtraction
 @Inject
 internal constructor(
-    @ApplicationContext private val applicationContext: Context,
-    @BackgroundExecutor private val backgroundScope: CoroutineScope,
+    @IntentKeywordExtractionAnnotation
+    private val keywordExtractor: ApiEndpoint<KeywordExtractionRequest, KeywordExtractionResponse>
 ) : GenericModelInferenceRunner {
-
-    private val keywordExtractor: KeywordExtractor by lazy {
-        KeywordExtractor.getClient(
-            context = applicationContext,
-            KeywordExtractorOptions(KeywordType.QUERY),
-        )
-    }
 
     override suspend fun warmup() {
         // TODO(jiuyu): implement
     }
 
-    override suspend fun getBaseModelName(): String {
+    override suspend fun getBaseModelName(): String? {
         return keywordExtractor.getBaseModelName()
     }
 

@@ -13,7 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.android.personalcontext
+
+package com.android.personalcontext.understander
 
 import android.app.PendingIntent
 import android.app.RemoteAction
@@ -28,17 +29,19 @@ import android.service.personalcontext.insight.InsightDisplayDetails
 import android.service.personalcontext.refiner.HintFilter
 import android.service.personalcontext.understander.ContextUnderstanderService
 import android.util.Log
+import dagger.hilt.android.AndroidEntryPoint
 
-class TextClassifierUnderstanderService : ContextUnderstanderService() {
+@AndroidEntryPoint(ContextUnderstanderService::class)
+class TextClassifierUnderstanderService : Hilt_TextClassifierUnderstanderService() {
 
     /**
      * Reference implementation of TextClassifier understander service.
      *
      * This example creates a context menu item that simply echoes the selected text.
      *
-     * TextClassifierService uses the [RemoteAction]s in
-     * [android.view.textclassifier.TextClassification] for rendering so the [InsightDisplayDetails]
-     * is a placeholder.
+     * TextClassifierService uses the [android.app.RemoteAction]s in
+     * [android.view.textclassifier.TextClassification] for rendering so the
+     * [android.service.personalcontext.insight.InsightDisplayDetails] is a placeholder.
      */
     override fun onUnderstand(hints: List<ContextHintWithSignature>) {
         Log.i(TAG, "onUnderstand: ${hints.size}")

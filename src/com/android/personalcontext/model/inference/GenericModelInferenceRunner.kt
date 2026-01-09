@@ -19,7 +19,7 @@ package com.android.personalcontext.model.inference
 interface GenericModelInferenceRunner {
     suspend fun warmup()
 
-    suspend fun getBaseModelName(): String
+    suspend fun getBaseModelName(): String?
 
     // TODO(jiuyu): add runInference() interface with typealias
 }

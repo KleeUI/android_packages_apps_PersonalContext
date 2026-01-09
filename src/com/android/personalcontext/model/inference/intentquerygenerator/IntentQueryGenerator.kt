@@ -16,9 +16,12 @@
 
 package com.android.personalcontext.model.inference.intentquerygenerator
 
-import android.content.Context
+import android.text.TextUtils
 import android.util.Log
-import com.android.personalcontext.dagger.BackgroundExecutor
+import com.android.personalcontext.aicore.ApiEndpoint
+import com.android.personalcontext.aicore.IntentExtraction
+import com.android.personalcontext.aicore.intentextraction.IntentExtractionRequest
+import com.android.personalcontext.aicore.intentextraction.IntentExtractionResponse
 import com.android.personalcontext.model.inference.GenericModelInferenceRunner
 import com.android.personalcontext.model.inference.helper.IntentData
 import com.android.personalcontext.model.inference.helper.PrePostProcessHelper.cleanText
@@ -28,31 +31,22 @@ import com.android.personalcontext.model.proto.IntentQueryGenerationProto.Intent
 import com.android.personalcontext.shared.proto.ActionExtractionDataProto.ActionExtractionData
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessages
 import com.android.personalcontext.shared.proto.EntityTypeProto.EntityTypeFilter
-import com.google.android.apps.aicore.context.api.intentextraction.IntentExtractionRequest
-import com.google.android.apps.aicore.context.api.intentextraction.IntentExtractor
-import com.google.android.apps.aicore.context.api.intentextraction.IntentExtractorOptions
-import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.CoroutineScope
 
 @Singleton
 class IntentQueryGenerator
 @Inject
 internal constructor(
-    @ApplicationContext private val applicationContext: Context,
-    @BackgroundExecutor private val backgroundScope: CoroutineScope,
+    @IntentExtraction
+    private val intentExtractor: ApiEndpoint<IntentExtractionRequest, IntentExtractionResponse>
 ) : GenericModelInferenceRunner {
-
-    private val intentExtractor: IntentExtractor by lazy {
-        IntentExtractor.getClient(context = applicationContext, options = IntentExtractorOptions())
-    }
 
     override suspend fun warmup() {
         // TODO(jiuyu): implement
     }
 
-    override suspend fun getBaseModelName(): String {
+    override suspend fun getBaseModelName(): String? {
         return intentExtractor.getBaseModelName()
     }
 
@@ -67,7 +61,7 @@ internal constructor(
             val rawResponse = intentExtractor.runInference(IntentExtractionRequest(modelInput))
             Log.d(TAG, "rawResponse=$rawResponse")
 
-            val response = postprocess(rawResponse.result)
+            val response = postprocess(rawResponse?.result)
             Log.d(TAG, "Postprocessed intentQuery=${response.intentQuery}")
             response.entityTypeFiltersList.forEachIndexed { index, filter ->
                 Log.d(TAG, "filter $index=${filter.intentDataType}; ${filter.entityCategory}")
@@ -89,12 +83,17 @@ internal constructor(
     private fun parseModelInputFromChatMessagesWithSelfTag(chatMessages: ChatMessages): String =
         chatMessages.joinMessagesWithSelfTag() + " <Action> Chat to Query"
 
-    private fun postprocess(rawModelOutput: String): IntentQueryGenerationResponse {
+    private fun postprocess(rawModelOutput: String?): IntentQueryGenerationResponse {
+        val responseBuilder = IntentQueryGenerationResponse.newBuilder()
+        if (TextUtils.isEmpty(rawModelOutput)) {
+            Log.e(TAG, "Empty rawModelOutput")
+            return responseBuilder.build()
+        }
+
         val output =
-            IntentData.parseStringToActionExtractionData(rawModelOutput).firstOrNull()
+            IntentData.parseStringToActionExtractionData(rawModelOutput!!).firstOrNull()
                 ?: ActionExtractionData.getDefaultInstance()
         val entityCategory = output.actionParameter.entityCategoryList.firstOrNull()
-        val responseBuilder = IntentQueryGenerationResponse.newBuilder()
         for (intentDataType in output.actionParameter.intentDataTypeList) {
             val entityFilterBuilder =
                 EntityTypeFilter.newBuilder().setIntentDataType(intentDataType)
