@@ -15,10 +15,10 @@
  */
 package com.android.personalcontext.aicore.textembedding
 
-import android.app.appsearch.safeparcel.AbstractSafeParcelable
-import android.app.appsearch.safeparcel.SafeParcelable
 import android.os.Parcel
 import android.os.Parcelable
+import com.android.personalcontext.safeparcel.AbstractSafeParcelable
+import com.android.personalcontext.safeparcel.SafeParcelable
 
 /** Text embedding entry (possible one of many) for a [TextEmbeddingResponse]. */
 @SafeParcelable.Class(creator = "TextEmbeddingEntryParcelableCreator")

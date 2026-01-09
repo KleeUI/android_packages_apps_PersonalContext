@@ -54,8 +54,9 @@ android_library {
         "src/**/*.java",
         "src/**/*.kt",
     ],
-    libs: [
-        "framework-appsearch.impl",
+    exclude_srcs: [
+        "safeparcel-processor/**/*.java",
+        "safeparcel-processor/**/*.kt",
     ],
     static_libs: [
         "androidx.appcompat_appcompat",
@@ -87,7 +88,7 @@ android_library {
         "dagger2-compiler",
         "androidx.room_room-compiler-plugin",
         "androidx.appsearch_appsearch-compiler-plugin",
-        "safeparcel-annotation-processor",
+        "safeparcel-processor",
     ],
     resource_dirs: ["res"],
     platform_apis: true,
@@ -104,5 +105,35 @@ android_app {
     },
     static_libs: [
         "PersonalContextLib",
+    ],
+}
+
+java_library_host {
+    name: "safeparcel-processor-lib",
+    srcs: [
+        "safeparcel-processor/src/**/*.java",
+    ],
+    java_resource_dirs: ["safeparcel-processor/resources/"],
+    static_libs: [
+        "androidx.annotation_annotation",
+        "guava",
+        "javapoet",
+        "jsilver",
+    ],
+    use_tools_jar: true,
+}
+
+java_plugin {
+    name: "safeparcel-processor",
+    processor_class: "com.android.personalcontext.safeparcel.SafeParcelProcessor",
+    static_libs: [
+        "safeparcel-processor-lib",
+    ],
+    // This disables the turbine build optimizations, forcing modules that depend on the module
+    // to use the javac output with the annotation processor classes in it instead of using
+    // the turbine output that can be produced much faster.
+    generates_api: true,
+    visibility: [
+        "//packages/apps/PersonalContext:__subpackages__",
     ],
 }
