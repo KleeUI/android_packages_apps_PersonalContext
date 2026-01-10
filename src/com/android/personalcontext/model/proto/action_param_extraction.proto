@@ -30,7 +30,7 @@ option java_outer_classname = "ActionParamExtractionProto";
 // All supported action types.
 // Next ID: 14
 enum ActionType {
-  reserved 8;
+  reserved 8, 15;
   ACTION_TYPE_UNKNOWN = 0;
   ACTION_TYPE_BROWSE_LOCATION = 1;
   //[(.android.telemetry.pitot.disp) = "Browse Location"];
@@ -51,6 +51,8 @@ enum ActionType {
   ACTION_TYPE_UNSAFE = 11;// [(.android.telemetry.pitot.disp) = "Unsafe"];
   ACTION_TYPE_CALL = 12;// [(.android.telemetry.pitot.disp) = "Call"];
   ACTION_TYPE_TEXT = 13;// [(.android.telemetry.pitot.disp) = "Text"];
+  ACTION_TYPE_BOOK_RIDE = 14; // [(.android.telemetry.pitot.disp) = "Book Ride"];
+  ACTION_TYPE_ORDER_GROCERY = 16; // [(.android.telemetry.pitot.disp) = "Order Grocery"];
 }
 
 message ActionParamExtractionRequest {
@@ -93,6 +95,11 @@ message ActionParamExtractionResponse {
   // search results.
   int32 input_token_length = 11;
   int32 output_token_length = 12;
+
+  // This field is not populated by ActionParamExtraction mode. Instead it is
+  // populated by downstream processings when query from personal context
+  // engine.
+  bool contains_pii = 13;
 }
 
 message ActionParamExtractionResponses {

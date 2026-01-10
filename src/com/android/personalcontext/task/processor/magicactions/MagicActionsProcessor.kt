@@ -32,7 +32,10 @@ class MagicActionsProcessor : StaticTaskProcessor() {
 
     override val allNodes: List<Node> =
         with(MagicActionsProcessorNodes) {
-            listOf(getMagicActionsClassificationProcessorNode(pipelineType = PipelineType.E2E))
+            listOf(
+                getMagicActionsClassificationProcessorNode(pipelineType = PipelineType.E2E),
+                getMagicActionsValidateClassificationProcessorNode(pipelineType = PipelineType.E2E),
+            )
         }
 
     override suspend fun onResponse(
