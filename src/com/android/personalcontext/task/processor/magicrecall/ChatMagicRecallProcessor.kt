@@ -32,6 +32,7 @@ import com.android.personalcontext.model.proto.IntentQueryGenerationProto.Intent
 import com.android.personalcontext.search.magicrecall.MagicRecallRetrievalFlow
 import com.android.personalcontext.search.magicrecall.MagicRecallRetrievalRequest
 import com.android.personalcontext.shared.KeywordDateTimeUtils.getDateTimeFromQueryAndModelOutput
+import com.android.personalcontext.shared.PreloadModelsRequestsProvider
 import com.android.personalcontext.task.producer.model.IntentKeywordExtractionInputType
 import com.android.personalcontext.task.producer.model.IntentKeywordExtractionOutputType
 import com.android.personalcontext.task.producer.model.IntentKeywordExtractionProducerInputWrapper
@@ -44,6 +45,7 @@ import com.android.personalcontext.task.producer.model.ModelWarmupProducerOutput
 /** Processor for Chat Magic Recall. */
 class ChatMagicRecallProcessor(
     private val timeSource: TimeSource,
+    private val preloadModelsRequestsProvider: PreloadModelsRequestsProvider,
     private val magicRecallRetrievalFlow: MagicRecallRetrievalFlow,
 ) : StaticTaskProcessor() {
 
@@ -54,7 +56,11 @@ class ChatMagicRecallProcessor(
             // other compute node to reduce the latency.
             Node(
                 nodeName = MODEL_WARMUP_PROCESSOR_NODE_NAME,
-                buildInput = { _ -> ModelWarmupProducerInput("test warmup input") },
+                buildInput = { _ ->
+                    ModelWarmupProducerInput(
+                        preloadModelsRequestsProvider.getPreloadModelsRequestForMrTask()
+                    )
+                },
             ),
             // Step 1.1, run the query generation model to generate the DB query
             Node(

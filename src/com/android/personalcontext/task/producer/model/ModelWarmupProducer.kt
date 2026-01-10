@@ -17,6 +17,7 @@
 package com.android.personalcontext.task.producer.model
 
 import android.util.Log
+import com.android.personalcontext.common.producer.NullProducerOutput
 import com.android.personalcontext.common.producer.Producer
 import com.android.personalcontext.common.producer.ProducerErrorCode as IProducerErrorCode
 import com.android.personalcontext.common.producer.ProducerInput
@@ -24,6 +25,9 @@ import com.android.personalcontext.common.producer.ProducerOutput
 import com.android.personalcontext.common.producer.ProducerType as IProducerType
 import com.android.personalcontext.common.task.TaskEvent
 import com.android.personalcontext.common.task.TaskUtils
+import com.android.personalcontext.model.service.OsiModelService
+import com.android.personalcontext.model.service.proto.ModelRequestProto.LoadModelsRequest
+import com.android.personalcontext.shared.ProducerErrorCode
 import com.android.personalcontext.shared.ProducerType
 import com.android.personalcontext.task.LoggableProducerInput
 import com.android.personalcontext.task.LoggableProducerOutput
@@ -32,7 +36,8 @@ import javax.inject.Singleton
 
 /** A model producer that warms up the model. */
 @Singleton
-class ModelWarmupProducer @Inject internal constructor() : Producer {
+class ModelWarmupProducer @Inject internal constructor(private val modelService: OsiModelService) :
+    Producer {
 
     override suspend fun execute(
         input: ProducerInput,
@@ -41,8 +46,13 @@ class ModelWarmupProducer @Inject internal constructor() : Producer {
         emitEventFn: ((TaskEvent) -> Unit),
     ): ProducerOutput {
         val modelWarmupProducerInput = TaskUtils.cast<ModelWarmupProducerInput>(input)
-        Log.i(TAG, "execute $modelWarmupProducerInput")
-        return ModelWarmupProducerOutput("test")
+        try {
+            modelService.loadModels(modelWarmupProducerInput.request)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to warmup models", e)
+            return NullProducerOutput(errorCode = ProducerErrorCode.FAILED)
+        }
+        return ModelWarmupProducerOutput()
     }
 
     private companion object {
@@ -56,12 +66,9 @@ class ModelWarmupProducer @Inject internal constructor() : Producer {
  * Elements in the list of requests will be warmed up in parallel. Models in the same request will
  * be warmed up in series.
  */
-// TODO(jiuyu): Should we reuse LoadModelsRequest and LoadModelResponse?
-data class ModelWarmupProducerInput(val temp: String) : LoggableProducerInput
+data class ModelWarmupProducerInput(val request: LoadModelsRequest) : LoggableProducerInput
 
-data class ModelWarmupProducerOutput(
-    val temp: String,
-    override val errorCode: IProducerErrorCode? = null,
-) : LoggableProducerOutput {
+data class ModelWarmupProducerOutput(override val errorCode: IProducerErrorCode? = null) :
+    LoggableProducerOutput {
     override fun producerType(): IProducerType = ProducerType.MODEL_WARMUP
 }

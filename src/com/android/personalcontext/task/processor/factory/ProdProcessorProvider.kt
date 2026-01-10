@@ -23,6 +23,7 @@ import com.android.personalcontext.common.task.TaskRequest
 import com.android.personalcontext.common.utils.TimeSource
 import com.android.personalcontext.common.uuidgenerator.UuidGenerator
 import com.android.personalcontext.search.magicrecall.MagicRecallRetrievalFlow
+import com.android.personalcontext.shared.PreloadModelsRequestsProvider
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationProcessor
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationRequest
 import com.android.personalcontext.task.processor.magicactions.MagicActionsProcessor
@@ -40,11 +41,16 @@ internal constructor(
     private val documentIdGenerator: UuidGenerator<String>,
     private val timeSource: TimeSource,
     private val configProvider: ConfigProvider,
+    private val preloadModelsRequestsProvider: PreloadModelsRequestsProvider,
     private val magicRecallRetrievalFlow: MagicRecallRetrievalFlow,
 ) {
 
     private val chatMagicRecallProcessor: ChatMagicRecallProcessor by lazy {
-        ChatMagicRecallProcessor(timeSource, magicRecallRetrievalFlow)
+        ChatMagicRecallProcessor(
+            timeSource,
+            preloadModelsRequestsProvider,
+            magicRecallRetrievalFlow,
+        )
     }
 
     private val chatIntentClassificationProcessor: ChatIntentClassificationProcessor by lazy {

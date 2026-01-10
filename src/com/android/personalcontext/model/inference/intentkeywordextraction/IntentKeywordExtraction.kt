@@ -38,7 +38,12 @@ internal constructor(
 ) : GenericModelInferenceRunner {
 
     override suspend fun warmup() {
-        // TODO(jiuyu): implement
+        try {
+            keywordExtractor.warmup()
+            Log.i(TAG, "keywordExtractor warmup done")
+        } catch (e: Exception) {
+            Log.e(TAG, "keywordExtractor warmup failed", e)
+        }
     }
 
     override suspend fun getBaseModelName(): String? {
