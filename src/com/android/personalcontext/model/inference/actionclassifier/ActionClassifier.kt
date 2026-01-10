@@ -19,15 +19,18 @@ package com.android.personalcontext.model.inference.actionclassifier
 import android.util.Log
 import com.android.personalcontext.aicore.ActionClassification
 import com.android.personalcontext.aicore.ApiEndpoint
+import com.android.personalcontext.aicore.contextclassification.Classification as AICoreClassification
 import com.android.personalcontext.aicore.contextclassification.ContextClassificationRequest
 import com.android.personalcontext.aicore.contextclassification.ContextClassificationResponse
 import com.android.personalcontext.model.inference.GenericModelInferenceRunner
+import com.android.personalcontext.model.inference.actionclassifier.PostprocessUtils.postprocessClassficationResultWithUnsafeClassificationChecked
 import com.android.personalcontext.model.inference.actionclassifier.PreprocessUtils.parseModelInputFromChatMessagesWithSelfAndOtherTag
 import com.android.personalcontext.model.inference.actionclassifier.PreprocessUtils.parseModelInputFromNotificationDataWithSelfAndOtherTagWithChatTag
 import com.android.personalcontext.model.inference.actionclassifier.PreprocessUtils.parseModelInputFromTextSelection
 import com.android.personalcontext.model.inference.helper.PrePostProcessHelper.cleanText
 import com.android.personalcontext.model.proto.ActionClassificationProto.ActionClassificationRequest
 import com.android.personalcontext.model.proto.ActionClassificationProto.ActionClassificationResponse
+import com.android.personalcontext.model.proto.common.ClassificationProto.Classification
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -58,9 +61,8 @@ internal constructor(
         val modelResponse = actionClassifier.runInference(ContextClassificationRequest(modelInput))
         Log.d(TAG, "modelResponse=$modelResponse")
 
-        // TODO(jiuyu): handle modelResponse
-
-        return ActionClassificationResponse.newBuilder().build()
+        val rawClassifications = modelResponse?.classifications
+        return postprocess(rawClassifications)
     }
 
     // actionclassifier/ModelAdapterImplV16
@@ -88,7 +90,38 @@ internal constructor(
         return inputText.cleanText()
     }
 
-    // TODO(jiuyu): postprocess
+    private fun postprocess(
+        rawClassifications: List<AICoreClassification>?
+    ): ActionClassificationResponse {
+        if (rawClassifications.isNullOrEmpty()) {
+            Log.e(TAG, "rawClassifications is empty")
+            return ActionClassificationResponse.newBuilder().build()
+        }
+
+        val classifications =
+            postprocessClassficationResultWithUnsafeClassificationChecked(rawClassifications)
+                .filter {
+                    val defaultThreshold =
+                        LABEL_TO_DEFAULT_THRESHOLD.getOrDefault(it.label, Float.MAX_VALUE)
+                    it.score >= defaultThreshold
+                }
+        Log.d(TAG, "filteredClassifications=$classifications")
+        return ActionClassificationResponse.newBuilder()
+            .addAllActionClasses(
+                classifications
+                    .map { classification ->
+                        Classification.newBuilder()
+                            .setClassLabel(
+                                SUB_LABEL_TO_LABEL[classification.label] ?: classification.label
+                            )
+                            .setLogitScore(classification.score)
+                            .build()
+                    }
+                    .sortedByDescending { it.logitScore }
+                    .distinctBy { it.classLabel }
+            )
+            .build()
+    }
 
     private companion object {
         const val TAG = "ActionClassifier"

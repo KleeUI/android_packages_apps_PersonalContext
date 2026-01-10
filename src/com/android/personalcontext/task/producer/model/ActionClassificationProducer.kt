@@ -27,6 +27,7 @@ import com.android.personalcontext.common.producer.ProducerType as IProducerType
 import com.android.personalcontext.common.task.TaskEvent
 import com.android.personalcontext.common.task.TaskUtils
 import com.android.personalcontext.model.proto.ActionClassificationProto.ActionClassificationRequest
+import com.android.personalcontext.model.proto.ActionClassificationProto.ActionClassificationResponse
 import com.android.personalcontext.model.proto.ModelTypeProto.ModelType
 import com.android.personalcontext.model.proto.ModelTypeProto.NonLlmModelType
 import com.android.personalcontext.model.service.OsiModelService
@@ -87,9 +88,10 @@ internal constructor(private val modelService: OsiModelService) : Producer {
 
         try {
             val response = modelService.runInference(inferenceRequest)
-            // TODO(jiuyu): handle response
             logTraceEnd()
-            return ActionClassificationProducerOutput()
+            return ActionClassificationProducerOutput(
+                response = response.modelResponse.nonLlmModelResponse.actionClassificationResponse
+            )
         } catch (e: Exception) {
             Log.e(TAG, "Failed to run action classification model", e)
             logTraceEnd()
@@ -122,7 +124,7 @@ data class ActionClassificationProducerInput(val request: ActionClassificationRe
 }
 
 data class ActionClassificationProducerOutput(
-    val response: String = "",
+    val response: ActionClassificationResponse,
     override val errorCode: IProducerErrorCode? = null,
 ) : LoggableProducerOutput {
     override fun isLoggedInEvaluation(): Boolean = true
