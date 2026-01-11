@@ -15,10 +15,10 @@
  */
 package com.android.personalcontext.aicore.keywordextraction
 
-import android.app.appsearch.safeparcel.AbstractSafeParcelable
-import android.app.appsearch.safeparcel.SafeParcelable
 import android.os.Parcel
 import android.os.Parcelable
+import com.android.personalcontext.safeparcel.AbstractSafeParcelable
+import com.android.personalcontext.safeparcel.SafeParcelable
 
 /**
  * The request for the [KeywordExtractor] API.

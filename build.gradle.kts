@@ -135,6 +135,9 @@ dependencies {
     api(libs.google.auto.value.annotations)
     kapt(libs.google.auto.value)
     kapt(libs.google.auto.service)
+    // safeparcel
+    implementation(project(":safeparcel-processor"))
+    kapt(project(":safeparcel-processor"))
     // Test deps
     testImplementation(libs.androidx.junit)
     testImplementation(libs.robolectric)
