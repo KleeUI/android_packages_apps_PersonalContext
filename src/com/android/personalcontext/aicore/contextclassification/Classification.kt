@@ -15,10 +15,10 @@
  */
 package com.android.personalcontext.aicore.contextclassification
 
-import android.app.appsearch.safeparcel.AbstractSafeParcelable
-import android.app.appsearch.safeparcel.SafeParcelable
 import android.os.Parcel
 import android.os.Parcelable
+import com.android.personalcontext.safeparcel.AbstractSafeParcelable
+import com.android.personalcontext.safeparcel.SafeParcelable
 
 /** A single classification in a [ContextClassificationResponse]. */
 @SafeParcelable.Class(creator = "ClassificationParcelableCreator")
