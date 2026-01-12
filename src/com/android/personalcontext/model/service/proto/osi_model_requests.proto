@@ -50,3 +50,29 @@ message InferenceRequest {
   // prioritized the request is.
   int32 priority = 4;
 }
+
+message LoadSingleModelRequest {
+  // Model type that was requested to be loaded.
+  model.proto.ModelType model_type = 1;
+  // Optional options for loading the model. If not set, the model will be
+  // loaded based on the default loading options.
+  ModelLoadingOptions options = 2;
+}
+
+message ModelLoadingOptions {
+  // If set, kills existing loaded model runtime and reload the model. If not
+  // set, the model will be loaded if not already loaded.
+  bool force_reload = 1;
+
+  // Optional timer in milliseconds for unloading the model after the model is
+  // loaded. If not set, the model will be unloaded based on the default
+  // unloading timer.
+  int64 unloading_timer_ms = 2;
+}
+
+message LoadModelsRequest {
+  repeated LoadSingleModelRequest requests = 1;
+  // If set, load the models in parallel. If not set, the models will be
+  // loaded sequentially in the order of the requests.
+  bool concurrent_load = 2;
+}

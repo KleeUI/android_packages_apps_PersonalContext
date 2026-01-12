@@ -44,7 +44,12 @@ internal constructor(
 ) : GenericModelInferenceRunner {
 
     override suspend fun warmup() {
-        // TODO(jiuyu): implement
+        try {
+            actionClassifier.warmup()
+            Log.i(TAG, "actionClassifier warmup done")
+        } catch (e: Exception) {
+            Log.e(TAG, "actionClassifier warmup failed", e)
+        }
     }
 
     override suspend fun getBaseModelName(): String? {

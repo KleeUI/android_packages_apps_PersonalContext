@@ -17,22 +17,30 @@
 package com.android.personalcontext.model.service
 
 import android.util.Log
+import com.android.personalcontext.dagger.BackgroundExecutor
 import com.android.personalcontext.model.inference.actionclassifier.ActionClassifier
 import com.android.personalcontext.model.inference.intentclassifier.IntentClassifier
 import com.android.personalcontext.model.inference.intentkeywordextraction.IntentKeywordExtraction
 import com.android.personalcontext.model.inference.intentquerygenerator.IntentQueryGenerator
 import com.android.personalcontext.model.proto.ModelTypeProto.NonLlmModelType
 import com.android.personalcontext.model.service.proto.ModelRequestProto.InferenceRequest
+import com.android.personalcontext.model.service.proto.ModelRequestProto.LoadModelsRequest
+import com.android.personalcontext.model.service.proto.ModelRequestProto.LoadSingleModelRequest
 import com.android.personalcontext.model.service.proto.ModelResponseProto.InferenceResponse
 import com.android.personalcontext.model.service.proto.ModelResponseProto.ModelResponse
 import com.android.personalcontext.model.service.proto.ModelResponseProto.NonLlmModelResponse
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 
 @Singleton
 class OsiModelServiceImpl
 @Inject
 internal constructor(
+    @BackgroundExecutor private val backgroundScope: CoroutineScope,
     private val intentQueryGenerator: IntentQueryGenerator,
     private val intentClassifier: IntentClassifier,
     private val intentKeywordExtraction: IntentKeywordExtraction,
@@ -40,7 +48,6 @@ internal constructor(
 ) : OsiModelService {
 
     override suspend fun runInference(request: InferenceRequest): InferenceResponse {
-
         val response =
             try {
                 when (request.modelType.nonllmModel) {
@@ -139,6 +146,50 @@ internal constructor(
                 InferenceResponse.newBuilder().build()
             }
         return response
+    }
+
+    override suspend fun loadModels(request: LoadModelsRequest) {
+        Log.i(TAG, "loadModels is called with request: $request")
+        return if (request.concurrentLoad) {
+            loadModelsConcurrently(request)
+        } else {
+            loadModelsSequentially(request)
+        }
+    }
+
+    private suspend fun loadModelsSequentially(request: LoadModelsRequest) {
+        for (singleModelLoadRequest in request.requestsList) {
+            loadSingleModel(singleModelLoadRequest)
+        }
+    }
+
+    private suspend fun loadModelsConcurrently(request: LoadModelsRequest) {
+        val loadingJobs = mutableListOf<Job>()
+        for (singleModelLoadRequest in request.requestsList) {
+            val job = backgroundScope.launch { loadSingleModel(singleModelLoadRequest) }
+            loadingJobs.add(job)
+        }
+        loadingJobs.joinAll()
+    }
+
+    private suspend fun loadSingleModel(singleModelLoadRequest: LoadSingleModelRequest) {
+        when (singleModelLoadRequest.modelType.nonllmModel) {
+            NonLlmModelType.INTENT_CLASSIFICATION -> {
+                intentClassifier.warmup()
+            }
+            NonLlmModelType.INTENT_KEYWORD_EXTRACTION -> {
+                intentKeywordExtraction.warmup()
+            }
+            NonLlmModelType.INTENT_QUERY_GENERATION -> {
+                intentQueryGenerator.warmup()
+            }
+            else -> {
+                throw IllegalArgumentException(
+                    "Unsupported non-LLM model type: ${singleModelLoadRequest.modelType}"
+                )
+            }
+        }
+        // TODO(jiuyu): log latency
     }
 
     private companion object {
