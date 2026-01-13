@@ -19,6 +19,7 @@ package com.android.personalcontext.model.inference.intentclassifier
 import android.util.Log
 import com.android.personalcontext.aicore.ApiEndpoint
 import com.android.personalcontext.aicore.IntentClassification
+import com.android.personalcontext.aicore.contextclassification.Classification as AICoreClassification
 import com.android.personalcontext.aicore.contextclassification.ContextClassificationRequest
 import com.android.personalcontext.aicore.contextclassification.ContextClassificationResponse
 import com.android.personalcontext.model.inference.GenericModelInferenceRunner
@@ -26,7 +27,7 @@ import com.android.personalcontext.model.inference.helper.PrePostProcessHelper.c
 import com.android.personalcontext.model.inference.helper.PrePostProcessHelper.joinMessagesWithSelfAndOtherTag
 import com.android.personalcontext.model.proto.IntentClassificationProto.IntentClassificationRequest
 import com.android.personalcontext.model.proto.IntentClassificationProto.IntentClassificationResponse
-import com.android.personalcontext.model.proto.common.ClassificationProto
+import com.android.personalcontext.model.proto.common.ClassificationProto.Classification
 import com.android.personalcontext.shared.proto.ChatDataProto
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -63,9 +64,7 @@ internal constructor(
         val modelResponse = intentClassifier.runInference(ContextClassificationRequest(modelInput))
         Log.d(TAG, "modelResponse=$modelResponse")
 
-        // TODO(jiuyu): Use string to parse is a temporary workaround before AICore's getter issue
-        // is fixed.
-        val response = postprocess(modelResponse.toString())
+        val response = postprocess(modelResponse?.classifications)
         Log.e(TAG, "Passed response=$response")
 
         return response
@@ -94,28 +93,25 @@ internal constructor(
         }
 
     private fun postprocess(
-        /*modelOutput: ContextClassificationResponse*/ modelOutput: String
+        rawClassifications: List<AICoreClassification>?
     ): IntentClassificationResponse {
-        val regex = Regex("""label=([^,]+),.*?score=([^)]+)""")
+        if (rawClassifications == null) {
+            Log.e(TAG, "rawClassifications is null")
+            return IntentClassificationResponse.newBuilder().build()
+        }
         val classifications =
-            regex
-                .findAll(modelOutput)
-                .map { match ->
-                    val (label, scoreStr) = match.destructured
-                    label to (scoreStr.toFloatOrNull() ?: Float.NEGATIVE_INFINITY)
-                }
-                .filter { (label, score) ->
+            rawClassifications
+                .filter {
                     val defaultThreshold =
-                        LABEL_TO_DEFAULT_THRESHOLD.getOrDefault(label, Float.MAX_VALUE)
-                    score >= defaultThreshold
+                        LABEL_TO_DEFAULT_THRESHOLD.getOrDefault(it.label, Float.MAX_VALUE)
+                    it.score >= defaultThreshold
                 }
-                .map { (label, score) ->
-                    ClassificationProto.Classification.newBuilder()
-                        .setClassLabel(label)
-                        .setLogitScore(score)
+                .map { classification ->
+                    Classification.newBuilder()
+                        .setClassLabel(classification.label)
+                        .setLogitScore(classification.score)
                         .build()
                 }
-                .asIterable()
         return IntentClassificationResponse.newBuilder()
             .addAllIntentClasses(classifications)
             .build()

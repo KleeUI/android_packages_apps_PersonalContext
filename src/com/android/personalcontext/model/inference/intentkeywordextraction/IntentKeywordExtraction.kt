@@ -21,6 +21,7 @@ import com.android.personalcontext.aicore.ApiEndpoint
 import com.android.personalcontext.aicore.IntentKeywordExtraction as IntentKeywordExtractionAnnotation
 import com.android.personalcontext.aicore.keywordextraction.KeywordExtractionRequest
 import com.android.personalcontext.aicore.keywordextraction.KeywordExtractionResponse
+import com.android.personalcontext.aicore.keywordextraction.NamedEntity as AICoreNamedEntity
 import com.android.personalcontext.model.inference.GenericModelInferenceRunner
 import com.android.personalcontext.model.inference.helper.PrePostProcessHelper.cleanText
 import com.android.personalcontext.model.proto.IntentKeywordExtractionProto.IntentKeywordExtractionRequest
@@ -63,9 +64,7 @@ internal constructor(
             val modelResponse = keywordExtractor.runInference(KeywordExtractionRequest(modelInput))
             Log.d(TAG, "modelResponse=$modelResponse")
 
-            // TODO(jiuyu): Use string to parse is a temporary workaround before AICore's getter
-            // issue is  fixed.
-            val response = postprocess(modelResponse.toString())
+            val response = postprocess(modelResponse?.entities)
 
             return response
         } catch (e: Throwable) {
@@ -81,19 +80,16 @@ internal constructor(
     }
 
     private fun postprocess(
-        /*modelOutput: KeywordExtractionResponse*/ modelOutput: String
+        rawEntityList: List<AICoreNamedEntity>?
     ): IntentKeywordExtractionResponse {
-        val regex = "NamedEntity\\(type=([^,]+), data=([^)]+)\\)"
-        val matches = Regex(regex).findAll(modelOutput)
         val responseBuilder = IntentKeywordExtractionResponse.newBuilder()
-        matches.forEach { matchResult ->
-            val typeString = matchResult.groups[1]?.value ?: return@forEach
-            val dataString = matchResult.groups[2]?.value ?: return@forEach
-            Log.d(TAG, "type=$typeString, data=$dataString")
-
-            val newNamedEntity =
-                NamedEntity.newBuilder().setType(typeString).setData(dataString).build()
-            responseBuilder.addNamedEntities(newNamedEntity)
+        if (rawEntityList == null) {
+            return responseBuilder.build()
+        }
+        rawEntityList.forEach { rawEntity ->
+            val namedEntity =
+                NamedEntity.newBuilder().setType(rawEntity.type).setData(rawEntity.data).build()
+            responseBuilder.addNamedEntities(namedEntity)
         }
         return responseBuilder.build()
     }
