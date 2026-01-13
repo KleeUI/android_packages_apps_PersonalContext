@@ -19,5 +19,7 @@ package com.android.personalcontext.shared
 import com.android.personalcontext.model.service.proto.ModelRequestProto.LoadModelsRequest
 
 interface PreloadModelsRequestsProvider {
+    fun getPreloadModelsRequestForMaTask(): LoadModelsRequest
+
     fun getPreloadModelsRequestForMrTask(): LoadModelsRequest
 }

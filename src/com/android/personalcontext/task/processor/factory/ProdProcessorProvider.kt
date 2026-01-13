@@ -57,7 +57,9 @@ internal constructor(
         ChatIntentClassificationProcessor()
     }
 
-    private val magicActionsProcessor: MagicActionsProcessor by lazy { MagicActionsProcessor() }
+    private val magicActionsProcessor: MagicActionsProcessor by lazy {
+        MagicActionsProcessor(preloadModelsRequestsProvider)
+    }
 
     fun getProcessor(taskRequest: TaskRequest): Pair<IProcessorType, Processor>? {
         return when (taskRequest) {

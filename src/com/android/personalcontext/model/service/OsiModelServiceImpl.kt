@@ -183,6 +183,9 @@ internal constructor(
             NonLlmModelType.INTENT_QUERY_GENERATION -> {
                 intentQueryGenerator.warmup()
             }
+            NonLlmModelType.ACTION_CLASSIFICATION -> {
+                actionClassifier.warmup()
+            }
             else -> {
                 throw IllegalArgumentException(
                     "Unsupported non-LLM model type: ${singleModelLoadRequest.modelType}"

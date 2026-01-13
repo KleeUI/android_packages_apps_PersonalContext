@@ -26,6 +26,22 @@ import javax.inject.Inject
 class PreloadModelsRequestsProviderImpl @Inject internal constructor() :
     PreloadModelsRequestsProvider {
 
+    // TODO(jiuyu): Complete the full list of models to warmup for MA
+    override fun getPreloadModelsRequestForMaTask(): LoadModelsRequest {
+        return LoadModelsRequest.newBuilder()
+            .addRequests(
+                LoadSingleModelRequest.newBuilder()
+                    .setModelType(
+                        ModelType.newBuilder()
+                            .setNonllmModel(ModelTypeProto.NonLlmModelType.ACTION_CLASSIFICATION)
+                            .build()
+                    )
+                    .build()
+            )
+            .setConcurrentLoad(true)
+            .build()
+    }
+
     // TODO(jiuyu): Check whether the below is a complete list for MR
     override fun getPreloadModelsRequestForMrTask(): LoadModelsRequest {
         return LoadModelsRequest.newBuilder()

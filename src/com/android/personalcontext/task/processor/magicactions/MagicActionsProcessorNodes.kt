@@ -25,12 +25,14 @@ import com.android.personalcontext.common.processor.ValidationResult
 import com.android.personalcontext.common.producer.ErrorProducerInput
 import com.android.personalcontext.common.task.TaskUtils
 import com.android.personalcontext.model.proto.ActionParamExtractionProto
+import com.android.personalcontext.shared.PreloadModelsRequestsProvider
 import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskRequest.MagicActionsE2ETaskRequest
 import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskRequest.MagicActionsTokenIntentTaskRequest
 import com.android.personalcontext.task.producer.magicactions.ValidateClassificationProducerInput
 import com.android.personalcontext.task.producer.magicactions.ValidateClassificationProducerOutput
 import com.android.personalcontext.task.producer.model.ActionClassificationProducerInput
 import com.android.personalcontext.task.producer.model.ActionClassificationProducerOutput
+import com.android.personalcontext.task.producer.model.ModelWarmupProducerInput
 
 /** Object containing utility functions for processing magic action classification results. */
 internal object MagicActionsProcessorNodes {
@@ -43,6 +45,8 @@ internal object MagicActionsProcessorNodes {
         NodeName("magic_actions_validate_classification_processor_node_name")
     val MAGIC_ACTIONS_PARSER_PROCESSOR_NODE_NAME: NodeName =
         NodeName("magic_actions_parser_processor_node_name")
+    val MAGIC_ACTIONS_MODEL_WARMUP_PROCESSOR_NODE_NAME: NodeName =
+        NodeName("magic_actions_model_warmup_processor_node_name")
 
     fun getMagicActionsClassificationProcessorNode(pipelineType: PipelineType): Node =
         Node(
@@ -129,13 +133,46 @@ internal object MagicActionsProcessorNodes {
                         classificationResultActionTypes.none {
                             it == ActionParamExtractionProto.ActionType.ACTION_TYPE_UNKNOWN
                         }
-                Log.d(TAG, "isValid=isValid")
+                Log.d(TAG, "isValid=$isValid")
 
                 if (isValid) {
                     ValidationResult(NextStep.CONTINUE)
                 } else {
                     ValidationResult(NextStep.TERMINATE)
                 }
+            },
+        )
+
+    fun getMagicActionsModelWarmupProcessorNode(
+        pipelineType: PipelineType,
+        preloadModelsRequestsProvider: PreloadModelsRequestsProvider,
+    ): Node =
+        // Warmup the magic actions dynamic models after action classification is validated to run.
+        // Should NOT be added to the required_signals: This target to run concurrently with other
+        // compute node to reduce the latency.
+        Node(
+            nodeName = MAGIC_ACTIONS_MODEL_WARMUP_PROCESSOR_NODE_NAME,
+            requiredSignals =
+                when (pipelineType) {
+                    PipelineType.E2E -> {
+                        listOf(
+                            NodeCompletion(MAGIC_ACTIONS_CLASSIFICATION_PROCESSOR_NODE_NAME),
+                            NodeCompletion(
+                                MAGIC_ACTIONS_VALIDATE_CLASSIFICATION_PROCESSOR_NODE_NAME
+                            ),
+                        )
+                    }
+                    PipelineType.TOKEN_INTENT -> {
+                        emptyList()
+                    }
+                    PipelineType.TOKEN_PARAM -> {
+                        emptyList()
+                    }
+                },
+            buildInput = { _ ->
+                ModelWarmupProducerInput(
+                    preloadModelsRequestsProvider.getPreloadModelsRequestForMaTask()
+                )
             },
         )
 }

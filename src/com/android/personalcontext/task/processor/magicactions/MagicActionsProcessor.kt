@@ -22,19 +22,26 @@ import com.android.personalcontext.common.processor.StaticTaskProcessor
 import com.android.personalcontext.common.task.ResponseCode
 import com.android.personalcontext.common.task.TaskResponse
 import com.android.personalcontext.common.task.TaskUtils
+import com.android.personalcontext.shared.PreloadModelsRequestsProvider
 import com.android.personalcontext.task.producer.model.ActionParsingProducerOutput
 
 /**
  * Processor for running the classification and parameter extraction Producer nodes in order to
  * generate Magic Actions related data
  */
-class MagicActionsProcessor : StaticTaskProcessor() {
+class MagicActionsProcessor(
+    private val preloadModelsRequestsProvider: PreloadModelsRequestsProvider
+) : StaticTaskProcessor() {
 
     override val allNodes: List<Node> =
         with(MagicActionsProcessorNodes) {
             listOf(
                 getMagicActionsClassificationProcessorNode(pipelineType = PipelineType.E2E),
                 getMagicActionsValidateClassificationProcessorNode(pipelineType = PipelineType.E2E),
+                getMagicActionsModelWarmupProcessorNode(
+                    pipelineType = PipelineType.E2E,
+                    preloadModelsRequestsProvider,
+                ),
             )
         }
 
