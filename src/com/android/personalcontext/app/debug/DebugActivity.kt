@@ -41,30 +41,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.lifecycleScope
-import com.android.personalcontext.aicore.ActionClassification
-import com.android.personalcontext.aicore.ApiEndpoint
-import com.android.personalcontext.aicore.IntentClassification
-import com.android.personalcontext.aicore.IntentExtraction
-import com.android.personalcontext.aicore.IntentKeywordExtraction
-import com.android.personalcontext.aicore.MemoryEntityExtraction
-import com.android.personalcontext.aicore.TextEmbedding
-import com.android.personalcontext.aicore.contextclassification.ContextClassificationRequest
-import com.android.personalcontext.aicore.contextclassification.ContextClassificationResponse
-import com.android.personalcontext.aicore.intentextraction.IntentExtractionRequest
-import com.android.personalcontext.aicore.intentextraction.IntentExtractionResponse
-import com.android.personalcontext.aicore.keywordextraction.KeywordExtractionRequest
-import com.android.personalcontext.aicore.keywordextraction.KeywordExtractionResponse
-import com.android.personalcontext.aicore.textembedding.TextEmbeddingRequest
-import com.android.personalcontext.aicore.textembedding.TextEmbeddingResponse
 import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint(ComponentActivity::class)
 class DebugActivity : Hilt_DebugActivity() {
 
-    @Inject
+    /*@Inject
     @IntentKeywordExtraction
     lateinit var keywordExtractor: ApiEndpoint<KeywordExtractionRequest, KeywordExtractionResponse>
     @Inject
@@ -84,7 +67,7 @@ class DebugActivity : Hilt_DebugActivity() {
 
     @Inject
     @TextEmbedding
-    lateinit var textEmbedder: ApiEndpoint<TextEmbeddingRequest, TextEmbeddingResponse>
+    lateinit var textEmbedder: ApiEndpoint<TextEmbeddingRequest, TextEmbeddingResponse>*/
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -141,18 +124,18 @@ class DebugActivity : Hilt_DebugActivity() {
         }*/
 
         // ----------IntentExtraction----------
-        val job5 =
-            lifecycleScope.launch {
-                // job1.join()
-                // job2.join()
-                // job3.join()
-                // job4.join()
-                intentExtractor.runInference(
-                    IntentExtractionRequest(
-                        "User A: Hey, do you know any good Italian restaurants in Mountain View?\\n<self>: I'm not sure, let me search.\\nUser A: Maybe something good for a birthday dinner? <Action> Chat to Query"
-                    )
+        /* val job5 =
+        lifecycleScope.launch {
+            // job1.join()
+            // job2.join()
+            // job3.join()
+            // job4.join()
+            intentExtractor.runInference(
+                IntentExtractionRequest(
+                    "User A: Hey, do you know any good Italian restaurants in Mountain View?\\n<self>: I'm not sure, let me search.\\nUser A: Maybe something good for a birthday dinner? <Action> Chat to Query"
                 )
-            }
+            )
+        }*/
 
         // ----------TextEmbedder----------
         /*val job6 =
