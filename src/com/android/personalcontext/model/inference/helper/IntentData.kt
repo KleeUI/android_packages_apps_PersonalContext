@@ -139,7 +139,7 @@ object IntentData {
 
     fun parseStringToActionExtractionData(rawModelOutput: String): List<ActionExtractionData> {
         if (rawModelOutput.isBlank()) return listOf<ActionExtractionData>()
-        Log.i("rawModelOutput: %s", rawModelOutput)
+        Log.i(TAG, "rawModelOutput: $rawModelOutput")
         val output = mutableListOf<ActionExtractionData>()
         val sections = rawModelOutput.split(RAW_MODEL_OUTPUT_DELIMITER)
         for (section in sections) {
