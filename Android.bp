@@ -57,6 +57,10 @@ android_library {
     exclude_srcs: [
         "safeparcel-processor/**/*.java",
         "safeparcel-processor/**/*.kt",
+        "src/com/android/personalcontext/aicore/**/*.java",
+        "src/com/android/personalcontext/aicore/**/*.kt",
+        "src/com/android/personalcontext/safeparcel/**/*.java",
+        "src/com/android/personalcontext/safeparcel/**/*.kt",
     ],
     static_libs: [
         "androidx.appcompat_appcompat",
@@ -80,6 +84,7 @@ android_library {
         "androidx.room_room-runtime",
         "play-services-basement-18.10.0",
         "aicore-nonllm",
+        "aicore-lib",
     ],
     kotlincflags: [
         "-Xjvm-default=all",
@@ -88,7 +93,6 @@ android_library {
         "dagger2-compiler",
         "androidx.room_room-compiler-plugin",
         "androidx.appsearch_appsearch-compiler-plugin",
-        "safeparcel-processor",
     ],
     resource_dirs: ["res"],
     platform_apis: true,
@@ -106,6 +110,34 @@ android_app {
     static_libs: [
         "PersonalContextLib",
     ],
+}
+
+java_library {
+    name: "aicore-lib",
+    srcs: [
+        "src/com/android/personalcontext/aicore/**/*.java",
+        "src/com/android/personalcontext/aicore/**/*.kt",
+        "src/com/android/personalcontext/safeparcel/**/*.java",
+        "src/com/android/personalcontext/safeparcel/**/*.kt",
+        "src/com/android/personalcontext/dagger/**/*.kt",
+        "src/com/android/personalcontext/common/utils/TimeSource.kt",
+    ],
+    plugins: [
+        "safeparcel-processor",
+        "dagger2-compiler",
+    ],
+    static_libs: [
+        "dagger2",
+        "hilt_android",
+        "jsr305",
+        "jsr330",
+        "kotlinx_coroutines",
+        "kotlinx-coroutines-android",
+        "kotlinx-coroutines-core",
+        "kotlinx_coroutines_guava",
+        "kotlin-stdlib",
+    ],
+
 }
 
 java_library_host {
