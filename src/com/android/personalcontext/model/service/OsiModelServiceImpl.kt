@@ -19,6 +19,7 @@ package com.android.personalcontext.model.service
 import android.util.Log
 import com.android.personalcontext.dagger.BackgroundExecutor
 import com.android.personalcontext.model.inference.actionclassifier.ActionClassifier
+import com.android.personalcontext.model.inference.actionparamextraction.ActionParamExtraction
 import com.android.personalcontext.model.inference.intentclassifier.IntentClassifier
 import com.android.personalcontext.model.inference.intentkeywordextraction.IntentKeywordExtraction
 import com.android.personalcontext.model.inference.intentquerygenerator.IntentQueryGenerator
@@ -45,6 +46,7 @@ internal constructor(
     private val intentClassifier: IntentClassifier,
     private val intentKeywordExtraction: IntentKeywordExtraction,
     private val actionClassifier: ActionClassifier,
+    private val actionParamExtraction: ActionParamExtraction,
 ) : OsiModelService {
 
     override suspend fun runInference(request: InferenceRequest): InferenceResponse {
@@ -124,6 +126,27 @@ internal constructor(
                                             actionClassifier.runInference(
                                                 request.modelRequest.nonLlmModelRequest
                                                     .actionClassificationRequest
+                                            )
+                                        )
+                                )
+                                .build()
+                        InferenceResponse.newBuilder()
+                            .setRequestId(request.requestId)
+                            .setModelType(request.modelType)
+                            .setModelVersion(baseModelName)
+                            .setModelResponse(modelResponse)
+                            .build()
+                    }
+                    NonLlmModelType.ACTION_PARAM_EXTRACTION -> {
+                        val baseModelName = actionParamExtraction.getBaseModelName()
+                        val modelResponse =
+                            ModelResponse.newBuilder()
+                                .setNonLlmModelResponse(
+                                    NonLlmModelResponse.newBuilder()
+                                        .setActionParamExtractionResponse(
+                                            actionParamExtraction.runInference(
+                                                request.modelRequest.nonLlmModelRequest
+                                                    .actionParamExtractionRequest
                                             )
                                         )
                                 )

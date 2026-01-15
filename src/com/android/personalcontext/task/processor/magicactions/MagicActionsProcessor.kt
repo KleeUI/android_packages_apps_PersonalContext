@@ -42,6 +42,7 @@ class MagicActionsProcessor(
                     pipelineType = PipelineType.E2E,
                     preloadModelsRequestsProvider,
                 ),
+                getMagicActionsParamExtractProcessorNode(pipelineType = PipelineType.E2E),
             )
         }
 
