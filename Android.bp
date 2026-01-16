@@ -67,6 +67,9 @@ android_library {
         "androidx.appsearch_appsearch",
         "androidx.appsearch_appsearch-platform-storage",
         "androidx.annotation_annotation",
+        "androidx.appfunctions_appfunctions",
+        // This also provides the Manifest bindings for the service.
+        "androidx.appfunctions_appfunctions-service",
         "androidx.compose.runtime_runtime",
         "androidx.compose.material3_material3",
         "androidx.hilt_hilt-lifecycle-viewmodel-compose",
@@ -94,6 +97,11 @@ android_library {
     ],
     resource_dirs: ["res"],
     platform_apis: true,
+    enable_ksp: true,
+    annotation_processor_flags: [
+        "appfunctions\\\\:aggregateAppFunctions=true",
+    ],
+    optional_uses_libs: ["com.android.extensions.appfunctions"],
 }
 
 android_app {

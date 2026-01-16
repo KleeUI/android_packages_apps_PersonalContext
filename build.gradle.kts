@@ -23,6 +23,7 @@ plugins {
     id("org.jetbrains.kotlin.kapt")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.dagger.hilt.android") version "2.44" apply false
+    id("com.google.devtools.ksp") version "2.3.3-2.3.3" apply false
 }
 val androidTop = extra["ANDROID_TOP"].toString()
 val projectDir = "$androidTop/packages/apps/PersonalContext"
@@ -124,6 +125,10 @@ dependencies {
     implementation(libs.androidx.appsearch)
     implementation(libs.androidx.appsearch.platform.storage)
     kapt("androidx.appsearch:appsearch-compiler")
+    // appfunctions
+    implementation("androidx.appfunctions:appfunctions:1.0.0-alpha07")
+    implementation("androidx.appfunctions:appfunctions-service:1.0.0-alpha07")
+    ksp("androidx.appfunctions:appfunctions-compiler:1.0.0-alpha07")
     // compose
     implementation(libs.compose.runtime)
     implementation(libs.compose.material3)
