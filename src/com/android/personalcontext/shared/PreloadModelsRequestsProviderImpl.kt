@@ -38,6 +38,26 @@ class PreloadModelsRequestsProviderImpl @Inject internal constructor() :
                     )
                     .build()
             )
+            .addRequests(
+                LoadSingleModelRequest.newBuilder()
+                    .setModelType(
+                        ModelType.newBuilder()
+                            .setNonllmModel(ModelTypeProto.NonLlmModelType.ACTION_PARAM_EXTRACTION)
+                            .build()
+                    )
+                    .build()
+            )
+            .addRequests(
+                LoadSingleModelRequest.newBuilder()
+                    .setModelType(
+                        ModelType.newBuilder()
+                            .setNonllmModel(
+                                ModelTypeProto.NonLlmModelType.INTENT_KEYWORD_EXTRACTION
+                            )
+                            .build()
+                    )
+                    .build()
+            )
             .setConcurrentLoad(true)
             .build()
     }
