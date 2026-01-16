@@ -199,8 +199,14 @@ class ChatMagicRecallProcessor(
             "onResponse warmup: $temp1; intent_query:${temp2.intentQuery}; keyword_extraction:${temp3?.namedEntitiesList?.get(0)?.data}",
         )
 
+        val (magicRecallRetrievalResponse, memoryRetrievalErrorCode) =
+            magicRecallRetrievalFlow.getRetrieveResultAndErrorCodeOrNull(context) ?: Pair(null, null)
+        if (memoryRetrievalErrorCode != null) {
+            Log.e(TAG, "memoryRetrievalErrorCode: $memoryRetrievalErrorCode")
+        }
+
         return ChatMagicRecallTaskResponse(
-            RecallSuggestionResult("test recall suggestion result"),
+            RecallSuggestionResult(magicRecallRetrievalResponse?.results?.firstOrNull()?.resultText ?: ""),
             RecallTaskDetails("test recall task details"),
         )
     }
