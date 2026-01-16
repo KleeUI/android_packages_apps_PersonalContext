@@ -25,11 +25,9 @@ import com.android.personalcontext.aicore.intentextraction.IntentExtractionRespo
 import com.android.personalcontext.model.inference.GenericModelInferenceRunner
 import com.android.personalcontext.model.inference.helper.IntentData
 import com.android.personalcontext.model.inference.helper.PrePostProcessHelper.cleanText
-import com.android.personalcontext.model.inference.helper.PrePostProcessHelper.joinMessagesWithSelfTag
 import com.android.personalcontext.model.proto.IntentQueryGenerationProto.IntentQueryGenerationRequest
 import com.android.personalcontext.model.proto.IntentQueryGenerationProto.IntentQueryGenerationResponse
 import com.android.personalcontext.shared.proto.ActionExtractionDataProto.ActionExtractionData
-import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessages
 import com.android.personalcontext.shared.proto.EntityTypeProto.EntityTypeFilter
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -79,14 +77,12 @@ internal constructor(
         return IntentQueryGenerationResponse.newBuilder().build()
     }
 
-    // intentquerygenerator/ModelAdapterImplV8
+    // intentquerygenerator/ModelAdapterImplV7
     private fun preprocess(input: IntentQueryGenerationRequest): String {
-        val inputWithTag = parseModelInputFromChatMessagesWithSelfTag(input.chatMessages)
+        val inputWithTag =
+            PreprocessUtils.parseModelInputFromChatMessagesWithSelfTag(input.chatMessages)
         return inputWithTag.cleanText(skipEscapeSequences = true)
     }
-
-    private fun parseModelInputFromChatMessagesWithSelfTag(chatMessages: ChatMessages): String =
-        chatMessages.joinMessagesWithSelfTag() + " <Action> Chat to Query"
 
     private fun postprocess(rawModelOutput: String?): IntentQueryGenerationResponse {
         val responseBuilder = IntentQueryGenerationResponse.newBuilder()
@@ -98,19 +94,19 @@ internal constructor(
         val output =
             IntentData.parseStringToActionExtractionData(rawModelOutput!!).firstOrNull()
                 ?: ActionExtractionData.getDefaultInstance()
-        val entityCategory = output.actionParameter.entityCategoryList.firstOrNull()
-        for (intentDataType in output.actionParameter.intentDataTypeList) {
-            val entityFilterBuilder =
-                EntityTypeFilter.newBuilder().setIntentDataType(intentDataType)
-            entityCategory?.let { entityFilterBuilder.setEntityCategory(it) }
-            responseBuilder.addEntityTypeFilters(entityFilterBuilder.build())
-        }
-        responseBuilder.setIntentQuery(
-            output.actionParameter.parameterValue.queryBasedValue.queryToResolveList.firstOrNull()
-                ?: ""
-        )
+
         // TODO(jiuyu): inputTokenLength and outputTokenLength
-        return responseBuilder.build()
+        return IntentQueryGenerationResponse.newBuilder()
+            .addAllEntityTypeFilters(
+                output.actionParameter.intentDataTypeList.map { intentDataType ->
+                    EntityTypeFilter.newBuilder().setIntentDataType(intentDataType).build()
+                }
+            )
+            .setIntentQuery(
+                output.actionParameter.parameterValue.queryBasedValue.queryToResolveList
+                    .firstOrNull() ?: ""
+            )
+            .build()
     }
 
     private companion object {

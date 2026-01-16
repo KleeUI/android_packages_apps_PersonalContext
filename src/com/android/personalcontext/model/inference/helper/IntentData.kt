@@ -22,20 +22,20 @@ import com.android.personalcontext.shared.proto.ActionExtractionDataProto.Action
 import com.android.personalcontext.shared.proto.ActionExtractionDataProto.ActionParameter.ParameterValue
 import com.android.personalcontext.shared.proto.ActionExtractionDataProto.ActionParameter.ParameterValue.PlainValue
 import com.android.personalcontext.shared.proto.ActionExtractionDataProto.ActionParameter.ParameterValue.QueryBasedValue
-import com.android.personalcontext.shared.proto.EntityCategoryProto.MemoryEntityCategory.EntityCategory
 import com.android.personalcontext.shared.proto.IntentDataTypeProto.IntentDataTypeMessage.IntentDataType
 
+// IntentDataV7
 object IntentData {
     private const val TAG = "IntentData"
+
     private const val RAW_MODEL_OUTPUT_DELIMITER = "|"
     private const val PARAMETER_DELIMITER = " "
     private const val QUERY_START_TAG = "<extra_id_10>"
     private const val QUERY_END_TAG = "<extra_id_19>"
     private const val INTENT_QUERY_DELIMITER = "#"
     private const val INTENT_TYPE_KEY = "I"
-    private const val INTENT_ENTITY_KEY = "E"
     private const val INTENT_QUERY_KEY = "Q"
-    private const val MULTIPLE_INTENT_DELIMITER = ","
+    private const val INTENT_TYPE_DELIMITER = ","
 
     private const val LOCATION_PARAM = "location"
     private const val END_PARAM = "end"
@@ -53,11 +53,6 @@ object IntentData {
     private const val PHOTO_PARAM = "photo"
     private const val RECOMMEND_PARAM = "recommend"
     private const val MR_SEARCH_PARAM = "search"
-    private const val APP_PARAM = "app"
-    private const val FROM_PARAM = "from"
-    private const val TO_PARAM = "to"
-    private const val ITEM_PARAM = "item"
-    private const val STORE_PARAM = "store"
 
     // Refer to intent_type_to_id_mapping_20250215 in go/kiki-pc-mg-entity-types
     private val INTENT_ID_TO_TYPE_MAPPING: Map<Int, IntentDataType> =
@@ -112,31 +107,6 @@ object IntentData {
             47 to IntentDataType.WIFI_SSID,
         )
 
-    private val ENTITY_CATEGORY_ID_TO_TYPE_MAPPING: Map<Int, EntityCategory> =
-        mapOf(
-            0 to EntityCategory.ENTITY_CATEGORY_UNKNOWN,
-            1 to EntityCategory.PERSON,
-            2 to EntityCategory.BUSINESS,
-            3 to EntityCategory.EVENT,
-            4 to EntityCategory.RESERVATION,
-            5 to EntityCategory.LOCATION,
-            6 to EntityCategory.TRANSPORTATION,
-            7 to EntityCategory.HOTEL,
-            8 to EntityCategory.MOVIE,
-            9 to EntityCategory.MUSIC,
-            10 to EntityCategory.BOOK,
-            11 to EntityCategory.VIDEO,
-            12 to EntityCategory.ARTICLE,
-            13 to EntityCategory.TV,
-            14 to EntityCategory.PRODUCT,
-            15 to EntityCategory.ORDER,
-            16 to EntityCategory.SOCIAL_MEDIA,
-            17 to EntityCategory.CREDENTIALS,
-            18 to EntityCategory.PAYMENT,
-            19 to EntityCategory.PERSONAL_INFO,
-            20 to EntityCategory.DOCUMENT,
-        )
-
     fun parseStringToActionExtractionData(rawModelOutput: String): List<ActionExtractionData> {
         if (rawModelOutput.isBlank()) return listOf<ActionExtractionData>()
         Log.i(TAG, "rawModelOutput: $rawModelOutput")
@@ -163,139 +133,21 @@ object IntentData {
             }
 
             if (components.size == 1) {
-                when (paramName) {
-                    ActionParameter.ParameterName.PARAMETER_NAME_ACCOUNT -> {
-                        val person =
-                            output
-                                .find {
-                                    it.actionParameter.parameterName ==
-                                        ActionParameter.ParameterName.PARAMETER_NAME_PAYEE
-                                }
-                                ?.actionParameter
-                                ?.parameterValue
-                                ?.plainValue
-                                ?.value
-                        val application =
-                            output
-                                .find {
-                                    it.actionParameter.parameterName ==
-                                        ActionParameter.ParameterName.PARAMETER_NAME_APPLICATION
-                                }
-                                ?.actionParameter
-                                ?.parameterValue
-                                ?.plainValue
-                                ?.value
-                        if (person.isNullOrEmpty()) {
-                            Log.d(TAG, "Person is null or empty")
-                            output.add(
-                                ActionExtractionData.newBuilder()
-                                    .setActionParameter(
-                                        ActionParameter.newBuilder()
-                                            .setParameterName(paramName)
-                                            .setParameterValue(
-                                                ParameterValue.newBuilder()
-                                                    .setPlainValue(
-                                                        PlainValue.newBuilder().setValue("")
-                                                    )
-                                            )
-                                            .build()
-                                    )
-                                    .build()
-                            )
-                            continue
-                        }
-                        val query =
-                            if (application.isNullOrEmpty()) {
-                                "payment account id for $person"
-                            } else {
-                                "payment account id for $person in $application"
-                            }
-                        output.add(
-                            ActionExtractionData.newBuilder()
-                                .setActionParameter(
-                                    ActionParameter.newBuilder()
-                                        .setParameterName(paramName)
-                                        .setParameterValue(
-                                            ParameterValue.newBuilder()
-                                                .setQueryBasedValue(
-                                                    QueryBasedValue.newBuilder()
-                                                        .setValueTemplate("%s")
-                                                        .addQueryToResolve(query)
-                                                )
-                                        )
-                                        .addIntentDataType(IntentDataType.ACCOUNT_ID)
+                // No parameter value, treat as plain value with empty value
+                output.add(
+                    ActionExtractionData.newBuilder()
+                        .setActionParameter(
+                            ActionParameter.newBuilder()
+                                .setParameterName(paramName)
+                                .setParameterValue(
+                                    ParameterValue.newBuilder()
+                                        .setPlainValue(PlainValue.newBuilder().setValue("").build())
                                         .build()
                                 )
                                 .build()
                         )
-                    }
-                    ActionParameter.ParameterName.PARAMETER_NAME_PHONE -> {
-                        val person =
-                            output
-                                .find {
-                                    it.actionParameter.parameterName ==
-                                        ActionParameter.ParameterName.PARAMETER_NAME_PERSON
-                                }
-                                ?.actionParameter
-                                ?.parameterValue
-                                ?.plainValue
-                                ?.value
-                        if (person.isNullOrEmpty()) {
-                            Log.d(TAG, "Person is null or empty")
-                            output.add(
-                                ActionExtractionData.newBuilder()
-                                    .setActionParameter(
-                                        ActionParameter.newBuilder()
-                                            .setParameterName(paramName)
-                                            .setParameterValue(
-                                                ParameterValue.newBuilder()
-                                                    .setPlainValue(
-                                                        PlainValue.newBuilder().setValue("")
-                                                    )
-                                            )
-                                            .build()
-                                    )
-                                    .build()
-                            )
-                            continue
-                        }
-                        val query = "phone number for $person"
-                        output.add(
-                            ActionExtractionData.newBuilder()
-                                .setActionParameter(
-                                    ActionParameter.newBuilder()
-                                        .setParameterName(paramName)
-                                        .setParameterValue(
-                                            ParameterValue.newBuilder()
-                                                .setQueryBasedValue(
-                                                    QueryBasedValue.newBuilder()
-                                                        .setValueTemplate("%s")
-                                                        .addQueryToResolve(query)
-                                                )
-                                        )
-                                        .addIntentDataType(IntentDataType.PHONE_NUMBER)
-                                        .build()
-                                )
-                                .build()
-                        )
-                    }
-                    // No parameter value, treat as plain value with empty value
-                    else -> {
-                        output.add(
-                            ActionExtractionData.newBuilder()
-                                .setActionParameter(
-                                    ActionParameter.newBuilder()
-                                        .setParameterName(paramName)
-                                        .setParameterValue(
-                                            ParameterValue.newBuilder()
-                                                .setPlainValue(PlainValue.newBuilder().setValue(""))
-                                        )
-                                        .build()
-                                )
-                                .build()
-                        )
-                    }
-                }
+                        .build()
+                )
                 continue
             }
 
@@ -303,29 +155,17 @@ object IntentData {
             if (
                 paramValueStr.startsWith(QUERY_START_TAG) && paramValueStr.endsWith(QUERY_END_TAG)
             ) {
-                val intentAndEntityAndQueryStr =
-                    paramValueStr.split(QUERY_START_TAG, QUERY_END_TAG)[1]
-                var intentTypeIndex = ""
-                var entityTypeIndex = ""
-                var query = ""
-                for (intentComponent in intentAndEntityAndQueryStr.split(INTENT_QUERY_DELIMITER)) {
-                    if (intentComponent.trim().startsWith(INTENT_TYPE_KEY)) {
-                        intentTypeIndex =
-                            intentComponent.split(INTENT_TYPE_KEY, limit = 2)[1].trim()
-                    } else if (intentComponent.trim().startsWith(INTENT_ENTITY_KEY)) {
-                        entityTypeIndex =
-                            intentComponent.split(INTENT_ENTITY_KEY, limit = 2)[1].trim()
-                    } else if (intentComponent.trim().startsWith(INTENT_QUERY_KEY)) {
-                        query = intentComponent.split(INTENT_QUERY_KEY, limit = 2)[1].trim()
-                    }
-                }
+                val intentAndQueryStr = paramValueStr.split(QUERY_START_TAG, QUERY_END_TAG)[1]
+                val intentAndQueryComponents =
+                    intentAndQueryStr.split(INTENT_QUERY_DELIMITER, limit = 2)
+                val intentTypeIndexComponent =
+                    intentAndQueryComponents[0].split(INTENT_TYPE_KEY, limit = 2)
+                val queryComponent = intentAndQueryComponents[1].split(INTENT_QUERY_KEY)
+                val intentTypeIndex = intentTypeIndexComponent[1].trim()
+                val query = queryComponent[1].trim()
                 val intentDataTypes =
-                    intentTypeIndex.split(MULTIPLE_INTENT_DELIMITER).mapNotNull { intent ->
+                    intentTypeIndex.split(INTENT_TYPE_DELIMITER).mapNotNull { intent ->
                         intent.toIntOrNull()?.let { INTENT_ID_TO_TYPE_MAPPING[it] }
-                    }
-                val entityDataTypes =
-                    entityTypeIndex.split(MULTIPLE_INTENT_DELIMITER).mapNotNull { entity ->
-                        entity.toIntOrNull()?.let { ENTITY_CATEGORY_ID_TO_TYPE_MAPPING[it] }
                     }
                 output.add(
                     ActionExtractionData.newBuilder()
@@ -338,10 +178,11 @@ object IntentData {
                                             QueryBasedValue.newBuilder()
                                                 .setValueTemplate("%s")
                                                 .addQueryToResolve(query)
+                                                .build()
                                         )
+                                        .build()
                                 )
                                 .addAllIntentDataType(intentDataTypes)
-                                .addAllEntityCategory(entityDataTypes)
                                 .build()
                         )
                         .build()
@@ -356,9 +197,11 @@ object IntentData {
                                 .setParameterValue(
                                     ParameterValue.newBuilder()
                                         .setPlainValue(
-                                            PlainValue.newBuilder().setValue(paramValueStr)
+                                            PlainValue.newBuilder().setValue(paramValueStr).build()
                                         )
+                                        .build()
                                 )
+                                // Plain value does not have intent type
                                 .build()
                         )
                         .build()
@@ -388,11 +231,6 @@ object IntentData {
             RECOMMEND_PARAM -> ActionParameter.ParameterName.PARAMETER_NAME_RECOMMEND
             EMAIL_PARAM -> ActionParameter.ParameterName.PARAMETER_NAME_EMAIL
             MR_SEARCH_PARAM -> ActionParameter.ParameterName.PARAMETER_NAME_SEARCH
-            APP_PARAM -> ActionParameter.ParameterName.PARAMETER_NAME_APP
-            FROM_PARAM -> ActionParameter.ParameterName.PARAMETER_NAME_FROM
-            TO_PARAM -> ActionParameter.ParameterName.PARAMETER_NAME_TO
-            ITEM_PARAM -> ActionParameter.ParameterName.PARAMETER_NAME_ITEM
-            STORE_PARAM -> ActionParameter.ParameterName.PARAMETER_NAME_STORE
             else -> ActionParameter.ParameterName.PARAMETER_NAME_UNKNOWN
         }
     }

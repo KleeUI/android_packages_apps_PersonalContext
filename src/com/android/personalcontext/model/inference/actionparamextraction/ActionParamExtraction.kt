@@ -23,12 +23,10 @@ import com.android.personalcontext.aicore.IntentExtraction
 import com.android.personalcontext.aicore.intentextraction.IntentExtractionRequest
 import com.android.personalcontext.aicore.intentextraction.IntentExtractionResponse
 import com.android.personalcontext.model.inference.GenericModelInferenceRunner
-import com.android.personalcontext.model.inference.actionparamextraction.PreprocessUtils.appendDateFormatToModelInputIfRequired
 import com.android.personalcontext.model.inference.helper.IntentData
 import com.android.personalcontext.model.inference.helper.PrePostProcessHelper.cleanText
 import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionParamExtractionRequest
 import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionParamExtractionResponse
-import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -76,7 +74,7 @@ internal constructor(
         return ActionParamExtractionResponse.newBuilder().build()
     }
 
-    // actionparamextraction/ModelAdapterImplV13
+    // actionparamextraction/ModelAdapterImplV7
     private fun preprocess(input: ActionParamExtractionRequest): String {
         val actionTypeStr = PreprocessUtils.convertActionTypeToString(input.actionType)
         if (actionTypeStr.isEmpty()) {
@@ -99,14 +97,10 @@ internal constructor(
                 }
             }
 
-        // The format of action param extraction model input is: "$inputText <Action> $actionTypeStr
-        // format $dateFormat" when the action type is calendar or set reminder, otherwise it is
-        // "$inputText <Action> $actionTypeStr"
-        // TODO(jiuyu): Use Locale.ENGLISH as a placeholder
-        val modelInput = "$inputText <Action> $actionTypeStr"
-        val result =
-            modelInput.appendDateFormatToModelInputIfRequired(actionTypeStr, Locale.ENGLISH)
-        return result.cleanText(skipEscapeSequences = true)
+        // The format of action param extraction model input is: "$inputText <Action>
+        // $actionTypeStr"
+        val response = "$inputText <Action> $actionTypeStr"
+        return response.cleanText(skipEscapeSequences = true)
     }
 
     /**
