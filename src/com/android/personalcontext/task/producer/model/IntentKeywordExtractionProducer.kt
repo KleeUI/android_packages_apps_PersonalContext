@@ -37,9 +37,12 @@ import com.android.personalcontext.model.service.proto.ModelRequestProto.ModelRe
 import com.android.personalcontext.model.service.proto.ModelRequestProto.NonLlmModelRequest
 import com.android.personalcontext.shared.ProducerErrorCode
 import com.android.personalcontext.shared.ProducerType
+import com.android.personalcontext.shared.proto.ActionExtractionDataProto
 import com.android.personalcontext.task.LoggableProducerInput
 import com.android.personalcontext.task.LoggableProducerOutput
 import com.android.personalcontext.task.event.IntentKeywordExtractionTaskEvent
+import com.android.personalcontext.task.producer.model.IntentKeywordExtractionInputType.ActionParamExtractionRequest
+import com.android.personalcontext.task.producer.model.IntentKeywordExtractionInputType.SingleRequest
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -61,13 +64,13 @@ internal constructor(private val modelService: OsiModelService) : Producer {
 
         try {
             return when (val inputType = intentKeywordExtractionProducerInput.inputType) {
-                is IntentKeywordExtractionInputType.SingleRequest ->
+                is SingleRequest ->
                     handleSingleRequest(
                         inputType,
                         intentKeywordExtractionProducerInput.request?.query,
                         emitEventFn,
                     )
-                is IntentKeywordExtractionInputType.ActionParamExtractionRequest ->
+                is ActionParamExtractionRequest ->
                     handleActionParamExtractionRequest(inputType, emitEventFn)
             }
         } catch (e: Exception) {
@@ -77,7 +80,7 @@ internal constructor(private val modelService: OsiModelService) : Producer {
     }
 
     private suspend fun handleSingleRequest(
-        inputType: IntentKeywordExtractionInputType.SingleRequest,
+        inputType: SingleRequest,
         query: String?,
         emitEventFn: ((TaskEvent) -> Unit),
     ): ProducerOutput {
@@ -85,6 +88,7 @@ internal constructor(private val modelService: OsiModelService) : Producer {
         val response = modelService.runInference(request)
         val intentKeywordExtractionResponse =
             response.modelResponse.nonLlmModelResponse.intentKeywordExtractionResponse
+        Log.i(TAG, "intentKeywordExtractionResponse=$intentKeywordExtractionResponse")
 
         emitEventFn(
             IntentKeywordExtractionTaskEvent(
@@ -99,15 +103,91 @@ internal constructor(private val modelService: OsiModelService) : Producer {
     }
 
     private suspend fun handleActionParamExtractionRequest(
-        inputType: IntentKeywordExtractionInputType.ActionParamExtractionRequest,
+        inputType: ActionParamExtractionRequest,
         emitEventFn: ((TaskEvent) -> Unit),
     ): ProducerOutput {
-        // TODO(jiuyu): implementation
         val resultsMap =
             mutableMapOf<
                 ActionParamExtractionProto.ActionParamExtractionResponse,
                 MutableMap<String, IntentKeywordExtractionResponse>,
             >()
+        for (response in inputType.responses) {
+            val queryResultsMap = mutableMapOf<String, IntentKeywordExtractionResponse>()
+
+            // If actionType is ACTION_TYPE_SEARCH_EMAIL, look for PARAMETER_NAME_SEARCH with
+            // plainValue
+            if (
+                response.actionType ==
+                    ActionParamExtractionProto.ActionType.ACTION_TYPE_SEARCH_EMAIL
+            ) {
+                val searchParameterData =
+                    response.actionExtractionDatasList.find { data ->
+                        data.hasActionParameter() &&
+                            data.actionParameter.parameterName ==
+                                ActionExtractionDataProto.ActionParameter.ParameterName
+                                    .PARAMETER_NAME_SEARCH &&
+                            data.actionParameter.parameterValue.hasPlainValue()
+                    }
+
+                searchParameterData?.let { data ->
+                    val plainText = data.actionParameter.parameterValue.plainValue.value
+                    if (plainText.isNotEmpty()) {
+                        val singleQueryRequest =
+                            IntentKeywordExtractionRequest.newBuilder().setQuery(plainText).build()
+                        val modelResponse =
+                            modelService.runInference(
+                                createSingleInferenceRequest(singleQueryRequest)
+                            )
+                        val inferenceResponse =
+                            modelResponse.modelResponse.nonLlmModelResponse
+                                .intentKeywordExtractionResponse
+                        Log.i(TAG, "SEARCH_EMAIL inferenceResponse=$inferenceResponse")
+                        emitEventFn(
+                            IntentKeywordExtractionTaskEvent(
+                                response = inferenceResponse,
+                                query = plainText,
+                            )
+                        )
+                        queryResultsMap[plainText] = inferenceResponse
+                    }
+                }
+            }
+            for (actionExtractionData in response.actionExtractionDatasList) {
+                if (
+                    actionExtractionData.hasActionParameter() &&
+                        actionExtractionData.actionParameter.parameterValue.hasQueryBasedValue()
+                ) {
+                    val queryBasedValue =
+                        actionExtractionData.actionParameter.parameterValue.queryBasedValue
+                    val queryToResolve = queryBasedValue.queryToResolveList.firstOrNull()
+                    if (!queryToResolve.isNullOrEmpty()) {
+                        val singleQueryRequest =
+                            IntentKeywordExtractionRequest.newBuilder()
+                                .setQuery(queryToResolve)
+                                .build()
+                        val modelResponse =
+                            modelService.runInference(
+                                createSingleInferenceRequest(singleQueryRequest)
+                            )
+                        val inferenceResponse =
+                            modelResponse.modelResponse.nonLlmModelResponse
+                                .intentKeywordExtractionResponse
+                        Log.i(TAG, "QueryBasedValue inferenceResponse=$inferenceResponse")
+                        emitEventFn(
+                            IntentKeywordExtractionTaskEvent(
+                                response = inferenceResponse,
+                                query = queryToResolve,
+                            )
+                        )
+                        queryResultsMap[queryToResolve] = inferenceResponse
+                    }
+                }
+            }
+            if (queryResultsMap.isNotEmpty()) {
+                resultsMap[response] = queryResultsMap
+            }
+        }
+        Log.i(TAG, "resultsMap=$resultsMap")
         return IntentKeywordExtractionProducerOutputWrapper(
             IntentKeywordExtractionOutputType.ActionParamExtractionResponse(resultsMap)
         )

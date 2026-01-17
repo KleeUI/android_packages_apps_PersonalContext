@@ -43,6 +43,7 @@ class MagicActionsProcessor(
                     preloadModelsRequestsProvider,
                 ),
                 getMagicActionsParamExtractProcessorNode(pipelineType = PipelineType.E2E),
+                getMagicActionsKeywordExtractionProcessorNode(pipelineType = PipelineType.E2E),
             )
         }
 
