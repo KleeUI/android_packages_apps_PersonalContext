@@ -76,7 +76,6 @@ internal constructor(private val maConfig: MagicActionsConfig) : Producer {
                         // priority.
                         if (priority == -1) Int.MAX_VALUE else priority
                     }
-                // TODO(jiuyu): filterOutGeminiIfNotAvailable
 
                 val actionTypes =
                     sortedActionClassifications.map {
