@@ -21,6 +21,7 @@ import "model/proto/intent_classification.proto";
 import "model/proto/intent_keyword_extraction.proto";
 import "model/proto/intent_query_generation.proto";
 import "model/proto/action_classification.proto";
+import "model/proto/action_param_extraction.proto";
 import "model/service/proto/osi_model_info.proto";
 import "model/proto/model_type.proto";
 
@@ -33,6 +34,7 @@ message NonLlmModelResponse {
     model.proto.IntentQueryGenerationResponse intent_query_generation_response = 2;
     model.proto.IntentKeywordExtractionResponse intent_keyword_extraction_response = 3;
     model.proto.ActionClassificationResponse action_classification_response = 4;
+    model.proto.ActionParamExtractionResponse action_param_extraction_response = 5;
   }
   // TODO(jiuyu): error code
 }

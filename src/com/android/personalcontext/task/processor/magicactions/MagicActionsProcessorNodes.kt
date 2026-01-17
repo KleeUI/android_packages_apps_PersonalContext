@@ -25,13 +25,16 @@ import com.android.personalcontext.common.processor.ValidationResult
 import com.android.personalcontext.common.producer.ErrorProducerInput
 import com.android.personalcontext.common.task.TaskUtils
 import com.android.personalcontext.model.proto.ActionParamExtractionProto
+import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionParamExtractionRequest
 import com.android.personalcontext.shared.PreloadModelsRequestsProvider
 import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskRequest.MagicActionsE2ETaskRequest
 import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskRequest.MagicActionsTokenIntentTaskRequest
+import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskRequest.MagicActionsTokenParamsTaskRequest
 import com.android.personalcontext.task.producer.magicactions.ValidateClassificationProducerInput
 import com.android.personalcontext.task.producer.magicactions.ValidateClassificationProducerOutput
 import com.android.personalcontext.task.producer.model.ActionClassificationProducerInput
 import com.android.personalcontext.task.producer.model.ActionClassificationProducerOutput
+import com.android.personalcontext.task.producer.model.ActionParamExtractionProducerInput
 import com.android.personalcontext.task.producer.model.ModelWarmupProducerInput
 
 /** Object containing utility functions for processing magic action classification results. */
@@ -47,6 +50,8 @@ internal object MagicActionsProcessorNodes {
         NodeName("magic_actions_parser_processor_node_name")
     val MAGIC_ACTIONS_MODEL_WARMUP_PROCESSOR_NODE_NAME: NodeName =
         NodeName("magic_actions_model_warmup_processor_node_name")
+    val MAGIC_ACTIONS_PARAM_EXTRACT_PROCESSOR_NODE_NAME: NodeName =
+        NodeName("magic_actions_param_extract_processor_node_name")
 
     fun getMagicActionsClassificationProcessorNode(pipelineType: PipelineType): Node =
         Node(
@@ -173,6 +178,111 @@ internal object MagicActionsProcessorNodes {
                 ModelWarmupProducerInput(
                     preloadModelsRequestsProvider.getPreloadModelsRequestForMaTask()
                 )
+            },
+        )
+
+    fun getMagicActionsParamExtractProcessorNode(pipelineType: PipelineType): Node =
+        Node(
+            MAGIC_ACTIONS_PARAM_EXTRACT_PROCESSOR_NODE_NAME,
+            requiredSignals =
+                when (pipelineType) {
+                    PipelineType.E2E ->
+                        listOf(
+                            NodeCompletion(MAGIC_ACTIONS_CLASSIFICATION_PROCESSOR_NODE_NAME),
+                            NodeCompletion(
+                                MAGIC_ACTIONS_VALIDATE_CLASSIFICATION_PROCESSOR_NODE_NAME
+                            ),
+                        )
+                    PipelineType.TOKEN_INTENT -> {
+                        listOf(
+                            NodeCompletion(MAGIC_ACTIONS_CLASSIFICATION_PROCESSOR_NODE_NAME),
+                            NodeCompletion(
+                                MAGIC_ACTIONS_VALIDATE_CLASSIFICATION_PROCESSOR_NODE_NAME
+                            ),
+                        )
+                    }
+                    PipelineType.TOKEN_PARAM -> {
+                        emptyList()
+                    }
+                },
+            buildInput = { processorContext ->
+                when (pipelineType) {
+                    PipelineType.E2E -> {
+                        val producerOutput =
+                            TaskUtils.getRequiredProducerOutput<
+                                ValidateClassificationProducerOutput
+                            >(
+                                MAGIC_ACTIONS_VALIDATE_CLASSIFICATION_PROCESSOR_NODE_NAME,
+                                processorContext,
+                            )
+                        val actionTypesFromClassification = producerOutput.actonTypes
+                        with(
+                            TaskUtils.cast<MagicActionsE2ETaskRequest>(processorContext.taskRequest)
+                                .magicActionsRequestInput
+                        ) {
+                            val hasNotificationData =
+                                actionClassificationRequest.hasNotificationData()
+                            val hasTextSelectionData =
+                                actionClassificationRequest.hasTextSelectionData()
+                            val hasChatMessages = actionClassificationRequest.hasChatMessages()
+
+                            ActionParamExtractionProducerInput(
+                                actionTypesFromClassification.map { actionTypeFromClassification ->
+                                    ActionParamExtractionRequest.newBuilder()
+                                        .setActionType(actionTypeFromClassification)
+                                        .apply {
+                                            when {
+                                                hasNotificationData -> {
+                                                    setNotificationData(
+                                                        actionClassificationRequest.notificationData
+                                                    )
+                                                }
+                                                hasTextSelectionData -> {
+                                                    setTextSelectionData(
+                                                        actionClassificationRequest
+                                                            .textSelectionData
+                                                    )
+                                                }
+                                                hasChatMessages -> {
+                                                    setChatMessages(
+                                                        actionClassificationRequest.chatMessages
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        .build()
+                                }
+                            )
+                        }
+                    }
+                    PipelineType.TOKEN_INTENT -> {
+                        val producerOutput =
+                            TaskUtils.getRequiredProducerOutput<
+                                ValidateClassificationProducerOutput
+                            >(
+                                MAGIC_ACTIONS_VALIDATE_CLASSIFICATION_PROCESSOR_NODE_NAME,
+                                processorContext,
+                            )
+                        val actionTypesFromClassification = producerOutput.actonTypes
+                        ActionParamExtractionProducerInput(
+                            actionTypesFromClassification.map { actionTypeFromClassification ->
+                                ActionParamExtractionRequest.newBuilder()
+                                    .setActionType(actionTypeFromClassification)
+                                    .setSkipParamExtraction(true)
+                                    .build()
+                            }
+                        )
+                    }
+                    PipelineType.TOKEN_PARAM -> {
+                        val actionParamExtractionRequest =
+                            TaskUtils.cast<MagicActionsTokenParamsTaskRequest>(
+                                    processorContext.taskRequest
+                                )
+                                .magicActionsTokenParamsRequestInput
+                                .actionParamExtractionRequest
+                        ActionParamExtractionProducerInput(actionParamExtractionRequest)
+                    }
+                }
             },
         )
 }
