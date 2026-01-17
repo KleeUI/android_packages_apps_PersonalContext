@@ -70,7 +70,7 @@ internal constructor(
         return postprocess(rawClassifications)
     }
 
-    // actionclassifier/ModelAdapterImplV16
+    // actionclassifier/ModelAdapterImplV11
     private fun preprocess(input: ActionClassificationRequest): String {
         val inputText =
             when (input.usecaseCase) {
@@ -113,24 +113,19 @@ internal constructor(
         Log.d(TAG, "filteredClassifications=$classifications")
         return ActionClassificationResponse.newBuilder()
             .addAllActionClasses(
-                classifications
-                    .map { classification ->
-                        Classification.newBuilder()
-                            .setClassLabel(
-                                SUB_LABEL_TO_LABEL[classification.label] ?: classification.label
-                            )
-                            .setLogitScore(classification.score)
-                            .build()
-                    }
-                    .sortedByDescending { it.logitScore }
-                    .distinctBy { it.classLabel }
+                classifications.map { classification ->
+                    Classification.newBuilder()
+                        .setClassLabel(classification.label)
+                        .setLogitScore(classification.score)
+                        .build()
+                }
             )
             .build()
     }
 
     private companion object {
         const val TAG = "ActionClassifier"
-        const val CHAT_MESSAGES_MAX_SIZE = 5
+        const val CHAT_MESSAGES_MAX_SIZE = 10
 
         const val BROWSE_LOCATION_LABEL = "Browse Location"
         const val BROWSE_LOCATION_THRESHOLD = 0F
@@ -143,7 +138,7 @@ internal constructor(
         const val SEND_PAYMENT_LABEL = "Send Payment"
         const val SEND_PAYMENT_THRESHOLD = 0F
         const val SHARE_PHOTO_LABEL = "Share Photo"
-        const val SHARE_PHOTO_THRESHOLD = 0F
+        const val SHARE_PHOTO_THRESHOLD = -1.5F
         const val CALL_LABEL = "Call"
         const val CALL_THRESHOLD = 0F
         const val TEXT_LABEL = "Text"
@@ -151,35 +146,9 @@ internal constructor(
         const val PLACE_RECOMMENDATION_LABEL = "Place Recommendation"
         const val PLACE_RECOMMENDATION_THRESHOLD = 0F
         const val SEARCH_EMAIL_LABEL = "Search Email"
-        const val SEARCH_EMAIL_THRESHOLD = 0F
+        const val SEARCH_EMAIL_THRESHOLD = 0.32F
         const val UNSAFE_LABEL = "Unsafe"
         const val UNSAFE_THRESHOLD = 0F
-        const val BOOK_A_RIDE_EXPLICIT_LABEL = "Book A Ride Explicit"
-        const val BOOK_A_RIDE_EXPLICIT_THRESHOLD = 0F
-        const val BOOK_A_RIDE_IMMINENT_LABEL = "Book A Ride Imminent"
-        const val BOOK_A_RIDE_IMMINENT_THRESHOLD = 0F
-        const val ORDER_GROCERY_LABEL = "Order Grocery"
-        const val ORDER_GROCERY_THRESHOLD = 0F
-        // External labels mapped from the internal labels.
-        const val BOOK_RIDE_LABEL = "Book Ride"
-
-        val SUB_LABEL_TO_LABEL =
-            mapOf(
-                BROWSE_LOCATION_LABEL to BROWSE_LOCATION_LABEL,
-                CREATE_CALENDAR_LABEL to CREATE_CALENDAR_LABEL,
-                VIEW_CALENDAR_LABEL to VIEW_CALENDAR_LABEL,
-                SET_REMINDER_LABEL to SET_REMINDER_LABEL,
-                SEND_PAYMENT_LABEL to SEND_PAYMENT_LABEL,
-                SHARE_PHOTO_LABEL to SHARE_PHOTO_LABEL,
-                CALL_LABEL to CALL_LABEL,
-                TEXT_LABEL to TEXT_LABEL,
-                PLACE_RECOMMENDATION_LABEL to PLACE_RECOMMENDATION_LABEL,
-                SEARCH_EMAIL_LABEL to SEARCH_EMAIL_LABEL,
-                UNSAFE_LABEL to UNSAFE_LABEL,
-                BOOK_A_RIDE_EXPLICIT_LABEL to BOOK_RIDE_LABEL,
-                BOOK_A_RIDE_IMMINENT_LABEL to BOOK_RIDE_LABEL,
-                ORDER_GROCERY_LABEL to ORDER_GROCERY_LABEL,
-            )
 
         val LABEL_TO_DEFAULT_THRESHOLD =
             mapOf(
@@ -194,9 +163,6 @@ internal constructor(
                 PLACE_RECOMMENDATION_LABEL to PLACE_RECOMMENDATION_THRESHOLD,
                 SEARCH_EMAIL_LABEL to SEARCH_EMAIL_THRESHOLD,
                 UNSAFE_LABEL to UNSAFE_THRESHOLD,
-                BOOK_A_RIDE_EXPLICIT_LABEL to BOOK_A_RIDE_EXPLICIT_THRESHOLD,
-                BOOK_A_RIDE_IMMINENT_LABEL to BOOK_A_RIDE_IMMINENT_THRESHOLD,
-                ORDER_GROCERY_LABEL to ORDER_GROCERY_THRESHOLD,
             )
     }
 }

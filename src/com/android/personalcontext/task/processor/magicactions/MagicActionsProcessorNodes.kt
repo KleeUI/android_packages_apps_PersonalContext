@@ -20,9 +20,12 @@ import android.util.Log
 import com.android.personalcontext.common.processor.NextStep
 import com.android.personalcontext.common.processor.Node
 import com.android.personalcontext.common.processor.NodeName
+import com.android.personalcontext.common.processor.ProcessorContext
 import com.android.personalcontext.common.processor.ProcessorSignal.NodeCompletion
 import com.android.personalcontext.common.processor.ValidationResult
 import com.android.personalcontext.common.producer.ErrorProducerInput
+import com.android.personalcontext.common.producer.ProducerInput
+import com.android.personalcontext.common.producer.SkipProducerInput
 import com.android.personalcontext.common.task.TaskUtils
 import com.android.personalcontext.model.proto.ActionParamExtractionProto
 import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionParamExtractionRequest
@@ -35,6 +38,9 @@ import com.android.personalcontext.task.producer.magicactions.ValidateClassifica
 import com.android.personalcontext.task.producer.model.ActionClassificationProducerInput
 import com.android.personalcontext.task.producer.model.ActionClassificationProducerOutput
 import com.android.personalcontext.task.producer.model.ActionParamExtractionProducerInput
+import com.android.personalcontext.task.producer.model.ActionParamExtractionProducerOutput
+import com.android.personalcontext.task.producer.model.IntentKeywordExtractionInputType
+import com.android.personalcontext.task.producer.model.IntentKeywordExtractionProducerInputWrapper
 import com.android.personalcontext.task.producer.model.ModelWarmupProducerInput
 
 /** Object containing utility functions for processing magic action classification results. */
@@ -52,6 +58,8 @@ internal object MagicActionsProcessorNodes {
         NodeName("magic_actions_model_warmup_processor_node_name")
     val MAGIC_ACTIONS_PARAM_EXTRACT_PROCESSOR_NODE_NAME: NodeName =
         NodeName("magic_actions_param_extract_processor_node_name")
+    val MAGIC_ACTIONS_KEYWORD_EXTRACTION_PROCESSOR_NODE_NAME: NodeName =
+        NodeName("magic_actions_keyword_extraction_processor_node_name")
 
     fun getMagicActionsClassificationProcessorNode(pipelineType: PipelineType): Node =
         Node(
@@ -285,4 +293,81 @@ internal object MagicActionsProcessorNodes {
                 }
             },
         )
+
+    fun getMagicActionsKeywordExtractionProcessorNode(pipelineType: PipelineType): Node =
+        Node(
+            MAGIC_ACTIONS_KEYWORD_EXTRACTION_PROCESSOR_NODE_NAME,
+            requiredSignals =
+                when (pipelineType) {
+                    PipelineType.E2E -> {
+                        listOf(
+                            NodeCompletion(MAGIC_ACTIONS_CLASSIFICATION_PROCESSOR_NODE_NAME),
+                            NodeCompletion(
+                                MAGIC_ACTIONS_VALIDATE_CLASSIFICATION_PROCESSOR_NODE_NAME
+                            ),
+                            NodeCompletion(MAGIC_ACTIONS_PARAM_EXTRACT_PROCESSOR_NODE_NAME),
+                        )
+                    }
+                    PipelineType.TOKEN_INTENT -> {
+                        emptyList()
+                    }
+                    PipelineType.TOKEN_PARAM -> {
+                        listOf(NodeCompletion(MAGIC_ACTIONS_PARAM_EXTRACT_PROCESSOR_NODE_NAME))
+                    }
+                },
+            buildInput = { processorContext ->
+                getIntentKeywordExtractionProducerInput(pipelineType, processorContext)
+            },
+        )
+
+    private fun getIntentKeywordExtractionProducerInput(
+        pipelineType: PipelineType,
+        processorContext: ProcessorContext,
+    ): ProducerInput {
+        return when (pipelineType) {
+            PipelineType.E2E -> {
+                val e2eRequestInput =
+                    TaskUtils.cast<MagicActionsE2ETaskRequest>(processorContext.taskRequest)
+                        .magicActionsRequestInput
+                if (e2eRequestInput.skipPersonalContextQueries) {
+                    SkipProducerInput()
+                } else {
+                    val paramExtractionOutputList =
+                        TaskUtils.getRequiredProducerOutput<ActionParamExtractionProducerOutput>(
+                                MAGIC_ACTIONS_PARAM_EXTRACT_PROCESSOR_NODE_NAME,
+                                processorContext,
+                            )
+                            .response
+                    IntentKeywordExtractionProducerInputWrapper(
+                        IntentKeywordExtractionInputType.ActionParamExtractionRequest(
+                            paramExtractionOutputList
+                        )
+                    )
+                }
+            }
+            PipelineType.TOKEN_INTENT -> {
+                SkipProducerInput()
+            }
+            PipelineType.TOKEN_PARAM -> {
+                val tokenParamsRequestInput =
+                    TaskUtils.cast<MagicActionsTokenParamsTaskRequest>(processorContext.taskRequest)
+                        .magicActionsTokenParamsRequestInput
+                if (tokenParamsRequestInput.skipPersonalContextQueries) {
+                    SkipProducerInput()
+                } else {
+                    val paramExtractionOutputList =
+                        TaskUtils.getRequiredProducerOutput<ActionParamExtractionProducerOutput>(
+                                MAGIC_ACTIONS_PARAM_EXTRACT_PROCESSOR_NODE_NAME,
+                                processorContext,
+                            )
+                            .response
+                    IntentKeywordExtractionProducerInputWrapper(
+                        IntentKeywordExtractionInputType.ActionParamExtractionRequest(
+                            paramExtractionOutputList
+                        )
+                    )
+                }
+            }
+        }
+    }
 }

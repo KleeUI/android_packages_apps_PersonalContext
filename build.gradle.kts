@@ -21,9 +21,9 @@ plugins {
     id("com.google.protobuf")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.kapt")
-    id("org.jetbrains.kotlin.plugin.compose")
-    id("com.google.dagger.hilt.android") version "2.44" apply false
-    id("com.google.devtools.ksp") version "2.3.3-2.3.3" apply false
+    alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.hilt)
+    alias(libs.plugins.ksp)
 }
 val androidTop = extra["ANDROID_TOP"].toString()
 val projectDir = "$androidTop/packages/apps/PersonalContext"
