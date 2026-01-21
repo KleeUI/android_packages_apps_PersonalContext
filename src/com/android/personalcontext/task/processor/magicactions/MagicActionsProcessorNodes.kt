@@ -40,7 +40,9 @@ import com.android.personalcontext.task.producer.model.ActionClassificationProdu
 import com.android.personalcontext.task.producer.model.ActionParamExtractionProducerInput
 import com.android.personalcontext.task.producer.model.ActionParamExtractionProducerOutput
 import com.android.personalcontext.task.producer.model.IntentKeywordExtractionInputType
+import com.android.personalcontext.task.producer.model.IntentKeywordExtractionOutputType
 import com.android.personalcontext.task.producer.model.IntentKeywordExtractionProducerInputWrapper
+import com.android.personalcontext.task.producer.model.IntentKeywordExtractionProducerOutputWrapper
 import com.android.personalcontext.task.producer.model.ModelWarmupProducerInput
 
 /** Object containing utility functions for processing magic action classification results. */
@@ -60,6 +62,8 @@ internal object MagicActionsProcessorNodes {
         NodeName("magic_actions_param_extract_processor_node_name")
     val MAGIC_ACTIONS_KEYWORD_EXTRACTION_PROCESSOR_NODE_NAME: NodeName =
         NodeName("magic_actions_keyword_extraction_processor_node_name")
+    val MAGIC_ACTIONS_PERSONAL_CONTEXT_PROCESSOR_NODE_NAME: NodeName =
+        NodeName("magic_actions_personal_context_processor_node_name")
 
     fun getMagicActionsClassificationProcessorNode(pipelineType: PipelineType): Node =
         Node(
@@ -370,4 +374,83 @@ internal object MagicActionsProcessorNodes {
             }
         }
     }
+
+    fun getMagicActionsPersonalContextProcessorNode(pipelineType: PipelineType): Node =
+        Node(
+            MAGIC_ACTIONS_PERSONAL_CONTEXT_PROCESSOR_NODE_NAME,
+            requiredSignals =
+                when (pipelineType) {
+                    PipelineType.E2E -> {
+                        listOf(
+                            NodeCompletion(MAGIC_ACTIONS_CLASSIFICATION_PROCESSOR_NODE_NAME),
+                            NodeCompletion(
+                                MAGIC_ACTIONS_VALIDATE_CLASSIFICATION_PROCESSOR_NODE_NAME
+                            ),
+                            NodeCompletion(MAGIC_ACTIONS_PARAM_EXTRACT_PROCESSOR_NODE_NAME),
+                        )
+                    }
+                    PipelineType.TOKEN_INTENT -> {
+                        emptyList()
+                    }
+                    PipelineType.TOKEN_PARAM -> {
+                        listOf(NodeCompletion(MAGIC_ACTIONS_PARAM_EXTRACT_PROCESSOR_NODE_NAME))
+                    }
+                },
+            nullableSignals =
+                when (pipelineType) {
+                    PipelineType.E2E -> {
+                        listOf(NodeCompletion(MAGIC_ACTIONS_KEYWORD_EXTRACTION_PROCESSOR_NODE_NAME))
+                    }
+                    PipelineType.TOKEN_INTENT -> {
+                        emptyList()
+                    }
+                    PipelineType.TOKEN_PARAM -> {
+                        listOf(NodeCompletion(MAGIC_ACTIONS_KEYWORD_EXTRACTION_PROCESSOR_NODE_NAME))
+                    }
+                },
+            buildInput = buildInput@{ processorContext ->
+                    val parameterExtractionResponse =
+                        TaskUtils.getRequiredProducerOutput<ActionParamExtractionProducerOutput>(
+                                MAGIC_ACTIONS_PARAM_EXTRACT_PROCESSOR_NODE_NAME,
+                                processorContext,
+                            )
+                            .response
+                    val keywordExtractionResponseMap =
+                        (TaskUtils.getProducerOutputOrNull<
+                                    IntentKeywordExtractionProducerOutputWrapper
+                                >(
+                                    MAGIC_ACTIONS_KEYWORD_EXTRACTION_PROCESSOR_NODE_NAME,
+                                    processorContext,
+                                )
+                                ?.outputType
+                                as? IntentKeywordExtractionOutputType.ActionParamExtractionResponse)
+                            ?.results
+                    val skipPersonalContextQueries =
+                        when (pipelineType) {
+                            PipelineType.E2E ->
+                                TaskUtils.cast<MagicActionsE2ETaskRequest>(
+                                        processorContext.taskRequest
+                                    )
+                                    .magicActionsRequestInput
+                                    .skipPersonalContextQueries
+                            PipelineType.TOKEN_INTENT ->
+                                TaskUtils.cast<MagicActionsTokenIntentTaskRequest>(
+                                        processorContext.taskRequest
+                                    )
+                                    .magicActionsRequestInput
+                                    .skipPersonalContextQueries
+                            PipelineType.TOKEN_PARAM ->
+                                TaskUtils.cast<MagicActionsTokenParamsTaskRequest>(
+                                        processorContext.taskRequest
+                                    )
+                                    .magicActionsTokenParamsRequestInput
+                                    .skipPersonalContextQueries
+                        }
+
+                    // TODO(b/476271157): implement node execution once Sian schema is figured out.
+                    // The node is added but skipped for now as it's required for text
+                    // classification & parsing
+                    SkipProducerInput()
+                },
+        )
 }

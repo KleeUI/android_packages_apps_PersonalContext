@@ -30,6 +30,11 @@ interface ProducerModule {
 
     @Binds
     @IntoMap
+    @LazyClassKey(MagicActionsPersonalContextProducerInput::class)
+    fun bindPersonalContextProducer(producer: MagicActionsPersonalContextProducer): Producer
+
+    @Binds
+    @IntoMap
     @LazyClassKey(ValidateClassificationProducerInput::class)
     fun bindValidateClassificationProducer(producer: ValidateClassificationProducer): Producer
 }

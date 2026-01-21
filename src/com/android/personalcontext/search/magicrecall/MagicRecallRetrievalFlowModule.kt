@@ -29,4 +29,9 @@ interface MagicRecallRetrievalFlowModule {
     fun bindMagicRecallRetrievalFlow(
         magicRecallRetrievalFlowImpl: MagicRecallRetrievalFlowImpl
     ): MagicRecallRetrievalFlow
+
+    @Binds
+    fun bindMagicRecallRetrievalAgent(
+        impl: MagicRecallRetrievalAgentV1Impl
+    ): MagicRecallRetrievalAgent
 }
