@@ -184,7 +184,7 @@ internal object MagicActionsProcessorNodes {
                 },
             buildInput = { _ ->
                 ModelWarmupProducerInput(
-                    preloadModelsRequestsProvider.getPreloadModelsRequestForMaTask()
+                    preloadModelsRequestsProvider.getWarmupModelsRequestForMaTask()
                 )
             },
         )

@@ -18,6 +18,7 @@ package com.android.personalcontext.model.inference.intentclassifier
 
 import android.util.Log
 import com.android.personalcontext.aicore.ApiEndpoint
+import com.android.personalcontext.aicore.DownloadStatus
 import com.android.personalcontext.aicore.IntentClassification
 import com.android.personalcontext.aicore.contextclassification.Classification as AICoreClassification
 import com.android.personalcontext.aicore.contextclassification.ContextClassificationRequest
@@ -31,6 +32,7 @@ import com.android.personalcontext.model.proto.common.ClassificationProto.Classi
 import com.android.personalcontext.shared.proto.ChatDataProto
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.filter
 
 @Singleton
 class IntentClassifier
@@ -41,12 +43,19 @@ internal constructor(
         ApiEndpoint<ContextClassificationRequest, ContextClassificationResponse>
 ) : GenericModelInferenceRunner {
 
+    override suspend fun download() {
+        intentClassifier
+            .download()
+            .filter { it !is DownloadStatus.DownloadProgress }
+            .collect { status -> Log.i(TAG, "ContextClassification download status=$status") }
+    }
+
     override suspend fun warmup() {
         try {
             intentClassifier.warmup()
-            Log.i(TAG, "intentClassifier warmup done")
+            Log.i(TAG, "ContextClassification warmup done")
         } catch (e: Exception) {
-            Log.e(TAG, "intentClassifier warmup failed", e)
+            Log.e(TAG, "ContextClassification warmup failed", e)
         }
     }
 

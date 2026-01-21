@@ -58,7 +58,7 @@ class ChatMagicRecallProcessor(
                 nodeName = MODEL_WARMUP_PROCESSOR_NODE_NAME,
                 buildInput = { _ ->
                     ModelWarmupProducerInput(
-                        preloadModelsRequestsProvider.getPreloadModelsRequestForMrTask()
+                        preloadModelsRequestsProvider.getWarmupModelsRequestForMrTask()
                     )
                 },
             ),

@@ -18,6 +18,7 @@ package com.android.personalcontext.model.inference.intentkeywordextraction
 
 import android.util.Log
 import com.android.personalcontext.aicore.ApiEndpoint
+import com.android.personalcontext.aicore.DownloadStatus
 import com.android.personalcontext.aicore.IntentKeywordExtraction as IntentKeywordExtractionAnnotation
 import com.android.personalcontext.aicore.keywordextraction.KeywordExtractionRequest
 import com.android.personalcontext.aicore.keywordextraction.KeywordExtractionResponse
@@ -29,6 +30,7 @@ import com.android.personalcontext.model.proto.IntentKeywordExtractionProto.Inte
 import com.android.personalcontext.model.proto.common.NamedEntityProto.NamedEntity
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.filter
 
 @Singleton
 class IntentKeywordExtraction
@@ -38,12 +40,19 @@ internal constructor(
     private val keywordExtractor: ApiEndpoint<KeywordExtractionRequest, KeywordExtractionResponse>
 ) : GenericModelInferenceRunner {
 
+    override suspend fun download() {
+        keywordExtractor
+            .download()
+            .filter { it !is DownloadStatus.DownloadProgress }
+            .collect { status -> Log.i(TAG, "KeywordExtraction download status=$status") }
+    }
+
     override suspend fun warmup() {
         try {
             keywordExtractor.warmup()
-            Log.i(TAG, "keywordExtractor warmup done")
+            Log.i(TAG, "KeywordExtraction warmup done")
         } catch (e: Exception) {
-            Log.e(TAG, "keywordExtractor warmup failed", e)
+            Log.e(TAG, "KeywordExtraction warmup failed", e)
         }
     }
 
