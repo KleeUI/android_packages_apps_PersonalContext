@@ -24,6 +24,7 @@ import com.android.personalcontext.common.task.TaskName
 import com.android.personalcontext.common.task.waitUntilCompleted
 import com.android.personalcontext.common.utils.TimeSource
 import com.android.personalcontext.config.magicrecall.MagicRecallConfig
+import com.android.personalcontext.magicrecall.data.RecallSuggestionResult
 import com.android.personalcontext.magicrecall.util.MagicRecallUtils.getRecallSkipReason
 import com.android.personalcontext.shared.ChatMessagesUtils.reformat
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
@@ -44,7 +45,7 @@ internal constructor(
     private val magicRecallConfig: MagicRecallConfig,
 ) {
 
-    suspend fun handleRequest(messages: List<ChatMessage>) {
+    suspend fun handleRequest(messages: List<ChatMessage>): RecallSuggestionResult? {
         val maxChatMessagesCount = magicRecallConfig.maxChatMessagesCount
         val formattedMessages =
             ChatMessages.newBuilder()
@@ -105,13 +106,15 @@ internal constructor(
 
         val sessionResults = magicRecallSessionView.waitUntilCompleted()
         val sessionStatus = magicRecallSessionView.sessionMetadata
-        val magicActionsTaskResponse =
+        val magicRecallTaskResponse =
             sessionResults.getTaskResponseOrNull<ChatMagicRecallTaskResponse>(
                 CHAT_REPLY_RECALL_TASK_NAME
             )
         Log.i(TAG, "sessionResults: $sessionResults")
         Log.i(TAG, "sessionStatus: $sessionStatus")
-        Log.i(TAG, "magicActionsTaskResponse: $magicActionsTaskResponse")
+        Log.i(TAG, "magicRecallTaskResponse: $magicRecallTaskResponse")
+
+        return magicRecallTaskResponse?.response?.takeIf { it.temp.isNotEmpty() }
     }
 
     private companion object {
