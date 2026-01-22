@@ -47,7 +47,7 @@ class ModelWarmupProducer @Inject internal constructor(private val modelService:
     ): ProducerOutput {
         val modelWarmupProducerInput = TaskUtils.cast<ModelWarmupProducerInput>(input)
         try {
-            modelService.loadModels(modelWarmupProducerInput.request)
+            modelService.warmupModels(modelWarmupProducerInput.request)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to warmup models", e)
             return NullProducerOutput(errorCode = ProducerErrorCode.FAILED)

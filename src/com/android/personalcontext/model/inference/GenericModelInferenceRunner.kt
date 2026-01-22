@@ -17,6 +17,8 @@
 package com.android.personalcontext.model.inference
 
 interface GenericModelInferenceRunner {
+    suspend fun download()
+
     suspend fun warmup()
 
     suspend fun getBaseModelName(): String?

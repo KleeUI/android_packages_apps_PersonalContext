@@ -21,8 +21,10 @@ import com.android.personalcontext.model.service.proto.ModelRequestProto.LoadMod
 import com.android.personalcontext.model.service.proto.ModelResponseProto.InferenceResponse
 
 interface OsiModelService {
+    suspend fun downloadModels(request: LoadModelsRequest)
+
     /** Load models to memory / warmup. */
-    suspend fun loadModels(request: LoadModelsRequest)
+    suspend fun warmupModels(request: LoadModelsRequest)
 
     /** Requests model inference. */
     suspend fun runInference(request: InferenceRequest): InferenceResponse

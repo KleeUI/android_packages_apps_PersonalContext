@@ -26,8 +26,35 @@ import javax.inject.Inject
 class PreloadModelsRequestsProviderImpl @Inject internal constructor() :
     PreloadModelsRequestsProvider {
 
+    override fun getDownloadModelsRequest(): LoadModelsRequest {
+        val allModelTypes =
+            setOf(
+                // Share same model
+                ModelTypeProto.NonLlmModelType.INTENT_CLASSIFICATION,
+                // ModelTypeProto.NonLlmModelType.ACTION_CLASSIFICATION,
+
+                // Share same model
+                ModelTypeProto.NonLlmModelType.INTENT_QUERY_GENERATION,
+                // ModelTypeProto.NonLlmModelType.ACTION_PARAM_EXTRACTION,
+
+                ModelTypeProto.NonLlmModelType.INTENT_KEYWORD_EXTRACTION,
+            )
+
+        // Concurrent is set to true by default
+        val builder = LoadModelsRequest.newBuilder().setConcurrentLoad(true)
+        for (type in allModelTypes) {
+            builder.addRequests(
+                LoadSingleModelRequest.newBuilder()
+                    .setModelType(ModelType.newBuilder().setNonllmModel(type).build())
+                    .build()
+            )
+        }
+
+        return builder.build()
+    }
+
     // TODO(jiuyu): Complete the full list of models to warmup for MA
-    override fun getPreloadModelsRequestForMaTask(): LoadModelsRequest {
+    override fun getWarmupModelsRequestForMaTask(): LoadModelsRequest {
         return LoadModelsRequest.newBuilder()
             .addRequests(
                 LoadSingleModelRequest.newBuilder()
@@ -63,7 +90,7 @@ class PreloadModelsRequestsProviderImpl @Inject internal constructor() :
     }
 
     // TODO(jiuyu): Check whether the below is a complete list for MR
-    override fun getPreloadModelsRequestForMrTask(): LoadModelsRequest {
+    override fun getWarmupModelsRequestForMrTask(): LoadModelsRequest {
         return LoadModelsRequest.newBuilder()
             .addRequests(
                 LoadSingleModelRequest.newBuilder()

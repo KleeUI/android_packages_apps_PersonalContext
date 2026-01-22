@@ -171,51 +171,86 @@ internal constructor(
         return response
     }
 
-    override suspend fun loadModels(request: LoadModelsRequest) {
-        Log.i(TAG, "loadModels is called with request: $request")
-        return if (request.concurrentLoad) {
-            loadModelsConcurrently(request)
-        } else {
-            loadModelsSequentially(request)
-        }
-    }
-
-    private suspend fun loadModelsSequentially(request: LoadModelsRequest) {
-        for (singleModelLoadRequest in request.requestsList) {
-            loadSingleModel(singleModelLoadRequest)
-        }
-    }
-
-    private suspend fun loadModelsConcurrently(request: LoadModelsRequest) {
+    override suspend fun downloadModels(request: LoadModelsRequest) {
+        // TODO(jiuyu): this is default to download concurrently, which can be tuned in the passed
+        // in LoadModelsRequest
         val loadingJobs = mutableListOf<Job>()
         for (singleModelLoadRequest in request.requestsList) {
-            val job = backgroundScope.launch { loadSingleModel(singleModelLoadRequest) }
+            val job = backgroundScope.launch { downloadSingleModel(singleModelLoadRequest) }
             loadingJobs.add(job)
         }
         loadingJobs.joinAll()
     }
 
-    private suspend fun loadSingleModel(singleModelLoadRequest: LoadSingleModelRequest) {
+    override suspend fun warmupModels(request: LoadModelsRequest) {
+        Log.i(TAG, "warmupModels is called with request: $request")
+        return if (request.concurrentLoad) {
+            warmupModelsConcurrently(request)
+        } else {
+            warmupModelsSequentially(request)
+        }
+    }
+
+    private suspend fun warmupModelsSequentially(request: LoadModelsRequest) {
+        for (singleModelLoadRequest in request.requestsList) {
+            warmupSingleModel(singleModelLoadRequest)
+        }
+    }
+
+    private suspend fun warmupModelsConcurrently(request: LoadModelsRequest) {
+        val loadingJobs = mutableListOf<Job>()
+        for (singleModelLoadRequest in request.requestsList) {
+            val job = backgroundScope.launch { warmupSingleModel(singleModelLoadRequest) }
+            loadingJobs.add(job)
+        }
+        loadingJobs.joinAll()
+    }
+
+    private suspend fun warmupSingleModel(singleModelLoadRequest: LoadSingleModelRequest) {
         when (singleModelLoadRequest.modelType.nonllmModel) {
-            NonLlmModelType.INTENT_CLASSIFICATION -> {
+            NonLlmModelType.INTENT_CLASSIFICATION,
+            NonLlmModelType.ACTION_CLASSIFICATION -> {
                 intentClassifier.warmup()
+                // actionClassifier.warmup() warms up the same model so no need to call
+            }
+            NonLlmModelType.INTENT_QUERY_GENERATION,
+            NonLlmModelType.ACTION_PARAM_EXTRACTION -> {
+                intentQueryGenerator.warmup()
+                // actionParamExtraction.warmup() warms up the same model so no need to call
             }
             NonLlmModelType.INTENT_KEYWORD_EXTRACTION -> {
                 intentKeywordExtraction.warmup()
             }
-            NonLlmModelType.INTENT_QUERY_GENERATION -> {
-                intentQueryGenerator.warmup()
-            }
-            NonLlmModelType.ACTION_CLASSIFICATION -> {
-                actionClassifier.warmup()
-            }
             else -> {
                 throw IllegalArgumentException(
-                    "Unsupported non-LLM model type: ${singleModelLoadRequest.modelType}"
+                    "Unsupported non-LLM model type for warmup: ${singleModelLoadRequest.modelType}"
                 )
             }
         }
         // TODO(jiuyu): log latency
+    }
+
+    private suspend fun downloadSingleModel(singleModelLoadRequest: LoadSingleModelRequest) {
+        when (singleModelLoadRequest.modelType.nonllmModel) {
+            NonLlmModelType.INTENT_CLASSIFICATION,
+            NonLlmModelType.ACTION_CLASSIFICATION -> {
+                intentClassifier.download()
+                // actionClassifier.download() downloads the same model so no need to call
+            }
+            NonLlmModelType.INTENT_QUERY_GENERATION,
+            NonLlmModelType.ACTION_PARAM_EXTRACTION -> {
+                intentQueryGenerator.download()
+                // actionParamExtraction.download() downloads the same model so no need to call
+            }
+            NonLlmModelType.INTENT_KEYWORD_EXTRACTION -> {
+                intentKeywordExtraction.download()
+            }
+            else -> {
+                throw IllegalArgumentException(
+                    "Unsupported non-LLM model type for download: ${singleModelLoadRequest.modelType}"
+                )
+            }
+        }
     }
 
     private companion object {
