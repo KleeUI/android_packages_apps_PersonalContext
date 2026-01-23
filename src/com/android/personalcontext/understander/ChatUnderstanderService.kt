@@ -104,8 +104,10 @@ class ChatUnderstanderService : Hilt_ChatUnderstanderService() {
         messageBuilder.authorName = chatMessageData.author
         messageBuilder.referenceTimeMillis = chatMessageData.referenceTime.toEpochMilli()
         messageBuilder.isOutgoingMessage = chatMessageData.isOutgoingMessage
-        messageBuilder.timestamp = chatMessageData.timeText
-        messageBuilder.date = chatMessageData.dateText
+        chatMessageData.contentCaptureData?.apply {
+            messageBuilder.timestamp = rawParsedTimeString
+            messageBuilder.date = rawParsedDateString
+        }
         return messageBuilder.build()
     }
 
