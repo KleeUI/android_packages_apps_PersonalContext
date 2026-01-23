@@ -59,6 +59,9 @@ import kotlin.annotation.AnnotationRetention.RUNTIME
 /** Qualifier for injecting [TextEmbedder] for text embedding. */
 @Qualifier @Retention(RUNTIME) annotation class TextEmbedding
 
+/** Qualifier for injecting [ContextClassifier] for MG gating. */
+@Qualifier @Retention(RUNTIME) annotation class MgGating
+
 /** Provides singleton dependencies for aicore module. */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -117,6 +120,15 @@ abstract class AiCoreModule {
             apiProcessor: ApiProcessor
         ): ApiEndpoint<TextEmbeddingRequest, TextEmbeddingResponse> {
             return TextEmbedder(apiProcessor, FeatureType.TEXT_EMBEDDING)
+        }
+
+        @MgGating
+        @Provides
+        @Singleton
+        fun provideMgGatingClassifier(
+            apiProcessor: ApiProcessor
+        ): ApiEndpoint<ContextClassificationRequest, ContextClassificationResponse> {
+            return ContextClassifier(apiProcessor, FeatureType.MG_GATING)
         }
 
         @Provides
