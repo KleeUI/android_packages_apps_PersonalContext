@@ -27,12 +27,12 @@ import android.os.LocaleList
 import androidx.core.os.LocaleListCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.personalcontext.common.task.processor.magicactions.PipelineType
 import com.android.personalcontext.magicactions.actions.Parameters.CallOrTextParameters
 import com.android.personalcontext.magicactions.actions.Parameters.SetReminderParameters
 import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionType
 import com.android.personalcontext.shared.proto.Action as OsiAction
 import com.android.personalcontext.shared.proto.ActionIntent
+import com.android.personalcontext.task.processor.magicactions.PipelineType
 import com.google.common.truth.Truth.assertThat
 import java.util.Locale
 import kotlinx.coroutines.runBlocking

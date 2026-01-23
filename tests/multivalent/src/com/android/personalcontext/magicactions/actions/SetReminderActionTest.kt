@@ -24,10 +24,10 @@ import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.personalcontext.common.task.processor.magicactions.PipelineType
 import com.android.personalcontext.magicactions.actions.Parameters.SetReminderParameters
 import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionType
 import com.android.personalcontext.shared.proto.ActionIntent
+import com.android.personalcontext.task.processor.magicactions.PipelineType
 import java.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

@@ -29,11 +29,11 @@ import android.util.Slog
 import com.android.personalcontext.attribution.proto.AttributionChipData
 import com.android.personalcontext.attribution.proto.AttributionDialogData
 import com.android.personalcontext.common.proto.SessionResultsProto.SuggestionMetadata
-import com.android.personalcontext.common.task.processor.magicactions.PipelineType
 import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionType
 import com.android.personalcontext.model.proto.magicactions.ActionParametersProto.CallOrTextParameters.CallOrTextMethod as CallOrTextMethodProto
 import com.android.personalcontext.shared.proto.ActionIntent
 import com.android.personalcontext.storage.proto.UserInteractionKtProto.SourceData
+import com.android.personalcontext.task.processor.magicactions.PipelineType
 import java.text.SimpleDateFormat
 import java.time.Duration
 import java.time.Instant

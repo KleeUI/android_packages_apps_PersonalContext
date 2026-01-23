@@ -24,7 +24,6 @@ import androidx.core.net.toUri
 import com.android.personalcontext.R
 import com.android.personalcontext.attribution.proto.AttributionChipData
 import com.android.personalcontext.common.proto.SessionResultsProto.SuggestionMetadata
-import com.android.personalcontext.common.task.processor.magicactions.PipelineType
 import com.android.personalcontext.common.utils.SerializableBitmap.serializeToByteString
 import com.android.personalcontext.magicactions.actions.Parameters.CalendarEventParameters
 import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionType
@@ -35,6 +34,7 @@ import com.android.personalcontext.shared.attribution.AttributionUtils.toAttribu
 import com.android.personalcontext.shared.proto.Action as OsiAction
 import com.android.personalcontext.shared.proto.ActionIntent
 import com.android.personalcontext.storage.proto.UserInteractionKtProto.SourceData
+import com.android.personalcontext.task.processor.magicactions.PipelineType
 
 /** Action for viewing a calendar. */
 class ViewCalendarAction(

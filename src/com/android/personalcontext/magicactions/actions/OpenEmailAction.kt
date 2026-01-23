@@ -24,7 +24,6 @@ import androidx.core.net.toUri
 import com.android.personalcontext.R
 import com.android.personalcontext.attribution.proto.AttributionChipData
 import com.android.personalcontext.common.proto.SessionResultsProto.SuggestionMetadata
-import com.android.personalcontext.common.task.processor.magicactions.PipelineType
 import com.android.personalcontext.common.utils.DeeplinkUtils
 import com.android.personalcontext.common.utils.SerializableBitmap.serializeToByteString
 import com.android.personalcontext.magicactions.util.IconInfo
@@ -37,6 +36,7 @@ import com.android.personalcontext.shared.attribution.AttributionUtils.toAttribu
 import com.android.personalcontext.shared.proto.ActionIntent
 import com.android.personalcontext.storage.config.DataSource
 import com.android.personalcontext.storage.proto.UserInteractionKtProto.SourceData
+import com.android.personalcontext.task.processor.magicactions.PipelineType
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
 
