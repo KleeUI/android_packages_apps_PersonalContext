@@ -19,6 +19,7 @@ package com.android.personalcontext.model.inference.actionparamextraction
 import android.text.TextUtils
 import android.util.Log
 import com.android.personalcontext.aicore.ApiEndpoint
+import com.android.personalcontext.aicore.DownloadStatus
 import com.android.personalcontext.aicore.IntentExtraction
 import com.android.personalcontext.aicore.intentextraction.IntentExtractionRequest
 import com.android.personalcontext.aicore.intentextraction.IntentExtractionResponse
@@ -29,6 +30,7 @@ import com.android.personalcontext.model.proto.ActionParamExtractionProto.Action
 import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionParamExtractionResponse
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.filter
 
 /**
  * ActionParamExtraction and IntentQueryGeneration share the same model but have different
@@ -41,6 +43,13 @@ internal constructor(
     @IntentExtraction
     private val intentExtractor: ApiEndpoint<IntentExtractionRequest, IntentExtractionResponse>
 ) : GenericModelInferenceRunner {
+
+    override suspend fun download() {
+        intentExtractor
+            .download()
+            .filter { it !is DownloadStatus.DownloadProgress }
+            .collect { status -> Log.i(TAG, "intentExtractor download status=$status") }
+    }
 
     override suspend fun warmup() {
         try {

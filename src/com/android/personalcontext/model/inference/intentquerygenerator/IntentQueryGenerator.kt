@@ -19,6 +19,7 @@ package com.android.personalcontext.model.inference.intentquerygenerator
 import android.text.TextUtils
 import android.util.Log
 import com.android.personalcontext.aicore.ApiEndpoint
+import com.android.personalcontext.aicore.DownloadStatus
 import com.android.personalcontext.aicore.IntentExtraction
 import com.android.personalcontext.aicore.intentextraction.IntentExtractionRequest
 import com.android.personalcontext.aicore.intentextraction.IntentExtractionResponse
@@ -31,6 +32,7 @@ import com.android.personalcontext.shared.proto.ActionExtractionDataProto.Action
 import com.android.personalcontext.shared.proto.EntityTypeProto.EntityTypeFilter
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.filter
 
 @Singleton
 class IntentQueryGenerator
@@ -40,12 +42,19 @@ internal constructor(
     private val intentExtractor: ApiEndpoint<IntentExtractionRequest, IntentExtractionResponse>
 ) : GenericModelInferenceRunner {
 
+    override suspend fun download() {
+        intentExtractor
+            .download()
+            .filter { it !is DownloadStatus.DownloadProgress }
+            .collect { status -> Log.i(TAG, "IntentExtraction download status=$status") }
+    }
+
     override suspend fun warmup() {
         try {
             intentExtractor.warmup()
-            Log.i(TAG, "intentExtractor warmup done")
+            Log.i(TAG, "IntentExtraction warmup done")
         } catch (e: Exception) {
-            Log.e(TAG, "intentExtractor warmup failed", e)
+            Log.e(TAG, "IntentExtraction warmup failed", e)
         }
     }
 

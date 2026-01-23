@@ -19,6 +19,7 @@ package com.android.personalcontext.model.inference.actionclassifier
 import android.util.Log
 import com.android.personalcontext.aicore.ActionClassification
 import com.android.personalcontext.aicore.ApiEndpoint
+import com.android.personalcontext.aicore.DownloadStatus
 import com.android.personalcontext.aicore.contextclassification.Classification as AICoreClassification
 import com.android.personalcontext.aicore.contextclassification.ContextClassificationRequest
 import com.android.personalcontext.aicore.contextclassification.ContextClassificationResponse
@@ -33,6 +34,7 @@ import com.android.personalcontext.model.proto.ActionClassificationProto.ActionC
 import com.android.personalcontext.model.proto.common.ClassificationProto.Classification
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.filter
 
 @Singleton
 class ActionClassifier
@@ -42,6 +44,13 @@ internal constructor(
     private val actionClassifier:
         ApiEndpoint<ContextClassificationRequest, ContextClassificationResponse>
 ) : GenericModelInferenceRunner {
+
+    override suspend fun download() {
+        actionClassifier
+            .download()
+            .filter { it !is DownloadStatus.DownloadProgress }
+            .collect { status -> Log.i(TAG, "actionClassifier download status=$status") }
+    }
 
     override suspend fun warmup() {
         try {
