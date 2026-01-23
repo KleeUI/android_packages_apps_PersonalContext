@@ -19,11 +19,18 @@ package com.android.personalcontext.app.debug
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -31,12 +38,30 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 @Composable
 fun ChatCujScreen(viewModel: ChatCujViewModel = viewModel()) {
+
+    var inputText by remember { mutableStateOf("") }
+    val magicRecallResult by viewModel.magicRecallResult.collectAsState()
+
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         horizontalAlignment = Alignment.Start,
     ) {
-        Button(onClick = { viewModel.onMagicRecallClicked() }) { Text("Trigger Magic Recall") }
+        OutlinedTextField(
+            value = inputText,
+            onValueChange = { inputText = it },
+            label = { Text("Enter custom query (optional)") },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Button(onClick = { viewModel.onMagicRecallClicked(inputText) }) {
+            Text("Trigger Magic Recall")
+        }
+        magicRecallResult?.let { result ->
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(text = "MR result=${result.temp}")
+        }
+
         Spacer(modifier = Modifier.height(16.dp))
+
         Button(onClick = { viewModel.onMagicActionClicked() }) { Text("Trigger Magic Action") }
     }
 }

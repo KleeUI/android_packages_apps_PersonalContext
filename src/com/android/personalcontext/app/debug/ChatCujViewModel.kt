@@ -18,12 +18,16 @@ package com.android.personalcontext.app.debug
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.android.personalcontext.magicrecall.data.RecallSuggestionResult
 import com.android.personalcontext.requesthandler.MagicActionHandler
 import com.android.personalcontext.requesthandler.MagicRecallHandler
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -34,9 +38,18 @@ constructor(
     private val magicActionHandler: MagicActionHandler,
 ) : ViewModel() {
 
-    fun onMagicRecallClicked() {
+    private val _magicRecallResult = MutableStateFlow<RecallSuggestionResult?>(null)
+    val magicRecallResult: StateFlow<RecallSuggestionResult?> = _magicRecallResult.asStateFlow()
+
+    fun onMagicRecallClicked(query: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            magicRecallHandler.handleRequest(buildSampleMRChatMessages())
+            val messages =
+                if (query.isNotBlank()) {
+                    buildCustomChatMessages(query)
+                } else {
+                    buildSampleMRChatMessages()
+                }
+            _magicRecallResult.value = magicRecallHandler.handleRequest(messages)
         }
     }
 
@@ -44,6 +57,18 @@ constructor(
         viewModelScope.launch(Dispatchers.IO) {
             magicActionHandler.handleRequest(buildSampleMAChatMessages())
         }
+    }
+
+    private fun buildCustomChatMessages(query: String): List<ChatMessage> {
+        return listOf(
+            ChatMessage.newBuilder()
+                .apply {
+                    authorName = "Fred"
+                    isOutgoingMessage = false
+                    text = query
+                }
+                .build()
+        )
     }
 
     private fun buildSampleMRChatMessages(): List<ChatMessage> {
