@@ -96,6 +96,16 @@ data class MagicRecallRetrievalRequest(
     // The id of the session that the search request belongs to. If the search request is not
     // initiated from a session, set it to 0.
     val sessionId: Long = 0,
+
+    // Whether to skip entity retrieval and only return the memory wrapper data. If true, the search
+    // results will live in MemoryRelatedInfo inside AdditionalResult.
+    // Currently the only use case is for Magic Action to get the memory info from Gmail data
+    // source.
+    val skipEntityRetrieval: Boolean = false,
+
+    // Whether to enable post-process (eg. enable entity type specific filtering).
+    // Set to false by magic action when searching emails.
+    val enablePostProcessing: Boolean = true,
 )
 
 data class MagicRecallRetrievalResponse(

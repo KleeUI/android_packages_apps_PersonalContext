@@ -21,12 +21,12 @@ import android.app.RemoteAction
 import android.content.Intent
 import android.graphics.drawable.Icon
 import android.service.personalcontext.hint.ContextHintWithSignature
+import android.service.personalcontext.hint.HintFilter
 import android.service.personalcontext.hint.TextClassificationHint
 import android.service.personalcontext.insight.ActionableInsight
 import android.service.personalcontext.insight.ContextInsight
 import android.service.personalcontext.insight.InsightActionDetails
 import android.service.personalcontext.insight.InsightDisplayDetails
-import android.service.personalcontext.refiner.HintFilter
 import android.service.personalcontext.understander.ContextUnderstanderService
 import android.util.Log
 import dagger.hilt.android.AndroidEntryPoint
@@ -88,7 +88,7 @@ class TextClassifierUnderstanderService : Hilt_TextClassifierUnderstanderService
     }
 
     override fun onInitializeFilter(): HintFilter {
-        return HintFilter.Builder().addHintClass(TextClassificationHint::class.java, true).build()
+        return HintFilter.Builder().addHintType(TextClassificationHint::class.java, true).build()
     }
 
     private companion object {
