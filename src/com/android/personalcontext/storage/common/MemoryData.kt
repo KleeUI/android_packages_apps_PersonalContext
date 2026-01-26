@@ -20,11 +20,11 @@ import com.android.personalcontext.common.rag.document.DocumentId
 import com.android.personalcontext.common.rag.document.DocumentType
 import com.android.personalcontext.common.rag.shared.EmbeddingData
 import com.android.personalcontext.shared.proto.EntityTypeProto.MemoryEntityType.EntityType
+import com.android.personalcontext.storage.L1Data
 import com.android.personalcontext.storage.config.DataSource
 import com.android.personalcontext.storage.config.L0DataNamespace
 import com.android.personalcontext.storage.proto.GenericDatetimeProto.GenericDatetime
 import com.android.personalcontext.storage.proto.MemoryProto
-import com.android.personalcontext.storage.proto.MemoryProto.MemoryContent
 import com.android.personalcontext.storage.proto.MemoryProto.MemoryEntityInfo
 import com.android.personalcontext.storage.proto.MemoryProto.MemoryInfo
 
@@ -71,7 +71,7 @@ data class MemoryData(
   val entityIds: List<String>? = null,
   val servingState: List<MemoryProto.ServingState>? = null,
   val memoryInfo: MemoryInfo? = null,
-  val memoryContent: MemoryContent? = null,
+  val memoryContent: L1Data? = null,
 
   // Embeddings fields are not always filled. Only fill when necessary, e.g. build search results
   // for full RG, or get full data to dump.
@@ -88,20 +88,8 @@ data class MemoryData(
   val modelVersion: String?
     get() = memoryInfo?.modelVersion
 
-  val chunks: List<MemoryChunk>
-    get() = getChunksData()
-
   val sourceL0Namespace: L0DataNamespace
     get() = L0DataNamespace.safeValueOf(sourceNamespace ?: "")
-
-  private fun getChunksData(): List<MemoryChunk> {
-    val memoryChunks = memoryContent?.chunksList?.map { it.text } ?: emptyList()
-    if (chunkEmbeddings == null || memoryChunks.size != chunkEmbeddings.size) {
-      // Memory chunks size is not equal to chunk embeddings size, drop chunks.
-      return emptyList()
-    }
-    return memoryChunks.withIndex().map { MemoryChunk(it.value, chunkEmbeddings[it.index]) }
-  }
 
   fun toDebugString(): String =
     """
@@ -114,9 +102,9 @@ data class MemoryData(
       memoryTimeMs: ${memoryTimeMs},
       rawText: ${rawText?.joinToString(separator = "\n")?.take(30)},
       entityIds: ${entityIds},
-      entities: ${memoryContent?.entitiesList},
+      entities: ${memoryContent?.toString()},
       modelVersion: ${modelVersion},
-      chunks: ${memoryContent?.chunksList?.map { it.text.take(30) }},
+      contextSnippets: ${memoryContent?.getContextSnippets()?.map { it.take(30) }},
       """
       .trimIndent()
 
@@ -129,7 +117,7 @@ data class MemoryData(
       entityIds: ${entityIds},
       modelVersion: ${modelVersion},
       servingState: ${servingState},
-      chunk size: ${memoryContent?.chunksList?.size},
+      contextSnippets size: ${memoryContent?.getContextSnippets()?.size},
       """
       .trimIndent()
 }
