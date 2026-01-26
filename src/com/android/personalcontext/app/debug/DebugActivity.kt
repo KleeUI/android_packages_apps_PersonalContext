@@ -72,7 +72,15 @@ class DebugActivity : Hilt_DebugActivity() {
     @Inject
     @MgGating
     lateinit var mgGatingClassifier:
-        ApiEndpoint<ContextClassificationRequest, ContextClassificationResponse>*/
+        ApiEndpoint<ContextClassificationRequest, ContextClassificationResponse>
+
+    @Inject
+    @Prompt
+    lateinit var generativeModel: ApiEndpoint<GenerateContentRequest, GenerateContentResponse>
+
+    companion object {
+        private const val TAG = "DebugActivity"
+    }*/
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -164,6 +172,20 @@ class DebugActivity : Hilt_DebugActivity() {
                 )
             )
         }*/
+
+        // ----------GenerativeModel----------
+        /*val job =
+            lifecycleScope.launch {
+                android.util.Log.d(TAG, "generativeModel start running inference")
+                val response =
+                    (generativeModel as? GenerativeModel)?.runInference(
+                        "Repeat below sentences 4 times: this is a test"
+                    )
+                android.util.Log.d(
+                    TAG,
+                    "generativeModel response: ${response?.candidates?.firstOrNull()?.text}"
+                )
+            }*/
 
         // ----------MgGating----------
         /*val job7 =

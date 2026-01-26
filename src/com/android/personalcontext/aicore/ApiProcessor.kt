@@ -34,6 +34,7 @@ import android.util.Log
 import androidx.annotation.RequiresPermission
 import androidx.core.os.use
 import com.android.personalcontext.aicore.FeatureDetails.FEATURE_STATUS
+import com.android.personalcontext.aicore.prompt.GenerateContentRequest
 import com.android.personalcontext.dagger.BackgroundExecutor
 import java.util.concurrent.Executor
 import javax.inject.Inject
@@ -236,6 +237,10 @@ internal constructor(
         /** Writes the parcelable into a bundle with request key. */
         fun Parcelable.writeToBundle(bundle: Bundle? = null): Bundle {
             val outBundle = bundle ?: Bundle()
+            // TODO: Refactor this to a more generic solution.
+            if (this is GenerateContentRequest) {
+                writeToBundle(outBundle)
+            }
             Parcel.obtain().use {
                 writeToParcel(it, /* flags= */ 0)
                 outBundle.putByteArray(REQUEST_KEY, it.marshall())
