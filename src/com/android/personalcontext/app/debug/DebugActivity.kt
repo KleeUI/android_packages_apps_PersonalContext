@@ -67,7 +67,12 @@ class DebugActivity : Hilt_DebugActivity() {
 
     @Inject
     @TextEmbedding
-    lateinit var textEmbedder: ApiEndpoint<TextEmbeddingRequest, TextEmbeddingResponse>*/
+    lateinit var textEmbedder: ApiEndpoint<TextEmbeddingRequest, TextEmbeddingResponse>
+
+    @Inject
+    @MgGating
+    lateinit var mgGatingClassifier:
+        ApiEndpoint<ContextClassificationRequest, ContextClassificationResponse>*/
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -156,6 +161,22 @@ class DebugActivity : Hilt_DebugActivity() {
                         )
                     ),
                     OverrideRequestKind.NON_INTERACTIVE,
+                )
+            )
+        }*/
+
+        // ----------MgGating----------
+        /*val job7 =
+        lifecycleScope.launch {
+            // job1.join()
+            // job2.join()
+            // job3.join()
+            // job4.join()
+            // job5.join()
+            // job6.join()
+            mgGatingClassifier.runInference(
+                ContextClassificationRequest(
+                    "User A: Hey, do you know any good Italian restaurants in Mountain View?\\n<self>: I'm not sure, let me search.\\nUser A: Maybe something good for a birthday dinner? <Action> Chat to Query"
                 )
             )
         }*/
