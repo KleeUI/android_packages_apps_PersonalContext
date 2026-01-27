@@ -21,6 +21,7 @@ import android.util.Log
 import android.service.personalcontext.hint.CapturedText;
 import androidx.appsearch.app.GenericDocument
 import com.android.personalcontext.common.rag.shared.EmbeddingData
+import com.android.personalcontext.common.rag.shared.EmbeddingTaskType
 import com.android.personalcontext.common.utils.TimeSource
 import com.android.personalcontext.config.OsiConfig
 import com.android.personalcontext.search.QueryUtils.removePunctuation
@@ -28,6 +29,7 @@ import com.android.personalcontext.search.QueryUtils.tokenizeAndRemovePunctuatio
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
 import com.android.personalcontext.shared.proto.EntityCategoryProto.MemoryEntityCategory.EntityCategory
 import com.android.personalcontext.shared.proto.EntityTypeProto.MemoryEntityType.EntityType
+import com.android.personalcontext.shared.proto.IntentDataTypeProto.IntentDataTypeMessage.IntentDataType
 import com.android.personalcontext.storage.appsearch.EntityTextMatchQuerySpec
 import com.android.personalcontext.storage.appsearch.MemoryAppSearchManager
 import com.android.personalcontext.storage.appsearch.TwoStepSearchQuerySpec
@@ -108,7 +110,7 @@ internal constructor(
     }
 
     Log.i(TAG, "Retrieval query: ${querySearchInfo.query}")
-    val queryEmbedding: EmbeddingData? = null // TODO: Add embedding
+    val queryEmbedding: EmbeddingData? = embeddingUtils.embedText(EmbeddingTaskType.RETRIEVAL_QUERY, querySearchInfo.query)
 
     // Log the embedding latency.
     val embeddingFinishTime = timeSource.instant()
@@ -140,10 +142,14 @@ internal constructor(
     // Step 2: post process the memory results.
     // TODO: Implement
 
-    // Step 3: retrieve the top memory entities by embedding search.
-    // TODO: Implement
+    // Step 3: Extract the related entity fields
+    val fieldResults: List<String> = memoryResults.flatMap { memory ->
+      intentDataTypes.map { intentDataType ->
+        memory.memoryData.memoryContent?.getFieldFromIntentDataType(intentDataType)
+      }.filterNotNull()
+    }
 
-    val results: List<MemorySearchResult> = memoryResults.map { result: MemoryResult -> MemorySearchResult(result.memoryData.rawText?.get(0)?.toString())} // TODO: Used for debug
+    val results: List<MemorySearchResult> = fieldResults.map { MemorySearchResult(it) }
     return MemorySearchResponse(results, AdditionalResult())
   }
 

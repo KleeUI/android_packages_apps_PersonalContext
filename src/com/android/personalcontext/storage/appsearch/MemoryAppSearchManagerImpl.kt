@@ -84,16 +84,12 @@ internal constructor(
         val memoryResults = searchWithTrace(appSearchSession, searchMemoryQuery, searchMemorySpec)
         val memoryResultList =
             memoryResults.take(querySpec.maxMemoryNumber).map {
-                val fields: List<String> = it.matchInfos.map { it.propertyPath }
                 Log.d(TAG, "matchInfos: ${it.matchInfos.toString()}")
-                Log.d(TAG, "fields: ${fields.size} \n ${fields.joinToString("\n")}")
                 MemoryResult(
                     memoryData = MemoryData(
                         id = it.getGenericDocument().getId(),
                         sourceDataType = DataSource.UNKNOWN,
-                        rawText = fields.map { field ->
-                            it.getGenericDocument().getPropertyString(field) ?: ""
-                        },
+                        memoryContent = L1AppSearchData(it.getGenericDocument()),
                     ),
                     // TODO: fillEmbeddings
                     score = it.rankingSignal,
