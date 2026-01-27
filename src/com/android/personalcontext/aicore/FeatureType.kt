@@ -26,5 +26,6 @@ value class FeatureType private constructor(val type: Int) {
         val TEXT_EMBEDDING = FeatureType(805)
         val MEMORY_ENTITY_EXTRACTION = FeatureType(806)
         val MG_GATING = FeatureType(808)
+        val PROMPT = FeatureType(807)
     }
 }
