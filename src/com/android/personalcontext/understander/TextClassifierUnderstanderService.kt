@@ -84,7 +84,9 @@ class TextClassifierUnderstanderService : Hilt_TextClassifierUnderstanderService
         }
 
         Log.i(TAG, "Posting ${outputInsights.size} insights to understood")
-        understood(outputInsights)
+        for (outputInsight in outputInsights) {
+            understood(outputInsight)
+        }
     }
 
     override fun onInitializeFilter(): HintFilter {
