@@ -15,8 +15,6 @@
  */
 package com.android.personalcontext.aicore
 
-import android.app.ondeviceintelligence.DownloadCallback.DownloadFailureStatus
-
 /** Status used for feature downloading. */
 sealed class DownloadStatus {
 

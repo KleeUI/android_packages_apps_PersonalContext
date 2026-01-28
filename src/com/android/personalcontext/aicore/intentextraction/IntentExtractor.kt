@@ -15,9 +15,9 @@
  */
 package com.android.personalcontext.aicore.intentextraction
 
-import android.app.ondeviceintelligence.FeatureDetails.Status
 import com.android.personalcontext.aicore.ApiEndpoint
 import com.android.personalcontext.aicore.ApiProcessor
+import com.android.personalcontext.aicore.Status
 import com.android.personalcontext.aicore.ApiProcessor.Companion.toResponse
 import com.android.personalcontext.aicore.DownloadStatus
 import com.android.personalcontext.aicore.FeatureType
