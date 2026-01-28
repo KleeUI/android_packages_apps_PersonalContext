@@ -16,96 +16,22 @@
 
 package {
     default_applicable_licenses: ["packages_apps_PersonalContext_license"],
-    default_visibility: [
-        "//packages/apps/PersonalContext:__subpackages__",
-    ],
+    default_visibility: ["//packages/apps/PersonalContext:__subpackages__"],
 }
 
 license {
     name: "packages_apps_PersonalContext_license",
     visibility: [":__subpackages__"],
-    license_kinds: [
-        "SPDX-license-identifier-Apache-2.0",
-    ],
-    license_text: [
-        "NOTICE",
-    ],
+    license_kinds: ["SPDX-license-identifier-Apache-2.0"],
+    license_text: ["NOTICE"],
 }
 
-java_library_static {
-    name: "PersonalContextProtoLib",
-    srcs: [
-        "src/com/android/personalcontext/**/*.proto",
-    ],
-    proto: {
-        type: "lite",
-        local_include_dirs: [
-            "src/com/android/personalcontext",
-        ],
-    },
-}
-
-android_library {
-    java_version: "21",
-    name: "PersonalContextLib",
-    manifest: "AndroidManifest.xml",
-    additional_manifests: ["src/com/android/personalcontext/app/debug/AndroidManifest.xml"],
-    srcs: [
-        "src/**/*.java",
-        "src/**/*.kt",
-    ],
-    exclude_srcs: [
-        "safeparcel-processor/**/*.java",
-        "safeparcel-processor/**/*.kt",
-        "src/com/android/personalcontext/aicore/**/*.java",
-        "src/com/android/personalcontext/aicore/**/*.kt",
-        "src/com/android/personalcontext/safeparcel/**/*.java",
-        "src/com/android/personalcontext/safeparcel/**/*.kt",
-    ],
-    static_libs: [
-        "androidx.appcompat_appcompat",
-        "androidx.appsearch_appsearch",
-        "androidx.appsearch_appsearch-platform-storage",
-        "androidx.annotation_annotation",
-        "androidx.appfunctions_appfunctions",
-        // This also provides the Manifest bindings for the service.
-        "androidx.appfunctions_appfunctions-service",
-        "androidx.compose.runtime_runtime",
-        "androidx.compose.material3_material3",
-        "androidx.hilt_hilt-lifecycle-viewmodel-compose",
-        "dagger2",
-        "hilt_android",
-        "jsr305",
-        "jsr330",
-        "kotlinx_coroutines",
-        "kotlinx-coroutines-android",
-        "kotlinx-coroutines-core",
-        "kotlinx_coroutines_guava",
-        "kotlin-stdlib",
-        "PersonalContextProtoLib",
-        "services.core",
-        "androidx.room_room-runtime",
-        "aicore-lib",
-    ],
-    kotlincflags: [
-        "-Xjvm-default=all",
-    ],
-    plugins: [
-        "dagger2-compiler",
-        "androidx.room_room-compiler-plugin",
-        "androidx.appsearch_appsearch-compiler-plugin",
-    ],
-    resource_dirs: ["res"],
-    platform_apis: true,
-    enable_ksp: true,
-    annotation_processor_flags: [
-        "appfunctions\\\\:aggregateAppFunctions=true",
-    ],
-    optional_uses_libs: ["com.android.extensions.appfunctions"],
-}
-
-android_app {
-    name: "PersonalContextApp",
+// =============================================================================
+// SHARED DEFAULTS
+// =============================================================================
+// Common settings for both Production and Debug apps.
+java_defaults {
+    name: "PersonalContext_defaults",
     certificate: "platform",
     platform_apis: true,
     privileged: true,
@@ -113,65 +39,182 @@ android_app {
         enabled: true,
         optimize: true,
     },
-    static_libs: [
-        "PersonalContextLib",
-    ],
+    kotlincflags: ["-Xjvm-default=all"],
+    plugins: ["dagger2-compiler"],
 }
 
+// =============================================================================
+// LIBRARIES
+// =============================================================================
+// Protos
+java_library_static {
+    name: "PersonalContextProtoLib",
+    srcs: ["src/com/android/personalcontext/**/*.proto"],
+    proto: {
+        type: "lite",
+        local_include_dirs: ["src/com/android/personalcontext"],
+    },
+}
+
+// The core library containing all logic and services.
+// Excludes the Application class and Debug UI to allow for flexible linking.
+android_library {
+    name: "PersonalContextLib",
+    java_version: "21",
+    manifest: "AndroidManifest.xml",
+    resource_dirs: ["res"],
+
+    srcs: [
+        "src/**/*.java",
+        "src/**/*.kt",
+    ],
+
+    exclude_srcs: [
+        "src/com/android/personalcontext/PersonalContextApplication.kt",
+        "src/com/android/personalcontext/app/debug/**/*.java",
+        "src/com/android/personalcontext/app/debug/**/*.kt",
+        "src/com/android/personalcontext/aicore/**/*.java",
+        "src/com/android/personalcontext/aicore/**/*.kt",
+        "src/com/android/personalcontext/safeparcel/**/*.java",
+        "src/com/android/personalcontext/safeparcel/**/*.kt",
+        "safeparcel-processor/**/*.java",
+        "safeparcel-processor/**/*.kt",
+    ],
+
+    static_libs: [
+        "PersonalContextProtoLib",
+        "aicore-lib",
+        "androidx.annotation_annotation",
+        "androidx.appcompat_appcompat",
+        "androidx.appfunctions_appfunctions",
+        "androidx.appfunctions_appfunctions-service",
+        "androidx.appsearch_appsearch",
+        "androidx.appsearch_appsearch-platform-storage",
+        "androidx.hilt_hilt-lifecycle-viewmodel-compose",
+        "androidx.room_room-runtime",
+        "dagger2",
+        "hilt_android",
+        "jsr305",
+        "jsr330",
+        "kotlin-stdlib",
+        "kotlinx-coroutines-android",
+        "kotlinx-coroutines-core",
+        "kotlinx_coroutines_guava",
+        "kotlinx_coroutines",
+    ],
+
+    plugins: [
+        "androidx.appsearch_appsearch-compiler-plugin",
+        "androidx.room_room-compiler-plugin",
+        "dagger2-compiler",
+    ],
+
+    kotlincflags: ["-Xjvm-default=all"],
+    platform_apis: true,
+    enable_ksp: true,
+    annotation_processor_flags: ["appfunctions\\:aggregateAppFunctions=true"],
+    optional_uses_libs: ["com.android.extensions.appfunctions"],
+}
+
+// AICore
 java_library {
     name: "aicore-lib",
     srcs: [
         "src/com/android/personalcontext/aicore/**/*.java",
         "src/com/android/personalcontext/aicore/**/*.kt",
+        "src/com/android/personalcontext/common/utils/TimeSource.kt",
+        "src/com/android/personalcontext/dagger/**/*.kt",
         "src/com/android/personalcontext/safeparcel/**/*.java",
         "src/com/android/personalcontext/safeparcel/**/*.kt",
-        "src/com/android/personalcontext/dagger/**/*.kt",
-        "src/com/android/personalcontext/common/utils/TimeSource.kt",
-    ],
-    plugins: [
-        "safeparcel-processor",
-        "dagger2-compiler",
     ],
     static_libs: [
         "dagger2",
         "hilt_android",
         "jsr305",
         "jsr330",
-        "kotlinx_coroutines",
+        "kotlin-stdlib",
         "kotlinx-coroutines-android",
         "kotlinx-coroutines-core",
+        "kotlinx_coroutines",
         "kotlinx_coroutines_guava",
-        "kotlin-stdlib",
+    ],
+    plugins: [
+        "dagger2-compiler",
+        "safeparcel-processor",
+    ],
+}
+
+// =============================================================================
+// APPS
+// =============================================================================
+// Production Target: no Launcher icon.
+android_app {
+    name: "PersonalContext",
+    defaults: ["PersonalContext_defaults"],
+
+    manifest: "AndroidManifest.xml",
+
+    srcs: ["src/com/android/personalcontext/PersonalContextApplication.kt"],
+
+    static_libs: [
+        "PersonalContextLib",
+        "dagger2",
+        "hilt_android",
+        "jsr330",
+    ],
+}
+
+// Debug Target: Includes Debug UI and Launcher icon.
+android_app {
+    name: "PersonalContextDebug",
+    defaults: ["PersonalContext_defaults"],
+    overrides: ["PersonalContext"],
+
+    manifest: "AndroidManifest.xml",
+    additional_manifests: ["src/com/android/personalcontext/app/debug/AndroidManifest.xml"],
+
+    srcs: [
+        "src/com/android/personalcontext/PersonalContextApplication.kt",
+        "src/com/android/personalcontext/app/debug/**/*.java",
+        "src/com/android/personalcontext/app/debug/**/*.kt",
     ],
 
+    static_libs: [
+        "PersonalContextLib",
+        "androidx.appcompat_appcompat",
+        "androidx.activity_activity-compose",
+        "androidx.compose.material3_material3",
+        "androidx.compose.runtime_runtime",
+        "androidx.hilt_hilt-lifecycle-viewmodel-compose",
+        "dagger2",
+        "hilt_android",
+        "jsr330",
+    ],
+}
+
+// =============================================================================
+// TOOLS & PROCESSORS
+// =============================================================================
+java_plugin {
+    name: "safeparcel-processor",
+    processor_class: "com.android.personalcontext.safeparcel.SafeParcelProcessor",
+    static_libs: ["safeparcel-processor-lib"],
+    // This disables the turbine build optimizations, forcing modules that depend on the module
+    // to use the javac output with the annotation processor classes in it instead of using
+    // the turbine output that can be produced much faster.
+    generates_api: true,
+    visibility: ["//packages/apps/PersonalContext:__subpackages__"],
 }
 
 java_library_host {
     name: "safeparcel-processor-lib",
-    srcs: [
-        "safeparcel-processor/src/**/*.java",
-    ],
+    use_tools_jar: true,
+    srcs: ["safeparcel-processor/src/**/*.java"],
     java_resource_dirs: ["safeparcel-processor/resources/"],
     static_libs: [
         "androidx.annotation_annotation",
         "guava",
         "javapoet",
         "jsilver",
-    ],
-    use_tools_jar: true,
-}
-
-java_plugin {
-    name: "safeparcel-processor",
-    processor_class: "com.android.personalcontext.safeparcel.SafeParcelProcessor",
-    static_libs: [
-        "safeparcel-processor-lib",
-    ],
-    // This disables the turbine build optimizations, forcing modules that depend on the module
-    // to use the javac output with the annotation processor classes in it instead of using
-    // the turbine output that can be produced much faster.
-    generates_api: true,
-    visibility: [
-        "//packages/apps/PersonalContext:__subpackages__",
     ],
 }
