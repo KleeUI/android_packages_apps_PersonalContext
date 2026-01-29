@@ -22,7 +22,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.kapt")
     alias(libs.plugins.compose.compiler)
-    alias(libs.plugins.hilt)
+    alias(libs.plugins.hilt) apply false
     alias(libs.plugins.ksp)
 }
 val androidTop = extra["ANDROID_TOP"].toString()

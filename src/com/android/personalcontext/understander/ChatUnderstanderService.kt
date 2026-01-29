@@ -87,7 +87,9 @@ class ChatUnderstanderService : Hilt_ChatUnderstanderService() {
                 TAG,
                 "Posting insights to understood: ${outputInsights.size}/${deferredOutputInsights.size} $outputInsights",
             )
-            understood(outputInsights)
+            for (outputInsight in outputInsights) {
+                understood(outputInsight)
+            }
         }
     }
 

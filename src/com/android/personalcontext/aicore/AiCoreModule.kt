@@ -26,6 +26,9 @@ import com.android.personalcontext.aicore.intentextraction.IntentExtractor
 import com.android.personalcontext.aicore.keywordextraction.KeywordExtractionRequest
 import com.android.personalcontext.aicore.keywordextraction.KeywordExtractionResponse
 import com.android.personalcontext.aicore.keywordextraction.KeywordExtractor
+import com.android.personalcontext.aicore.prompt.GenerativeModel
+import com.android.personalcontext.aicore.prompt.GenerateContentRequest
+import com.android.personalcontext.aicore.prompt.GenerateContentResponse
 import com.android.personalcontext.aicore.textembedding.TextEmbedder
 import com.android.personalcontext.aicore.textembedding.TextEmbeddingRequest
 import com.android.personalcontext.aicore.textembedding.TextEmbeddingResponse
@@ -61,6 +64,9 @@ import kotlin.annotation.AnnotationRetention.RUNTIME
 
 /** Qualifier for injecting [ContextClassifier] for MG gating. */
 @Qualifier @Retention(RUNTIME) annotation class MgGating
+
+/** Qualifier for injecting [GenerativeModel] for prompt. */
+@Qualifier @Retention(RUNTIME) annotation class Prompt
 
 /** Provides singleton dependencies for aicore module. */
 @Module
@@ -129,6 +135,15 @@ abstract class AiCoreModule {
             apiProcessor: ApiProcessor
         ): ApiEndpoint<ContextClassificationRequest, ContextClassificationResponse> {
             return ContextClassifier(apiProcessor, FeatureType.MG_GATING)
+        }
+
+        @Prompt
+        @Provides
+        @Singleton
+        fun provideGenerativeModel(
+            apiProcessor: ApiProcessor
+        ): ApiEndpoint<GenerateContentRequest, GenerateContentResponse> {
+            return GenerativeModel(apiProcessor, FeatureType.PROMPT)
         }
 
         @Provides
