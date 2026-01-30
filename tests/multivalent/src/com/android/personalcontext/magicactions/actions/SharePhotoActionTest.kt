@@ -25,10 +25,10 @@ import android.content.pm.ResolveInfo
 import android.graphics.drawable.Drawable
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.personalcontext.common.task.processor.magicactions.PipelineType
 import com.android.personalcontext.magicactions.actions.Parameters.SharePhotoParameters
 import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionType
 import com.android.personalcontext.shared.proto.ActionIntent
+import com.android.personalcontext.task.processor.magicactions.PipelineType
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
