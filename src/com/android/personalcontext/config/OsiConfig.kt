@@ -28,6 +28,12 @@ data class OsiConfig(
     val sessionSchedulingConfig: SessionSchedulingConfig =
         SessionSchedulingConfig.newBuilder().build(),
 
+    // Notification CUJ configs.
+    val notificationSupportedPackageNames: List<String> = emptyList(),
+    val notificationResponseMaxCount: Int = 3,
+    val notificationMagicActionMaxCount: Int = 3,
+    val notificationRequestTimeoutMillis: Long = 4000,
+
     // Task infra configs.
     override val sessionFlag: SessionFlag = SessionFlag(),
 ) : CommonConfig
