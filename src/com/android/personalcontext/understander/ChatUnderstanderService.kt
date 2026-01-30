@@ -17,9 +17,9 @@
 package com.android.personalcontext.understander
 
 import android.service.personalcontext.hint.ChatMessageData
+import android.service.personalcontext.hint.ContentCaptureConversationEvent
+import android.service.personalcontext.hint.ContentCaptureConversationHint
 import android.service.personalcontext.hint.ContextHintWithSignature
-import android.service.personalcontext.hint.ConversationEvent
-import android.service.personalcontext.hint.ConversationHint
 import android.service.personalcontext.hint.HintFilter
 import android.service.personalcontext.insight.ContextInsight
 import android.service.personalcontext.insight.DisplayInsight
@@ -45,7 +45,9 @@ class ChatUnderstanderService : Hilt_ChatUnderstanderService() {
     @Inject @BackgroundExecutor lateinit var backgroundScope: CoroutineScope
 
     override fun onInitializeFilter(): HintFilter {
-        return HintFilter.Builder().addHintType(ConversationHint::class.java, true).build()
+        return HintFilter.Builder()
+            .addHintType(ContentCaptureConversationHint::class.java, true)
+            .build()
     }
 
     override fun onUnderstand(hints: List<ContextHintWithSignature>) {
@@ -58,9 +60,12 @@ class ChatUnderstanderService : Hilt_ChatUnderstanderService() {
             for (hint in hints) {
                 Log.i(TAG, "hintType=${hint.contextHint.hintType}")
                 when (val contextHint = hint.contextHint) {
-                    is ConversationHint -> {
+                    is ContentCaptureConversationHint -> {
                         val conversationEvent = contextHint.conversationEvent
-                        if (conversationEvent is ConversationEvent.ConversationUpdateEvent) {
+                        if (
+                            conversationEvent
+                                is ContentCaptureConversationEvent.ConversationUpdateEvent
+                        ) {
                             // chatMessages is the only field we handled in a conversationData for
                             // now
                             val conversationData = conversationEvent.conversationData
