@@ -81,6 +81,37 @@ class MagicRecallRetrievalFlowImpl @Inject internal constructor() : MagicRecallR
     }
 
     override fun getRetrieveResult(context: ProcessorContext): MagicRecallRetrievalResponse {
+        val (memoryDocumentRetrievalResponse, memoryDocumentRetrievalErrorCode) =
+            TaskUtils.getProducerOutputAndErrorCodeOrNull<MemoryDocumentRetrievalProducerOutput>(
+                MagicRecallRetrievalFlow.MAGIC_RECALL_RETRIEVAL_FLOW_NODE_NAME,
+                context,
+            ) ?: return MagicRecallRetrievalResponse()
+        if (memoryDocumentRetrievalResponse?.response == null) {
+            return MagicRecallRetrievalResponse(
+                nodeStatus =
+                    MagicRecallRetrievalNodesStatus(
+                        memoryDocumentRetrievalStatus =
+                            ProducerStatus(errorCode = memoryDocumentRetrievalErrorCode)
+                    )
+            )
+        }
+        val magicRecallResults = memoryDocumentRetrievalResponse.response.results
+        return MagicRecallRetrievalResponse(
+            results = magicRecallResults,
+            nodeStatus =
+                MagicRecallRetrievalNodesStatus(
+                    memoryDocumentRetrievalStatus =
+                        ProducerStatus(
+                            errorCode = memoryDocumentRetrievalErrorCode,
+                        )
+                ),
+            // TODO: Add additional result for Mini RG
+        )
+    }
+
+    private fun getMemoryDocumentRetrievalResult(
+        context: ProcessorContext
+    ): MagicRecallRetrievalResponse {
         val memoryDocumentRetrievalResponse =
             TaskUtils.getRequiredProducerOutput<MemoryDocumentRetrievalProducerOutput>(
                     MagicRecallRetrievalFlow.MAGIC_RECALL_RETRIEVAL_FLOW_NODE_NAME,
@@ -91,29 +122,5 @@ class MagicRecallRetrievalFlowImpl @Inject internal constructor() : MagicRecallR
             results = memoryDocumentRetrievalResponse.results
             // TODO: Add additional result for Mini RG
         )
-    }
-
-    override fun getRetrieveResultAndErrorCodeOrNull(
-        context: ProcessorContext
-    ): Pair<MagicRecallRetrievalResponse?, ProducerErrorCode?>? {
-        // TODO(b/453546528): Refactor the return value to a more accurate type.
-        val memoryDocumentRetrievalResponse =
-            TaskUtils.getProducerOutputAndErrorCodeOrNull<MemoryDocumentRetrievalProducerOutput>(
-                MagicRecallRetrievalFlow.MAGIC_RECALL_RETRIEVAL_FLOW_NODE_NAME,
-                context,
-            )
-        if (memoryDocumentRetrievalResponse == null) {
-            return null
-        }
-        val (producerOutput, errorCode) = memoryDocumentRetrievalResponse
-        val response = producerOutput?.response
-        if (response == null) {
-            return Pair(null, errorCode)
-        }
-
-        return MagicRecallRetrievalResponse(
-            results = response.results
-            // TODO: Add additional result for Mini RG
-        ) to errorCode
     }
 }

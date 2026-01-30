@@ -38,17 +38,6 @@ interface MagicRecallRetrievalFlow :
         MagicRecallRetrievalResponse,
     > {
 
-    /**
-     * Gets the retrieval result and error code from the graph. It could be used in bindInput lambda
-     * of the consumer node.
-     *
-     * @param context The processor context to get the retrieval result from.
-     * @return The retrieval result and error code as a pair of [Resp] and [ProducerErrorCode].
-     */
-    fun getRetrieveResultAndErrorCodeOrNull(
-        context: ProcessorContext
-    ): Pair<MagicRecallRetrievalResponse?, ProducerErrorCode?>?
-
     companion object {
         // The node group name for the magic recall retrieval flow.
         val MAGIC_RECALL_RETRIEVAL_FLOW_NODE_GROUP_NAME = NodeName("MagicRecallRetrievalFlow")
@@ -82,9 +71,6 @@ data class MagicRecallRetrievalRequest(
     // locale is not supported, will use "en" as the fallback.
     val locale: String? = null,
 
-    // The embedding of the query. If not set, will generate the embedding from the query.
-    val queryEmbedding: EmbeddingData? = null,
-
     // Data sources enabled. It is used to filter out specific Ephemeral data captured from
     // unenabled
     // data sources.
@@ -110,8 +96,9 @@ data class MagicRecallRetrievalRequest(
 
 data class MagicRecallRetrievalResponse(
     // The results of the search.
-    val results: List<MemorySearchResult> = emptyList()
+    val results: List<MemorySearchResult> = emptyList(),
     // TODO: Add additional result types for mini RG, etc.
+    val nodeStatus: MagicRecallRetrievalNodesStatus = MagicRecallRetrievalNodesStatus(),
 )
 
 data class MemoryEntityData(val id: String) : Document<MemoryEntityData> {
@@ -123,3 +110,14 @@ data class MemoryEntityData(val id: String) : Document<MemoryEntityData> {
     override val documentId: DocumentId<MemoryEntityData>
         get() = TYPE.createId(id)
 }
+
+data class MagicRecallRetrievalNodesStatus(
+  val memoryDocumentRetrievalStatus: ProducerStatus? = null,
+  val miniRgStatus: ProducerStatus? = null,
+  val postFilterStatus: ProducerStatus? = null,
+)
+
+data class ProducerStatus(
+  val errorCode: ProducerErrorCode? = null,
+  val producerOutputCount: Int = 0,
+)
