@@ -57,7 +57,7 @@ fun ChatCujScreen(viewModel: ChatCujViewModel = viewModel()) {
         }
         magicRecallResult?.let { result ->
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = "MR result=${result.temp}")
+            Text(text = "MR result=${result.response.temp}")
         }
 
         Spacer(modifier = Modifier.height(16.dp))

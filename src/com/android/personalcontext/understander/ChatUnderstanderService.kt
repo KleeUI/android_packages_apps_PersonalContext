@@ -27,9 +27,11 @@ import android.service.personalcontext.insight.InsightDisplayDetails
 import android.service.personalcontext.understander.ContextUnderstanderService
 import android.util.Log
 import com.android.personalcontext.dagger.BackgroundExecutor
-import com.android.personalcontext.magicrecall.data.RecallSuggestionResult
+import com.android.personalcontext.requesthandler.MagicActionHandler
 import com.android.personalcontext.requesthandler.MagicRecallHandler
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
+import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskResponse
+import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskResponse
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -42,6 +44,7 @@ import kotlinx.coroutines.launch
 class ChatUnderstanderService : Hilt_ChatUnderstanderService() {
 
     @Inject lateinit var magicRecallHandler: MagicRecallHandler
+    @Inject lateinit var magicActionHandler: MagicActionHandler
     @Inject @BackgroundExecutor lateinit var backgroundScope: CoroutineScope
 
     override fun onInitializeFilter(): HintFilter {
@@ -70,13 +73,23 @@ class ChatUnderstanderService : Hilt_ChatUnderstanderService() {
                                 chatMessagesProtoList.add(chatMessageProto)
                             }
 
-                            val deferredInsight: Deferred<ContextInsight?> = async {
+                            // MR
+                            val deferredMRInsight: Deferred<ContextInsight?> = async {
                                 magicRecallHandler
                                     .handleRequest(chatMessagesProtoList)
                                     ?.toDisplayInsight(hint)
                             }
-                            Log.i(TAG, "deferredInsight: $deferredInsight")
-                            deferredOutputInsights.add(deferredInsight)
+                            Log.i(TAG, "deferredMRInsight: $deferredMRInsight")
+                            deferredOutputInsights.add(deferredMRInsight)
+
+                            // MA
+                            val deferredMAInsight: Deferred<ContextInsight?> = async {
+                                magicActionHandler
+                                    .handleRequest(chatMessagesProtoList)
+                                    ?.toDisplayInsight(hint)
+                            }
+                            Log.i(TAG, "deferredMAInsight: $deferredMAInsight")
+                            deferredOutputInsights.add(deferredMAInsight)
                         }
                     }
                 }
@@ -93,8 +106,16 @@ class ChatUnderstanderService : Hilt_ChatUnderstanderService() {
         }
     }
 
-    fun RecallSuggestionResult.toDisplayInsight(hint: ContextHintWithSignature): DisplayInsight =
-        DisplayInsight.Builder(InsightDisplayDetails.Builder(this.temp).build())
+    fun ChatMagicRecallTaskResponse.toDisplayInsight(
+        hint: ContextHintWithSignature
+    ): DisplayInsight =
+        DisplayInsight.Builder(InsightDisplayDetails.Builder(this.response.temp).build())
+            .addOriginHint(hint)
+            .build()
+
+    // TODO: Real implementation
+    fun MagicActionsTaskResponse.toDisplayInsight(hint: ContextHintWithSignature): DisplayInsight =
+        DisplayInsight.Builder(InsightDisplayDetails.Builder("temp").build())
             .addOriginHint(hint)
             .build()
 
