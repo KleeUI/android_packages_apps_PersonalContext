@@ -16,8 +16,6 @@
 
 package com.android.personalcontext.safeparcel;
 
-import android.annotation.NonNull;
-import android.annotation.Nullable;
 import android.app.PendingIntent;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -27,6 +25,9 @@ import android.util.SparseArray;
 import android.util.SparseBooleanArray;
 import android.util.SparseIntArray;
 import android.util.SparseLongArray;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;

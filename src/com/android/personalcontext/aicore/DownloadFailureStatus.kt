@@ -24,7 +24,7 @@ import androidx.annotation.IntDef
     DownloadFailureStatus.NOT_ENOUGH_DISK_SPACE,
     DownloadFailureStatus.NETWORK_FAILURE,
     DownloadFailureStatus.DOWNLOADING,
-    DownloadFailureStatus.UNAVAILABLE
+    DownloadFailureStatus.UNAVAILABLE,
 )
 @Retention(AnnotationRetention.SOURCE)
 annotation class DownloadFailureStatus {
@@ -35,7 +35,8 @@ annotation class DownloadFailureStatus {
          * Sent when feature download could not succeed due to there being no available disk space
          * on the device.
          */
-        const val NOT_ENOUGH_DISK_SPACE = DownloadCallback.DOWNLOAD_FAILURE_STATUS_NOT_ENOUGH_DISK_SPACE
+        const val NOT_ENOUGH_DISK_SPACE =
+            DownloadCallback.DOWNLOAD_FAILURE_STATUS_NOT_ENOUGH_DISK_SPACE
 
         /** Sent when feature download could not succeed due to a network error. */
         const val NETWORK_FAILURE = DownloadCallback.DOWNLOAD_FAILURE_STATUS_NETWORK_FAILURE
@@ -47,8 +48,8 @@ annotation class DownloadFailureStatus {
         const val DOWNLOADING = DownloadCallback.DOWNLOAD_FAILURE_STATUS_DOWNLOADING
 
         /**
-         * Sent when feature download did not start due to errors (e.g. remote exception of
-         * features not available).
+         * Sent when feature download did not start due to errors (e.g. remote exception of features
+         * not available).
          */
         const val UNAVAILABLE = DownloadCallback.DOWNLOAD_FAILURE_STATUS_UNAVAILABLE
     }
