@@ -19,7 +19,7 @@ import android.Manifest
 import android.app.ondeviceintelligence.DownloadCallback
 import android.app.ondeviceintelligence.Feature
 import android.app.ondeviceintelligence.FeatureDetails
-import android.app.ondeviceintelligence.FeatureDetails.Status
+import com.android.personalcontext.aicore.Status
 import android.app.ondeviceintelligence.OnDeviceIntelligenceException
 import android.app.ondeviceintelligence.OnDeviceIntelligenceManager
 import android.app.ondeviceintelligence.ProcessingCallback

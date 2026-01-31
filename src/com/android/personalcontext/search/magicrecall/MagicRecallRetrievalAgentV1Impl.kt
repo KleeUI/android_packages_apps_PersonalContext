@@ -43,7 +43,6 @@ internal constructor(private val memorySearchAgent: MemorySearchAgent) : MagicRe
                         dateTimes = dateTimes,
                         isPrefixSearch = false,
                         locale = locale,
-                        queryEmbedding = queryEmbedding,
                         searchConfigs = SemanticSearchConfigs.getDefaultInstance(),
                         enableEntityTypeSpecificFiltering = enablePostProcessing,
                         skipEntityRetrieval = skipEntityRetrieval,

@@ -33,6 +33,7 @@ import com.android.personalcontext.shared.PreloadModelsRequestsProvider
 import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskRequest.MagicActionsE2ETaskRequest
 import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskRequest.MagicActionsTokenIntentTaskRequest
 import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskRequest.MagicActionsTokenParamsTaskRequest
+import com.android.personalcontext.task.producer.magicactions.MagicActionsPersonalContextProducerInput
 import com.android.personalcontext.task.producer.magicactions.ValidateClassificationProducerInput
 import com.android.personalcontext.task.producer.magicactions.ValidateClassificationProducerOutput
 import com.android.personalcontext.task.producer.model.ActionClassificationProducerInput
@@ -375,6 +376,9 @@ internal object MagicActionsProcessorNodes {
         }
     }
 
+    // TODO(b/476271157): implement node execution once Sian schema is figured out.
+    // The node is added but skipped for now as it's required for text
+    // classification & parsing
     fun getMagicActionsPersonalContextProcessorNode(pipelineType: PipelineType): Node =
         Node(
             MAGIC_ACTIONS_PERSONAL_CONTEXT_PROCESSOR_NODE_NAME,
@@ -447,10 +451,27 @@ internal object MagicActionsProcessorNodes {
                                     .skipPersonalContextQueries
                         }
 
-                    // TODO(b/476271157): implement node execution once Sian schema is figured out.
-                    // The node is added but skipped for now as it's required for text
-                    // classification & parsing
-                    SkipProducerInput()
+                    if (
+                        parameterExtractionResponse.any {
+                            it.actionExtractionDatasList.isNotEmpty()
+                        }
+                    ) {
+
+                        MagicActionsPersonalContextProducerInput(
+                            parameterExtractionResponse,
+                            skipPersonalContextQueries,
+                            emptyList(),
+                            keywordExtractionResponseMap ?: emptyMap(),
+                            // Pass in session id for logging purpose.
+                            processorContext.taskMetadata.sessionId,
+                        )
+                    } else {
+                        SkipProducerInput()
+                    }
                 },
         )
+
+    // TODO(b/476271157): return actual PersonalContext response once the node is implemented.
+    private fun ProcessorContext.toPersonalContextResponse():
+        List<ActionParamExtractionProto.ActionParamExtractionResponse>? = null
 }

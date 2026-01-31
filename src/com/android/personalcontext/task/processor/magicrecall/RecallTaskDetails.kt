@@ -16,6 +16,9 @@
 
 package com.android.personalcontext.task.processor.magicrecall
 
-data class RecallTaskDetails(val temp: String) {
-    // TODO(jiuyu): This is a temporary placeholder implementation.
-}
+import com.android.personalcontext.common.producer.ProducerErrorCode as IProducerErrorCode
+import com.android.personalcontext.shared.ProducerErrorCode
+
+data class RecallTaskDetails(
+    val memorySearchProducerErrorCode: IProducerErrorCode = ProducerErrorCode.UNKNOWN
+) {}

@@ -129,7 +129,7 @@
     <!-- Label for item in the notification shade action chip to get place recommendations from Gemini. [CHAR LIMIT=50] -->
     <string name="place_recommendation_title">Find restaurants</string>
     <!-- Accessibility description for an item in the notification shade action chip to get recommendations from an assistant. [CHAR LIMIT=NONE]-->
-    <string name="place_recommendation_description">Recommends a place</string>
+    <string name="place_recommendation_description">Recommends a place with <xliff:g id="assistant_app_name" example="Gemini">%1$s</xliff:g></string>
     <!-- Label for item in the action chip to start Gmail deeplinks. Search is a generic term. Prefer to be a verb. [CHAR LIMIT=50] -->
     <string name="open_email_title">Open Email</string>
     <!-- Accessibility description for an item in the action chip to search an email. [CHAR LIMIT=NONE]-->
@@ -177,4 +177,8 @@
     <string name="create_calendar_event_chip_location">Add <xliff:g id="location" example="Home">%1$s</xliff:g> to calendar</string>
     <!-- Action chip label for creating a calendar event with no specific details. [CHAR_LIMIT=30] -->
     <string name="create_calendar_event_chip_basic">Add to calendar</string>
+    <!-- Action chip label for asking Assistant queries [CHAR_LIMIT=80] -->
+    <string name="ask_assistant">Ask <xliff:g id="assistant_app_name" example="Gemini">%1$s</xliff:g>, <xliff:g id="query" example="Places to eat">%2$s</xliff:g> </string>
+    <!-- Fallback label when Assistant app name is unavailable for some reason [CHAR_LIMIT=40] -->
+    <string name="assistant">Assistant</string>
 </resources>

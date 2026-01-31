@@ -33,6 +33,7 @@ import com.android.personalcontext.search.magicrecall.MagicRecallRetrievalFlow
 import com.android.personalcontext.search.magicrecall.MagicRecallRetrievalRequest
 import com.android.personalcontext.shared.KeywordDateTimeUtils.getDateTimeFromQueryAndModelOutput
 import com.android.personalcontext.shared.PreloadModelsRequestsProvider
+import com.android.personalcontext.shared.ProducerErrorCode
 import com.android.personalcontext.task.producer.model.IntentKeywordExtractionInputType
 import com.android.personalcontext.task.producer.model.IntentKeywordExtractionOutputType
 import com.android.personalcontext.task.producer.model.IntentKeywordExtractionProducerInputWrapper
@@ -199,15 +200,17 @@ class ChatMagicRecallProcessor(
             "onResponse warmup: $temp1; intent_query:${temp2.intentQuery}; keyword_extraction:${temp3?.namedEntitiesList?.get(0)?.data}",
         )
 
-        val (magicRecallRetrievalResponse, memoryRetrievalErrorCode) =
-            magicRecallRetrievalFlow.getRetrieveResultAndErrorCodeOrNull(context) ?: Pair(null, null)
-        if (memoryRetrievalErrorCode != null) {
-            Log.e(TAG, "memoryRetrievalErrorCode: $memoryRetrievalErrorCode")
-        }
+        val magicRecallRetrievalResponse =
+            magicRecallRetrievalFlow.getRetrieveResult(context)
+        val memoryRetrievalNodeStatus =
+            magicRecallRetrievalResponse.nodeStatus.memoryDocumentRetrievalStatus
+
 
         return ChatMagicRecallTaskResponse(
             RecallSuggestionResult(magicRecallRetrievalResponse?.results?.firstOrNull()?.resultText ?: ""),
-            RecallTaskDetails("test recall task details"),
+            RecallTaskDetails(
+                memorySearchProducerErrorCode = memoryRetrievalNodeStatus?.errorCode ?: ProducerErrorCode.UNKNOWN,
+            ),
         )
     }
 

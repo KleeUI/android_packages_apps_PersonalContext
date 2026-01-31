@@ -15,7 +15,6 @@
  */
 package com.android.personalcontext.aicore
 
-import android.app.ondeviceintelligence.FeatureDetails.Status
 import kotlinx.coroutines.flow.Flow
 
 /** Defines common APIs for all endpoints. */

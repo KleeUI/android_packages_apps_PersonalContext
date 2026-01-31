@@ -101,6 +101,7 @@ android_library {
         "kotlinx-coroutines-core",
         "kotlinx_coroutines_guava",
         "kotlinx_coroutines",
+        "SystemUISharedLib",
     ],
 
     plugins: [
