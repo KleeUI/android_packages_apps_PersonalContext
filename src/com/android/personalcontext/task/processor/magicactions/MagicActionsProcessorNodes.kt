@@ -34,12 +34,14 @@ import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskR
 import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskRequest.MagicActionsTokenIntentTaskRequest
 import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskRequest.MagicActionsTokenParamsTaskRequest
 import com.android.personalcontext.task.producer.magicactions.MagicActionsPersonalContextProducerInput
+import com.android.personalcontext.task.producer.magicactions.MagicActionsPersonalContextProducerOutput
 import com.android.personalcontext.task.producer.magicactions.ValidateClassificationProducerInput
 import com.android.personalcontext.task.producer.magicactions.ValidateClassificationProducerOutput
 import com.android.personalcontext.task.producer.model.ActionClassificationProducerInput
 import com.android.personalcontext.task.producer.model.ActionClassificationProducerOutput
 import com.android.personalcontext.task.producer.model.ActionParamExtractionProducerInput
 import com.android.personalcontext.task.producer.model.ActionParamExtractionProducerOutput
+import com.android.personalcontext.task.producer.model.ActionParsingProducerInput
 import com.android.personalcontext.task.producer.model.IntentKeywordExtractionInputType
 import com.android.personalcontext.task.producer.model.IntentKeywordExtractionOutputType
 import com.android.personalcontext.task.producer.model.IntentKeywordExtractionProducerInputWrapper
@@ -530,6 +532,146 @@ internal object MagicActionsProcessorNodes {
             },
         )
 
+    fun getMagicActionsParserProcessorNode(pipelineType: PipelineType): Node =
+        Node(
+            MAGIC_ACTIONS_PARSER_PROCESSOR_NODE_NAME,
+            requiredSignals =
+                when (pipelineType) {
+                    PipelineType.E2E -> {
+                        listOf(
+                            NodeCompletion(MAGIC_ACTIONS_CLASSIFICATION_PROCESSOR_NODE_NAME),
+                            NodeCompletion(
+                                MAGIC_ACTIONS_VALIDATE_CLASSIFICATION_PROCESSOR_NODE_NAME
+                            ),
+                            NodeCompletion(MAGIC_ACTIONS_PARAM_EXTRACT_PROCESSOR_NODE_NAME),
+                            NodeCompletion(MAGIC_ACTIONS_PERSONAL_CONTEXT_PROCESSOR_NODE_NAME),
+                            NodeCompletion(MAGIC_ACTIONS_TEXT_CLASSIFIER_PROCESSOR_NODE_NAME),
+                        )
+                    }
+                    PipelineType.TOKEN_INTENT -> {
+                        listOf(
+                            NodeCompletion(MAGIC_ACTIONS_CLASSIFICATION_PROCESSOR_NODE_NAME),
+                            NodeCompletion(
+                                MAGIC_ACTIONS_VALIDATE_CLASSIFICATION_PROCESSOR_NODE_NAME
+                            ),
+                            NodeCompletion(MAGIC_ACTIONS_PARAM_EXTRACT_PROCESSOR_NODE_NAME),
+                        )
+                    }
+                    PipelineType.TOKEN_PARAM -> {
+                        listOf(
+                            NodeCompletion(MAGIC_ACTIONS_PARAM_EXTRACT_PROCESSOR_NODE_NAME),
+                            NodeCompletion(MAGIC_ACTIONS_PERSONAL_CONTEXT_PROCESSOR_NODE_NAME),
+                            NodeCompletion(MAGIC_ACTIONS_TEXT_CLASSIFIER_PROCESSOR_NODE_NAME),
+                        )
+                    }
+                },
+            nullableSignals =
+                when (pipelineType) {
+                    PipelineType.E2E -> {
+                        listOf(NodeCompletion(MAGIC_ACTIONS_KEYWORD_EXTRACTION_PROCESSOR_NODE_NAME))
+                    }
+                    PipelineType.TOKEN_INTENT -> {
+                        emptyList()
+                    }
+                    PipelineType.TOKEN_PARAM -> {
+                        listOf(NodeCompletion(MAGIC_ACTIONS_KEYWORD_EXTRACTION_PROCESSOR_NODE_NAME))
+                    }
+                },
+            buildInput = { processorContext ->
+                when (pipelineType) {
+                    PipelineType.E2E -> {
+                        val textClassifierResponse = processorContext.toTextClassifierResponse()
+                        val personalContextResponse = processorContext.toPersonalContextResponse()
+                        val sourceDataList =
+                            processorContext.getSourceDataListFromPersonalContextResponseIfPresent()
+                        val paramExtractResponse = processorContext.toParamExtractResponse()
+                        val rejectPastTime =
+                            TaskUtils.cast<MagicActionsE2ETaskRequest>(processorContext.taskRequest)
+                                .magicActionsRequestInput
+                                .rejectPastTime
+                        val surface =
+                            TaskUtils.cast<MagicActionsE2ETaskRequest>(processorContext.taskRequest)
+                                .magicActionsRequestInput
+                                .surface
+
+                        // Use Text Classifier Response if available then personal context if not,
+                        // and finally
+                        // parameter extraction if both are not available
+                        val response =
+                            textClassifierResponse
+                                ?: (personalContextResponse ?: paramExtractResponse)
+
+                        ActionParsingProducerInput(
+                            response,
+                            pipelineType,
+                            rejectPastTime = rejectPastTime,
+                            sourceDataList = sourceDataList,
+                            surface = surface,
+                            clientSessionId = processorContext.taskMetadata.sessionId.toString(),
+                        )
+                    }
+                    PipelineType.TOKEN_INTENT -> {
+                        val paramExtractResponse = processorContext.toParamExtractResponse()
+                        val trampolineActivitySessionId =
+                            TaskUtils.cast<MagicActionsTokenIntentTaskRequest>(
+                                    processorContext.taskRequest
+                                )
+                                .magicActionsRequestInput
+                                .trampolineActivitySessionId
+                        val showShortTitle =
+                            TaskUtils.cast<MagicActionsTokenIntentTaskRequest>(
+                                    processorContext.taskRequest
+                                )
+                                .magicActionsRequestInput
+                                .showShortTitle
+                        val surface =
+                            TaskUtils.cast<MagicActionsTokenIntentTaskRequest>(
+                                    processorContext.taskRequest
+                                )
+                                .magicActionsRequestInput
+                                .surface
+
+                        ActionParsingProducerInput(
+                            paramExtractResponse,
+                            pipelineType,
+                            trampolineActivitySessionId,
+                            showShortTitle,
+                            surface = surface,
+                            clientSessionId = processorContext.taskMetadata.sessionId.toString(),
+                        )
+                    }
+                    PipelineType.TOKEN_PARAM -> {
+                        val textClassifierResponse = processorContext.toTextClassifierResponse()
+                        val personalContextResponse = processorContext.toPersonalContextResponse()
+                        val sourceDataList =
+                            processorContext.getSourceDataListFromPersonalContextResponseIfPresent()
+                        val paramExtractResponse = processorContext.toParamExtractResponse()
+                        val surface =
+                            TaskUtils.cast<MagicActionsTokenParamsTaskRequest>(
+                                    processorContext.taskRequest
+                                )
+                                .magicActionsTokenParamsRequestInput
+                                .surface
+
+                        // Use Text Classifier Response if available then personal context if not,
+                        // and finally
+                        // parameter extraction if both are not available
+                        val response =
+                            textClassifierResponse
+                                ?: (personalContextResponse ?: paramExtractResponse)
+
+                        ActionParsingProducerInput(
+                            response,
+                            pipelineType,
+                            sourceDataList = sourceDataList,
+                            surface = surface,
+                            clientSessionId = processorContext.taskMetadata.sessionId.toString(),
+                        )
+                    }
+                }
+            },
+        )
+
     // TODO(b/476271157): return actual PersonalContext response once the node is implemented.
     private fun ProcessorContext.toPersonalContextResponse():
         List<ActionParamExtractionProto.ActionParamExtractionResponse>? = null
@@ -544,4 +686,11 @@ internal object MagicActionsProcessorNodes {
                 this,
             )
             .response
+
+    private fun ProcessorContext.getSourceDataListFromPersonalContextResponseIfPresent() =
+        TaskUtils.getProducerOutputOrNull<MagicActionsPersonalContextProducerOutput>(
+                MAGIC_ACTIONS_PERSONAL_CONTEXT_PROCESSOR_NODE_NAME,
+                this,
+            )
+            ?.sourceDataList ?: emptyList()
 }
