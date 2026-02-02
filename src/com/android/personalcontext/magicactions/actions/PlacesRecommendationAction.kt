@@ -43,7 +43,6 @@ import com.android.personalcontext.shared.attribution.AttributionUtils.toAttribu
 import com.android.personalcontext.shared.proto.ActionIntent
 import com.android.personalcontext.storage.proto.UserInteractionKtProto.SourceData
 import com.android.personalcontext.task.processor.magicactions.PipelineType
-import com.android.systemui.appfunctions.AppFunctionProxyConstants
 
 /** Action starting the default Assistant UI to recommend a place. */
 class PlacesRecommendationAction(
@@ -109,13 +108,13 @@ class PlacesRecommendationAction(
         val intentAction =
             Intent().apply {
                 putExtra(
-                    AppFunctionProxyConstants.EXTRA_EXECUTE_APP_FUNCTION_REQUEST,
+                    AppFunctionUtils.EXTRA_EXECUTE_APP_FUNCTION_REQUEST,
                     appFunctionExecutionInfo.toPlatformExecuteAppFunctionRequest(),
                 )
 
-                putExtra(AppFunctionProxyConstants.EXTRA_LAUNCH_PENDING_INTENT_FROM_RESPONSE, false)
+                putExtra(AppFunctionUtils.EXTRA_LAUNCH_PENDING_INTENT_FROM_RESPONSE, false)
 
-                setComponent(AppFunctionProxyConstants.PROXY_ACTIVITY_COMPONENT)
+                setComponent(AppFunctionUtils.PROXY_ACTIVITY_COMPONENT)
             }
 
         val attributionChipDataBuilder = AttributionChipData.newBuilder()
