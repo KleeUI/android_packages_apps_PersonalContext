@@ -24,6 +24,7 @@ import "model/proto/action_classification.proto";
 import "model/proto/action_param_extraction.proto";
 import "model/service/proto/osi_model_info.proto";
 import "model/proto/model_type.proto";
+import "model/proto/text_classifier.proto";
 
 option java_package = "com.android.personalcontext.model.service.proto";
 option java_outer_classname = "ModelRequestProto";
@@ -35,6 +36,7 @@ message NonLlmModelRequest {
     model.proto.IntentKeywordExtractionRequest intent_keyword_extraction_request = 3;
     model.proto.ActionClassificationRequest action_classification_request = 4;
     model.proto.ActionParamExtractionRequest action_param_extraction_request = 5;
+    model.proto.TextClassifierRequest text_classifier_request = 6;
   }
 }
 

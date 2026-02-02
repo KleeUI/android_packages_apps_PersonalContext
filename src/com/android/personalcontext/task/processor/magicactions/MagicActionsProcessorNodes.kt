@@ -45,6 +45,8 @@ import com.android.personalcontext.task.producer.model.IntentKeywordExtractionOu
 import com.android.personalcontext.task.producer.model.IntentKeywordExtractionProducerInputWrapper
 import com.android.personalcontext.task.producer.model.IntentKeywordExtractionProducerOutputWrapper
 import com.android.personalcontext.task.producer.model.ModelWarmupProducerInput
+import com.android.personalcontext.task.producer.model.ResolutionRequest
+import com.android.personalcontext.task.producer.model.TextClassifierProducerInput
 
 /** Object containing utility functions for processing magic action classification results. */
 internal object MagicActionsProcessorNodes {
@@ -65,6 +67,8 @@ internal object MagicActionsProcessorNodes {
         NodeName("magic_actions_keyword_extraction_processor_node_name")
     val MAGIC_ACTIONS_PERSONAL_CONTEXT_PROCESSOR_NODE_NAME: NodeName =
         NodeName("magic_actions_personal_context_processor_node_name")
+    val MAGIC_ACTIONS_TEXT_CLASSIFIER_PROCESSOR_NODE_NAME: NodeName =
+        NodeName("magic_actions_text_classifier_processor_node_name")
 
     fun getMagicActionsClassificationProcessorNode(pipelineType: PipelineType): Node =
         Node(
@@ -451,6 +455,9 @@ internal object MagicActionsProcessorNodes {
                                     .skipPersonalContextQueries
                         }
 
+                    // TODO(b/476271157): implement node execution once Sian schema is figured out.
+                    // The node is added but skipped for now as it's required for text
+                    // classification & parsing
                     if (
                         parameterExtractionResponse.any {
                             it.actionExtractionDatasList.isNotEmpty()
@@ -460,7 +467,7 @@ internal object MagicActionsProcessorNodes {
                         MagicActionsPersonalContextProducerInput(
                             parameterExtractionResponse,
                             skipPersonalContextQueries,
-                            emptyList(),
+                            eligibleDataSource = emptyList(),
                             keywordExtractionResponseMap ?: emptyMap(),
                             // Pass in session id for logging purpose.
                             processorContext.taskMetadata.sessionId,
@@ -471,7 +478,70 @@ internal object MagicActionsProcessorNodes {
                 },
         )
 
+    fun getMagicActionsTextClassifierProcessorNode(pipelineType: PipelineType): Node =
+        Node(
+            MAGIC_ACTIONS_TEXT_CLASSIFIER_PROCESSOR_NODE_NAME,
+            requiredSignals =
+                when (pipelineType) {
+                    PipelineType.E2E -> {
+                        listOf(
+                            NodeCompletion(MAGIC_ACTIONS_CLASSIFICATION_PROCESSOR_NODE_NAME),
+                            NodeCompletion(
+                                MAGIC_ACTIONS_VALIDATE_CLASSIFICATION_PROCESSOR_NODE_NAME
+                            ),
+                            NodeCompletion(MAGIC_ACTIONS_PARAM_EXTRACT_PROCESSOR_NODE_NAME),
+                            NodeCompletion(MAGIC_ACTIONS_PERSONAL_CONTEXT_PROCESSOR_NODE_NAME),
+                        )
+                    }
+                    PipelineType.TOKEN_INTENT -> {
+                        emptyList()
+                    }
+                    PipelineType.TOKEN_PARAM -> {
+                        listOf(
+                            NodeCompletion(MAGIC_ACTIONS_PARAM_EXTRACT_PROCESSOR_NODE_NAME),
+                            NodeCompletion(MAGIC_ACTIONS_PERSONAL_CONTEXT_PROCESSOR_NODE_NAME),
+                        )
+                    }
+                },
+            nullableSignals =
+                when (pipelineType) {
+                    PipelineType.E2E -> {
+                        listOf(NodeCompletion(MAGIC_ACTIONS_KEYWORD_EXTRACTION_PROCESSOR_NODE_NAME))
+                    }
+                    PipelineType.TOKEN_INTENT -> {
+                        emptyList()
+                    }
+                    PipelineType.TOKEN_PARAM -> {
+                        listOf(NodeCompletion(MAGIC_ACTIONS_KEYWORD_EXTRACTION_PROCESSOR_NODE_NAME))
+                    }
+                },
+            buildInput = { processorContext ->
+                // Use personal context response if available, else use param extract response
+                val response =
+                    processorContext.toPersonalContextResponse()
+                        ?: processorContext.toParamExtractResponse()
+                if (response.any { it.actionExtractionDatasList.isNotEmpty() }) {
+                    TextClassifierProducerInput(
+                        ResolutionRequest.ActionParamExtractionResolutionRequest(response)
+                    )
+                } else {
+                    SkipProducerInput()
+                }
+            },
+        )
+
     // TODO(b/476271157): return actual PersonalContext response once the node is implemented.
     private fun ProcessorContext.toPersonalContextResponse():
         List<ActionParamExtractionProto.ActionParamExtractionResponse>? = null
+
+    // TODO(b/476271157): return actual TextClassifier response once the node is implemented.
+    private fun ProcessorContext.toTextClassifierResponse():
+        List<ActionParamExtractionProto.ActionParamExtractionResponse>? = null
+
+    private fun ProcessorContext.toParamExtractResponse() =
+        TaskUtils.getRequiredProducerOutput<ActionParamExtractionProducerOutput>(
+                MAGIC_ACTIONS_PARAM_EXTRACT_PROCESSOR_NODE_NAME,
+                this,
+            )
+            .response
 }

@@ -67,4 +67,9 @@ interface ProducerModule {
     fun bindActionParamExtractorProducer(
         actionParamExtractorProducer: ActionParamExtractionProducer
     ): Producer
+
+    @Binds
+    @IntoMap
+    @LazyClassKey(TextClassifierProducerInput::class)
+    fun bindsTextClassifierProducer(textClassifierProducer: TextClassifierProducer): Producer
 }
