@@ -22,6 +22,7 @@ import com.android.personalcontext.common.task.SessionType
 import com.android.personalcontext.common.task.SkippingTaskRequest
 import com.android.personalcontext.common.task.TaskManager
 import com.android.personalcontext.common.task.TaskName
+import com.android.personalcontext.common.task.waitUntilCompleted
 import com.android.personalcontext.config.magicactions.MagicActionsConfig
 import com.android.personalcontext.magicactions.util.MagicActionsUtils.getActionsSkipReason
 import com.android.personalcontext.model.proto.ActionClassificationProto.ActionClassificationRequest
@@ -33,6 +34,7 @@ import com.android.personalcontext.task.processor.chatintentclassification.ChatI
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationResponse
 import com.android.personalcontext.task.processor.magicactions.MagicActionsRequestInput
 import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskRequest
+import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskResponse
 import com.android.personalcontext.task.processor.magicactions.Surface
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.minutes
@@ -44,7 +46,10 @@ internal constructor(
     private val taskManager: TaskManager,
     private val magicActionsConfig: MagicActionsConfig,
 ) {
-    suspend fun handleRequest(messages: List<ChatMessage>, packageName: String = "") {
+    suspend fun handleRequest(
+        messages: List<ChatMessage>,
+        packageName: String = "",
+    ): MagicActionsTaskResponse? {
         val chatMessagesToSubmit =
             ChatMessages.newBuilder()
                 .addAllChatMessages(messages.takeLast(MAX_MAGIC_ACTIONS_MESSAGES_COUNT))
@@ -107,6 +112,18 @@ internal constructor(
             },
         )
         taskManager.sealSession(magicActionSessionView.sessionId)
+
+        val sessionResults = magicActionSessionView.waitUntilCompleted()
+        val sessionStatus = magicActionSessionView.sessionMetadata
+        val magicActionTaskResponse =
+            sessionResults.getTaskResponseOrNull<MagicActionsTaskResponse>(
+                AMBIENT_CUE_MAGIC_ACTIONS_TASK_NAME
+            )
+        Log.i(TAG, "sessionResults: $sessionResults")
+        Log.i(TAG, "sessionStatus: $sessionStatus")
+        Log.i(TAG, "magicActionTaskResponse: $magicActionTaskResponse")
+
+        return magicActionTaskResponse
     }
 
     private fun getExcludedActionTypes(packageName: String): List<ActionType> {

@@ -18,10 +18,10 @@ package com.android.personalcontext.app.debug
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.android.personalcontext.magicrecall.data.RecallSuggestionResult
 import com.android.personalcontext.requesthandler.MagicActionHandler
 import com.android.personalcontext.requesthandler.MagicRecallHandler
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
+import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskResponse
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -38,8 +38,9 @@ constructor(
     private val magicActionHandler: MagicActionHandler,
 ) : ViewModel() {
 
-    private val _magicRecallResult = MutableStateFlow<RecallSuggestionResult?>(null)
-    val magicRecallResult: StateFlow<RecallSuggestionResult?> = _magicRecallResult.asStateFlow()
+    private val _magicRecallResult = MutableStateFlow<ChatMagicRecallTaskResponse?>(null)
+    val magicRecallResult: StateFlow<ChatMagicRecallTaskResponse?> =
+        _magicRecallResult.asStateFlow()
 
     fun onMagicRecallClicked(query: String) {
         viewModelScope.launch(Dispatchers.IO) {
