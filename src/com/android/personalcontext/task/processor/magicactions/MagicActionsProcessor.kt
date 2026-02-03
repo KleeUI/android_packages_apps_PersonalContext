@@ -45,6 +45,8 @@ class MagicActionsProcessor(
                 getMagicActionsParamExtractProcessorNode(pipelineType = PipelineType.E2E),
                 getMagicActionsKeywordExtractionProcessorNode(pipelineType = PipelineType.E2E),
                 getMagicActionsPersonalContextProcessorNode(pipelineType = PipelineType.E2E),
+                getMagicActionsTextClassifierProcessorNode(pipelineType = PipelineType.E2E),
+                getMagicActionsParserProcessorNode(pipelineType = PipelineType.E2E),
             )
         }
 

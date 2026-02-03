@@ -24,6 +24,7 @@ import "model/proto/action_classification.proto";
 import "model/proto/action_param_extraction.proto";
 import "model/service/proto/osi_model_info.proto";
 import "model/proto/model_type.proto";
+import "model/proto/text_classifier.proto";
 
 option java_package = "com.android.personalcontext.model.service.proto";
 option java_outer_classname = "ModelResponseProto";
@@ -35,6 +36,7 @@ message NonLlmModelResponse {
     model.proto.IntentKeywordExtractionResponse intent_keyword_extraction_response = 3;
     model.proto.ActionClassificationResponse action_classification_response = 4;
     model.proto.ActionParamExtractionResponse action_param_extraction_response = 5;
+    model.proto.TextClassifierResponse text_classifier_response = 6;
   }
   // TODO(jiuyu): error code
 }
@@ -50,4 +52,5 @@ message InferenceResponse {
   model.proto.ModelType model_type = 2;
   ModelResponse model_response = 3;
   string model_version = 4;
+  bool canceled = 5;
 }

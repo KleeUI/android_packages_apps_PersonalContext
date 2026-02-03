@@ -16,6 +16,9 @@
 
 package com.android.personalcontext.magicactions.appfunctions
 
+import android.app.PendingIntent
+import android.app.appfunctions.ExecuteAppFunctionRequest as PlatformExecuteAppFunctionRequest
+import android.content.ComponentName
 import android.util.Slog
 import androidx.appfunctions.AppFunctionData
 import androidx.appfunctions.AppFunctionManager
@@ -26,6 +29,29 @@ import kotlinx.coroutines.flow.first
 
 object AppFunctionUtils {
     const val TAG = "AppFunctionUtils"
+
+    // TODO: b/480865961 - Remove these constants once a workaround for depending on SysUISharedLib
+    //                     is available.
+    val PROXY_ACTIVITY_COMPONENT =
+        ComponentName(
+            "com.android.systemui",
+            "com.android.systemui.appfunctions.trampoline.AppFunctionExecutorProxy",
+        )
+
+    /**
+     * Intent extra used to specify the AppFunction request to be executed. The data type expected
+     * is of [PlatformExecuteAppFunctionRequest] which is parcelable and must be added using a
+     * putExtra(key, value) which automatically handles parcelables.
+     */
+    const val EXTRA_EXECUTE_APP_FUNCTION_REQUEST = "EXTRA_EXECUTE_APP_FUNCTION_REQUEST"
+
+    /**
+     * Intent extra used to specify the AppFunction response will return a [PendingIntent] which
+     * would need to be processed and launched. Handlers are recommended to validate that
+     * [PendingIntent.isActivity] holds true prior to calling [PendingIntent.send]
+     */
+    const val EXTRA_LAUNCH_PENDING_INTENT_FROM_RESPONSE =
+        "EXTRA_LAUNCH_PENDING_INTENT_FROM_RESPONSE"
 
     // Return the first and singular matching AppFunction for a given search spec or null.
     suspend fun getAppFunctionMetadataOrNull(
