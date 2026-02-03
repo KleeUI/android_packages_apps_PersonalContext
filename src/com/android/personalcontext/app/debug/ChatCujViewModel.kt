@@ -20,8 +20,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.personalcontext.notification.proto.ChatNotificationMessages
 import com.android.personalcontext.notification.proto.NotificationSuggestionRequest
-import com.android.personalcontext.requesthandler.MagicActionHandler
-import com.android.personalcontext.requesthandler.MagicRecallHandler
+import com.android.personalcontext.requesthandler.ChatMagicActionRequestHandler
+import com.android.personalcontext.requesthandler.ChatMagicRecallRequestHandler
 import com.android.personalcontext.requesthandler.NotificationRequestHandler
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
 import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskResponse
@@ -37,8 +37,8 @@ import kotlinx.coroutines.launch
 class ChatCujViewModel
 @Inject
 constructor(
-    private val magicRecallHandler: MagicRecallHandler,
-    private val magicActionHandler: MagicActionHandler,
+    private val magicRecallHandler: ChatMagicRecallRequestHandler,
+    private val magicActionHandler: ChatMagicActionRequestHandler,
     private val notificationHandler: NotificationRequestHandler,
 ) : ViewModel() {
 

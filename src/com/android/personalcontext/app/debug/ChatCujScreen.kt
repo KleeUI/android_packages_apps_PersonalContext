@@ -52,8 +52,11 @@ fun ChatCujScreen(viewModel: ChatCujViewModel = viewModel()) {
             label = { Text("Enter custom query (optional)") },
             modifier = Modifier.fillMaxWidth(),
         )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
         Button(onClick = { viewModel.onMagicRecallClicked(inputText) }) {
-            Text("Trigger Magic Recall")
+            Text("Trigger Magic Recall from Chat")
         }
         magicRecallResult?.let { result ->
             Spacer(modifier = Modifier.height(8.dp))
@@ -62,7 +65,9 @@ fun ChatCujScreen(viewModel: ChatCujViewModel = viewModel()) {
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Button(onClick = { viewModel.onMagicActionClicked() }) { Text("Trigger Magic Action") }
+        Button(onClick = { viewModel.onMagicActionClicked() }) {
+            Text("Trigger Magic Action from Chat")
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
 

@@ -27,8 +27,8 @@ import android.service.personalcontext.insight.InsightDisplayDetails
 import android.service.personalcontext.understander.ContextUnderstanderService
 import android.util.Log
 import com.android.personalcontext.dagger.BackgroundExecutor
-import com.android.personalcontext.requesthandler.MagicActionHandler
-import com.android.personalcontext.requesthandler.MagicRecallHandler
+import com.android.personalcontext.requesthandler.ChatMagicActionRequestHandler
+import com.android.personalcontext.requesthandler.ChatMagicRecallRequestHandler
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
 import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskResponse
 import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskResponse
@@ -43,8 +43,8 @@ import kotlinx.coroutines.launch
 @AndroidEntryPoint(ContextUnderstanderService::class)
 class ChatUnderstanderService : Hilt_ChatUnderstanderService() {
 
-    @Inject lateinit var magicRecallHandler: MagicRecallHandler
-    @Inject lateinit var magicActionHandler: MagicActionHandler
+    @Inject lateinit var magicRecallHandler: ChatMagicRecallRequestHandler
+    @Inject lateinit var magicActionHandler: ChatMagicActionRequestHandler
     @Inject @BackgroundExecutor lateinit var backgroundScope: CoroutineScope
 
     override fun onInitializeFilter(): HintFilter {
