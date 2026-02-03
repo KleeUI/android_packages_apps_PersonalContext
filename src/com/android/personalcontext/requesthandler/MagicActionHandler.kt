@@ -87,7 +87,10 @@ internal constructor(
                     getActionsSkipReason(detectedLanguage, intentClassificationResult)
                 if (actionSkipReason != null) {
                     SkippingTaskRequest(actionSkipReason).also {
-                        Log.i(TAG, "MAGIC_ACTION for ambient cue is not triggered, Skip")
+                        Log.i(
+                            TAG,
+                            "MAGIC_ACTION for ambient cue is not triggered. Skip reason=$actionSkipReason",
+                        )
                     }
                 } else {
                     MagicActionsTaskRequest.MagicActionsE2ETaskRequest(

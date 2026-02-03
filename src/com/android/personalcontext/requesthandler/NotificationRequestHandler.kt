@@ -134,7 +134,10 @@ internal constructor(
                     getActionsSkipReason(detectedLanguage, intentClassificationResult)
 
                 if (actionSkipReason != null) {
-                    Log.i(TAG, "MAGIC_ACTION for notification suggestions is not triggered, Skip")
+                    Log.i(
+                        TAG,
+                        "MAGIC_ACTION for notification suggestions is not triggered. Skip reason=$actionSkipReason",
+                    )
                     SkippingTaskRequest(actionSkipReason)
                 } else {
                     MagicActionsTaskRequest.MagicActionsE2ETaskRequest(
