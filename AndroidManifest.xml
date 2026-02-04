@@ -36,6 +36,15 @@
         </service>
 
         <service
+            android:name=".understander.NotificationUnderstanderService"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.personalcontext.UnderstanderService" />
+            </intent-filter>
+        </service>
+
+        <service
             android:name=".understander.TextClassifierUnderstanderService"
             android:enabled="true"
             android:exported="true">

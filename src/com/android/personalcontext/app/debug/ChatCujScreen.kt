@@ -57,11 +57,23 @@ fun ChatCujScreen(viewModel: ChatCujViewModel = viewModel()) {
         }
         magicRecallResult?.let { result ->
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = "MR result=${result.temp}")
+            Text(text = "MR result=${result.response.temp}")
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
         Button(onClick = { viewModel.onMagicActionClicked() }) { Text("Trigger Magic Action") }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Button(onClick = { viewModel.onNotificationMRClicked() }) {
+            Text("Trigger Magic Recall from Notification")
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Button(onClick = { viewModel.onNotificationMAClicked() }) {
+            Text("Trigger Magic Action from Notification")
+        }
     }
 }

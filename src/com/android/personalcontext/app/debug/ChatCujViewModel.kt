@@ -18,10 +18,13 @@ package com.android.personalcontext.app.debug
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.android.personalcontext.magicrecall.data.RecallSuggestionResult
+import com.android.personalcontext.notification.proto.ChatNotificationMessages
+import com.android.personalcontext.notification.proto.NotificationSuggestionRequest
 import com.android.personalcontext.requesthandler.MagicActionHandler
 import com.android.personalcontext.requesthandler.MagicRecallHandler
+import com.android.personalcontext.requesthandler.NotificationRequestHandler
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
+import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskResponse
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -36,10 +39,12 @@ class ChatCujViewModel
 constructor(
     private val magicRecallHandler: MagicRecallHandler,
     private val magicActionHandler: MagicActionHandler,
+    private val notificationHandler: NotificationRequestHandler,
 ) : ViewModel() {
 
-    private val _magicRecallResult = MutableStateFlow<RecallSuggestionResult?>(null)
-    val magicRecallResult: StateFlow<RecallSuggestionResult?> = _magicRecallResult.asStateFlow()
+    private val _magicRecallResult = MutableStateFlow<ChatMagicRecallTaskResponse?>(null)
+    val magicRecallResult: StateFlow<ChatMagicRecallTaskResponse?> =
+        _magicRecallResult.asStateFlow()
 
     fun onMagicRecallClicked(query: String) {
         viewModelScope.launch(Dispatchers.IO) {
@@ -56,6 +61,18 @@ constructor(
     fun onMagicActionClicked() {
         viewModelScope.launch(Dispatchers.IO) {
             magicActionHandler.handleRequest(buildSampleMAChatMessages())
+        }
+    }
+
+    fun onNotificationMRClicked() {
+        viewModelScope.launch(Dispatchers.IO) {
+            notificationHandler.handleRequest(buildSampleMRNotificationRequest())
+        }
+    }
+
+    fun onNotificationMAClicked() {
+        viewModelScope.launch(Dispatchers.IO) {
+            notificationHandler.handleRequest(buildSampleMANotificationRequest())
         }
     }
 
@@ -160,5 +177,41 @@ constructor(
                     .build(),
             )
         return chatMessagesList
+    }
+
+    private fun buildSampleMRNotificationRequest(): NotificationSuggestionRequest {
+        val chatNotificationMessages =
+            ChatNotificationMessages.newBuilder()
+                .setSbnKey("sbnKey")
+                .setPackageName("fake.package.name")
+                .setPostTimeMs(System.currentTimeMillis())
+                .addAllChatMessages(buildSampleMRChatMessages())
+                .build()
+        return NotificationSuggestionRequest.newBuilder()
+            .setChatNotificationMessages(chatNotificationMessages)
+            .build()
+    }
+
+    private fun buildSampleMANotificationRequest(): NotificationSuggestionRequest {
+        val chatMessagesList: List<ChatMessage> =
+            listOf(
+                ChatMessage.newBuilder()
+                    .apply {
+                        authorName = "Fred"
+                        isOutgoingMessage = false
+                        text = "See you at Panera Bread on Friday 11:00am"
+                    }
+                    .build()
+            )
+        val chatNotificationMessages =
+            ChatNotificationMessages.newBuilder()
+                .setSbnKey("sbnKey")
+                .setPackageName("fake.package.name")
+                .setPostTimeMs(System.currentTimeMillis())
+                .addAllChatMessages(chatMessagesList)
+                .build()
+        return NotificationSuggestionRequest.newBuilder()
+            .setChatNotificationMessages(chatNotificationMessages)
+            .build()
     }
 }
