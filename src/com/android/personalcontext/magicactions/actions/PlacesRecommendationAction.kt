@@ -20,6 +20,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.graphics.drawable.Icon
 import android.provider.Settings
 import android.util.Slog
 import androidx.appfunctions.AppFunctionData
@@ -105,7 +106,7 @@ class PlacesRecommendationAction(
             appContext.getString(R.string.place_recommendation_description, assistantAppName)
         val assistantIconInfo = getIconInfoForCurrentAssistant(applicationInfo)
 
-        val intentAction =
+        val launchIntent =
             Intent().apply {
                 putExtra(
                     AppFunctionUtils.EXTRA_EXECUTE_APP_FUNCTION_REQUEST,
@@ -125,8 +126,9 @@ class PlacesRecommendationAction(
         return ActionData(
             actionType = actionType,
             text = title,
+            icon = Icon.createWithResource(assistantIconInfo.packageName, assistantIconInfo.id),
             description = description,
-            intent = Intent(),
+            intent = launchIntent,
             actionIntent = ActionIntent.getDefaultInstance(),
             remoteAction = null,
             attributionDialogData =

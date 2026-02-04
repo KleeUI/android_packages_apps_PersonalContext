@@ -19,6 +19,7 @@ package com.android.personalcontext.magicactions.actions
 import android.app.RemoteAction
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.os.Bundle
 import com.android.personalcontext.attribution.proto.AttributionChipData
 import com.android.personalcontext.attribution.proto.AttributionDialogData
@@ -36,6 +37,7 @@ import com.android.personalcontext.storage.proto.UserInteractionKtProto.SourceDa
 class ActionDataBuilder(private val appContext: Context) {
     var actionType: ActionType? = null
     var text: String = ""
+    var icon: Icon? = null
     var description: String = ""
     var intent: Intent? = null
     var packageResolveIntent: Intent? = null
@@ -74,6 +76,7 @@ class ActionDataBuilder(private val appContext: Context) {
         // Use requireNotNull for clean, concise validation of required fields
         val confirmedActionType = requireNotNull(actionType) { "actionType must be set." }
         val confirmedText = requireNotNull(text) { "text must be set." }
+        val confirmedIcon = requireNotNull(icon) { "Icon must be set" }
         val confirmedDescription = requireNotNull(description) { "description must be set." }
         val confirmedIntent = requireNotNull(intent) { "intent must be set." }
         val confirmedActionIntent = requireNotNull(actionIntent) { "actionIntent must be set." }
@@ -108,6 +111,7 @@ class ActionDataBuilder(private val appContext: Context) {
         return ActionData(
             actionType = confirmedActionType,
             text = confirmedText,
+            icon = confirmedIcon,
             description = confirmedDescription,
             intent = confirmedIntent,
             actionIntent = confirmedActionIntent,

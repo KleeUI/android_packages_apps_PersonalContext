@@ -66,14 +66,21 @@ data class OpenMapsAction(
                 data = queryLocation.toUri()
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-        val bestMatchAppName = RemoteActionUtils.getBestMatchAppName(appContext, intent)
-        if (bestMatchAppName == null) return null
+        val bestMatchResolveInfo = RemoteActionUtils.getBestMatchResolveInfo(appContext, intent)
+
+        if (bestMatchResolveInfo == null) {
+            return null
+        }
+        val icon = iconFromResolveInfo(bestMatchResolveInfo)
+        val bestMatchAppName = bestMatchResolveInfo.loadLabel(appContext.packageManager).toString()
+
         val description = appContext.getString(R.string.open_map_description, bestMatchAppName)
 
         val actionDataBuilder =
             ActionDataBuilder(appContext).apply {
                 this.actionType = actionType
                 this.text = title
+                this.icon = icon
                 this.description = description
                 this.requestCode = Intent.ACTION_VIEW.hashCode()
                 this.sourceDataList = sourceDataList
@@ -118,11 +125,12 @@ data class OpenMapsAction(
         if (imageByteString != null) {
             builder.setChipImage(imageByteString)
         }
-
         val attributionChipData = builder.build()
+
         return ActionData(
             actionType = actionType,
             text = title,
+            icon = icon,
             description = description,
             intent = intent,
             actionIntent =

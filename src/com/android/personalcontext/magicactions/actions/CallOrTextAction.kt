@@ -31,6 +31,7 @@ import com.android.personalcontext.magicactions.actions.Parameters.CallOrTextPar
 import com.android.personalcontext.magicactions.util.IconInfo
 import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionType
 import com.android.personalcontext.search.AttributionInfo
+import com.android.personalcontext.shared.RemoteActionUtils
 import com.android.personalcontext.shared.RemoteActionUtils.buildRemoteAction
 import com.android.personalcontext.shared.attribution.AttributionUtils.createAttributionPendingIntent
 import com.android.personalcontext.shared.attribution.AttributionUtils.toAttributionDialogDataProto
@@ -79,6 +80,23 @@ class CallOrTextAction(
                 }
             }
 
+        val targetIntent =
+            when (parameters.method) {
+                CallOrTextMethod.CALL -> {
+                    Intent(Intent.ACTION_DIAL)
+                }
+                CallOrTextMethod.TEXT -> {
+                    Intent(Intent.ACTION_SENDTO).apply { data = "smsto:".toUri() }
+                }
+            }
+
+        val bestMatchResolveInfo =
+            RemoteActionUtils.getBestMatchResolveInfo(appContext, targetIntent)
+        if (bestMatchResolveInfo == null) {
+            return null
+        }
+        val icon = iconFromResolveInfo(bestMatchResolveInfo)
+
         // Set trampoline activity intent for PipelineType.TOKEN_INTENT.
         if (pipelineType == PipelineType.TOKEN_INTENT) {
             if (trampolineActivitySessionId == null) return null
@@ -90,19 +108,11 @@ class CallOrTextAction(
                         putLong(Action.ACTION_KEY, actionType.number.toLong())
                     },
                 )
-            val targetIntent =
-                when (parameters.method) {
-                    CallOrTextMethod.CALL -> {
-                        Intent(Intent.ACTION_DIAL)
-                    }
-                    CallOrTextMethod.TEXT -> {
-                        Intent(Intent.ACTION_SENDTO).apply { data = "smsto:".toUri() }
-                    }
-                }
-            val activityInfo = targetIntent.resolveActivityInfo(appContext.packageManager, 0)
+
             return ActionData(
                 actionType = actionType,
                 text = title,
+                icon = icon,
                 description = description,
                 intent = trampolineActivityIntent,
                 actionIntent = ActionIntent.newBuilder().build(),
@@ -111,7 +121,7 @@ class CallOrTextAction(
                         appContext,
                         title,
                         description,
-                        activityInfo = activityInfo,
+                        activityInfo = bestMatchResolveInfo.activityInfo,
                         iconInfo =
                             when (parameters.method) {
                                 CallOrTextMethod.CALL ->
@@ -194,7 +204,7 @@ class CallOrTextAction(
                 appContext,
                 title,
                 description,
-                activityInfo = intent.resolveActivityInfo(appContext.packageManager, 0),
+                activityInfo = bestMatchResolveInfo.activityInfo,
                 iconInfo =
                     when (parameters.method) {
                         CallOrTextMethod.CALL -> IconInfo(R.drawable.gs_call_vd_theme_24, "")
@@ -210,6 +220,7 @@ class CallOrTextAction(
         return ActionData(
             actionType = actionType,
             text = title,
+            icon = icon,
             description = description,
             intent = intent,
             actionIntent = actionIntent,

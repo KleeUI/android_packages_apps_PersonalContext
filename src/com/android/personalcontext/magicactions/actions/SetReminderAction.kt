@@ -87,6 +87,7 @@ data class SetReminderAction(
             Slog.d(TAG, "No Reminder app found")
             return null
         }
+        val icon = iconFromResolveInfo(bestMatchResolveInfo)
 
         if (
             checkAppUsage &&
@@ -108,16 +109,12 @@ data class SetReminderAction(
             ActionDataBuilder(appContext).apply {
                 this.actionType = actionType
                 this.text = title
+                this.icon = icon
                 this.description = description
                 this.enableOneTapForCueBar = true
                 this.sourceDataList = sourceDataList
                 this.parameters = parameters
             }
-
-        // If a reminder app is not installed, return null.
-        if (RemoteActionUtils.getBestMatchResolveInfo(appContext, intent) == null) {
-            return null
-        }
 
         if (pipelineType == PipelineType.TOKEN_INTENT) {
             if (trampolineActivitySessionId == null) return null
@@ -194,6 +191,7 @@ data class SetReminderAction(
         return ActionData(
             actionType = actionType,
             text = title,
+            icon = icon,
             description = description,
             intent = intent,
             actionIntent = actionIntent,
