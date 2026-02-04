@@ -22,12 +22,52 @@ import com.android.personalcontext.search.EntityResultData
 import com.android.personalcontext.search.MemoryResult
 import com.android.personalcontext.shared.proto.EntityCategoryProto.MemoryEntityCategory.EntityCategory
 import com.android.personalcontext.shared.proto.IntentDataTypeProto.IntentDataTypeMessage.IntentDataType
+import com.android.personalcontext.storage.appsearch.documents.MemoryDocument
+import com.android.personalcontext.storage.appsearch.documents.MemoryMetadata
+import com.android.personalcontext.storage.appsearch.documents.MemoryWrapperDocument
+import com.android.personalcontext.storage.common.MemoryEntityData
 import com.android.personalcontext.storage.config.DataSource
 import com.android.personalcontext.storage.proto.MemoryProto.ServingState
 import com.android.personalcontext.storage.proto.MemoryProto.TimeRange
 
 /** Manages L1+ Memory read/write via AppSearch. */
 interface MemoryAppSearchManager {
+    /**
+     * Insert or update a memory wrapper document.
+     *
+     * PLEASE DO NOT directly call it for index, call [MemoryIndexManager.indexMemory] instead.
+     */
+    suspend fun insertMemory(memoryWrapperDocument: MemoryWrapperDocument)
+
+    /**
+     * Get all memories and associated entities.
+     *
+     * @param fillEmbeddings Whether to also fetch embeddings. If call it mainly for display, do not
+     *   fetch embeddings, embeddings will use a lot of RAM.
+     */
+    suspend fun getAll(fillEmbeddings: Boolean = true): List<MemoryWrapperDocument>
+
+    /** Gets all memories metadata. */
+    suspend fun getAllMemoryMetadata(): List<MemoryMetadata>
+
+    /** Gets all memory entity metadata (include entityId and parentMemoryId). */
+    suspend fun getAllMemoryEntityMetadata(): List<MemoryEntityData>
+
+    /** Delete memories and associated entities. */
+    suspend fun deleteMemory(memoryIds: List<String>)
+
+    /** Delete L1 entity by entity ID. Used to clear orphan entities left by unexpected errors. */
+    suspend fun deleteEntityByEntityIDs(entityIds: List<String>)
+
+    /** Delete all memories and associated entities. */
+    suspend fun deleteAll()
+
+    /** Update the memory metadata. */
+    suspend fun updateMemoryMetadata(
+        id: String,
+        toUpdatedMemoryMetadata: (MemoryDocument) -> MemoryMetadata,
+    )
+
     /** Search for memories by text and embedding to support the first step of two-step search. */
     suspend fun searchOnMemory(
         query: String?,

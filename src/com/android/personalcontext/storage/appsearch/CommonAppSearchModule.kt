@@ -30,4 +30,6 @@ interface CommonAppSearchModule {
     fun bindAppSearchSessionProvider(impl: AppSearchSessionProviderImpl): AppSearchSessionProvider
 
     @Binds fun bindMemoryIndexManager(impl: MemoryIndexManagerImpl): MemoryIndexManager
+
+    @Binds fun bindL0DataReaderImpl(impl: L0DataReaderImpl): L0DataReader
 }

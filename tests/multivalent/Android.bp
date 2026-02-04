@@ -21,6 +21,7 @@ android_robolectric_test {
     srcs: ["src/**/*.kt"],
     java_resource_dirs: ["config"],
     static_libs: [
+        "PersonalContextLib",
         "flag-junit-base",
         "flag-junit",
         "hilt_android_testing",

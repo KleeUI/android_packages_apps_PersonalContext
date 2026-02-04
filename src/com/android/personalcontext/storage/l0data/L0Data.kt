@@ -53,7 +53,7 @@ sealed interface L0Data : MgHashable, L0DataKey {
     // memory for Memory Retrieval or Response Generation.
     val rawText: String
     // The deeplink of the data.
-    val deeplink: String
+    val deeplink: String?
 
     fun key(): L0DataKey = L0DataKeyImpl(id, l0DataNamespace)
 

@@ -51,6 +51,8 @@ enum class DataSource(
 enum class L0DataNamespace {
     // L1 memory of unknown type will be cleared during sync.
     UNKNOWN,
+    // Email message.
+    EMAIL,
     // Android message.
     MESSAGE,
     PRELOAD_MESSAGE;
@@ -78,10 +80,16 @@ enum class DataSourceMode {
 
 object L0DataTypeUtils {
     private val L0_DATA_TYPE_TO_PROD_NAMESPACES: Map<DataSource, L0DataNamespace> =
-        mapOf(DataSource.MESSAGE to L0DataNamespace.MESSAGE)
+        mapOf(
+            DataSource.MESSAGE to L0DataNamespace.MESSAGE,
+            DataSource.EMAIL to L0DataNamespace.EMAIL,
+        )
 
     private val L0_DATA_TYPE_TO_PRELOAD_NAMESPACES: Map<DataSource, L0DataNamespace> =
-        mapOf(DataSource.MESSAGE to L0DataNamespace.PRELOAD_MESSAGE)
+        mapOf(
+            DataSource.MESSAGE to L0DataNamespace.MESSAGE,
+            DataSource.EMAIL to L0DataNamespace.EMAIL,
+        )
 
     fun isPreload(namespace: L0DataNamespace): Boolean =
         L0_DATA_TYPE_TO_PRELOAD_NAMESPACES.values.contains(namespace)

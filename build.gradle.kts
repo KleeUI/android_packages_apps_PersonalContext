@@ -59,7 +59,7 @@ android {
         }
         named("test") {
             java.setSrcDirs(listOf("$projectDir/tests/multivalent/src"))
-            resources.setSrcDirs(listOf("$projectDir/tests/config"))
+            resources.setSrcDirs(listOf("$projectDir/tests/config", "$projectDir/tests/multivalent/config"))
             manifest.srcFile("$projectDir/tests/AndroidManifest.xml")
             res.setSrcDirs(listOf("$projectDir/tests/multivalentScreenshotTests/res"))
         }
@@ -149,6 +149,9 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.mockito.kotlin)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.google.truth)
+    // hilt
+    testImplementation(libs.dagger.hilt.android.testing)
 }
 // Allow references to dagger/hilt generated code
 kapt {

@@ -19,6 +19,7 @@ package com.android.personalcontext.config
 import com.android.personalcontext.common.config.ConfigProvider
 import com.android.personalcontext.config.magicactions.MagicActionsConfig
 import com.android.personalcontext.config.magicrecall.MagicRecallConfig
+import com.android.personalcontext.config.memorygeneration.MemoryGenerationConfig
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -43,5 +44,10 @@ interface OsiConfigModule {
         @Singleton
         @JvmStatic
         fun provideMagicActionsConfig(): MagicActionsConfig = MagicActionsConfig()
+
+        @Provides
+        @Singleton
+        @JvmStatic
+        fun provideMemoryGenerationConfig(): MemoryGenerationConfig = MemoryGenerationConfig()
     }
 }
