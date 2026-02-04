@@ -42,8 +42,11 @@ import com.android.personalcontext.task.processor.chatintentclassification.ChatI
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationResponse
 import com.android.personalcontext.task.processor.magicactions.MagicActionsRequestInput
 import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskRequest
+import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskResponse
 import com.android.personalcontext.task.processor.magicactions.Surface
 import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskRequest
+import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskResponse
+import com.google.errorprone.annotations.CanIgnoreReturnValue
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.currentCoroutineContext
@@ -56,7 +59,10 @@ internal constructor(
     private val magicActionConfig: MagicActionsConfig,
     private val config: OsiConfig,
 ) {
-    suspend fun handleRequest(request: NotificationSuggestionRequest) {
+    @CanIgnoreReturnValue
+    suspend fun handleRequest(
+        request: NotificationSuggestionRequest
+    ): Pair<ChatMagicRecallTaskResponse?, MagicActionsTaskResponse?> {
         Trace.beginAsyncSection(
             SysTraceConstants.NOTIFICATION_REQUEST_RPC_HANDLING_LABEL,
             SysTraceConstants.NOTIFICATION_REQUEST_RPC_HANDLING_COOKIE,
@@ -212,9 +218,17 @@ internal constructor(
 
         taskManager.sealSession(notificationSessionView.sessionId)
 
-        // TODO: Handle results
         val sessionResults = notificationSessionView.waitUntilCompleted()
         Log.i(TAG, "sessionResults: $sessionResults")
+
+        return Pair(
+            sessionResults.getTaskResponseOrNull<ChatMagicRecallTaskResponse>(
+                NOTIFICATIONS_MAGIC_RECALL_TASK_NAME
+            ),
+            sessionResults.getTaskResponseOrNull<MagicActionsTaskResponse>(
+                taskName = NOTIFICATIONS_MAGIC_ACTIONS_TASK_NAME
+            ),
+        )
     }
 
     private fun getExcludedActionTypes(packageName: String): List<ActionType> {
@@ -224,7 +238,7 @@ internal constructor(
         return magicActionConfig.notificationExcludedMagicActionTypesFor3P.toActionTypes()
     }
 
-    private companion object {
+    companion object {
         const val TAG = "NotificationRequestHandler"
 
         val NOTIFICATIONS_INTENT_CLASSIFICATION_TASK_NAME =

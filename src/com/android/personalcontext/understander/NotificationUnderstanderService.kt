@@ -20,6 +20,7 @@ import android.service.personalcontext.hint.ContextHintWithSignature
 import android.service.personalcontext.hint.HintFilter
 import android.service.personalcontext.hint.NotificationEvent.NotificationEnqueuedEvent
 import android.service.personalcontext.hint.NotificationHint
+import android.service.personalcontext.insight.ContextInsight
 import android.service.personalcontext.understander.ContextUnderstanderService
 import android.util.Log
 import com.android.personalcontext.dagger.BackgroundExecutor
@@ -73,8 +74,16 @@ class NotificationUnderstanderService : Hilt_NotificationUnderstanderService() {
                 NotificationSuggestionRequest.newBuilder()
                     .setChatNotificationMessages(chatNotificationMessages)
                     .build()
-            // TODO: handle result
-            notificationHandler.handleRequest(notificationSuggestionRequest)
+            val contextInsights: List<ContextInsight>
+            val (magicRecallResponse, magicActionsResponse) =
+                notificationHandler.handleRequest(notificationSuggestionRequest)
+
+            val magicActionsInsights: List<ContextInsight> =
+                magicActionsResponse?.toActionableInsights(hint) ?: listOf()
+            val magicRecallInsights: List<ContextInsight> =
+                magicRecallResponse?.toDisplayInsights(hint) ?: listOf()
+
+            (magicActionsInsights + magicRecallInsights).forEach { understood(it) }
         }
     }
 

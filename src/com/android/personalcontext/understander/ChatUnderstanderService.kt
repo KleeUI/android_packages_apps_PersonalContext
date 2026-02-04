@@ -21,10 +21,7 @@ import android.service.personalcontext.hint.ContentCaptureConversationEvent
 import android.service.personalcontext.hint.ContentCaptureConversationHint
 import android.service.personalcontext.hint.ContextHintWithSignature
 import android.service.personalcontext.hint.HintFilter
-import android.service.personalcontext.insight.ActionableInsight
 import android.service.personalcontext.insight.ContextInsight
-import android.service.personalcontext.insight.DisplayInsight
-import android.service.personalcontext.insight.InsightDisplayDetails
 import android.service.personalcontext.understander.ContextUnderstanderService
 import android.util.Log
 import com.android.personalcontext.dagger.BackgroundExecutor
@@ -32,8 +29,6 @@ import com.android.personalcontext.magicactions.actions.toActionableInsights
 import com.android.personalcontext.requesthandler.ChatMagicActionRequestHandler
 import com.android.personalcontext.requesthandler.ChatMagicRecallRequestHandler
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
-import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskResponse
-import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskResponse
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -114,20 +109,6 @@ class ChatUnderstanderService : Hilt_ChatUnderstanderService() {
             }
         }
     }
-
-    fun ChatMagicRecallTaskResponse.toDisplayInsights(
-        hint: ContextHintWithSignature
-    ): List<DisplayInsight> =
-        listOf(
-            DisplayInsight.Builder(InsightDisplayDetails.Builder(this.response.temp).build())
-                .addOriginHint(hint)
-                .build()
-        )
-
-    fun MagicActionsTaskResponse.toActionableInsights(
-        hint: ContextHintWithSignature
-    ): List<ActionableInsight> =
-        actionParsingProducerOutput.parsedActions.map { it.actionData }.toActionableInsights(hint)
 
     private fun toMessage(chatMessageData: ChatMessageData): ChatMessage {
         val messageBuilder = ChatMessage.newBuilder()
