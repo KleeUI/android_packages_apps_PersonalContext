@@ -73,6 +73,7 @@ class ViewCalendarAction(
             Slog.d(TAG, "No matching Calendar app found")
             return null
         }
+        val icon = iconFromResolveInfo(bestMatchResolveInfo)
 
         if (
             checkAppUsage &&
@@ -99,6 +100,7 @@ class ViewCalendarAction(
             ActionDataBuilder(appContext).apply {
                 this.actionType = actionType
                 this.text = title
+                this.icon = icon
                 this.description = description
                 this.enableOneTapForCueBar = true
                 this.requestCode = Intent.ACTION_VIEW.hashCode()
@@ -149,6 +151,7 @@ class ViewCalendarAction(
         return ActionData(
             actionType = actionType,
             text = title,
+            icon = icon,
             description = description,
             intent = intent,
             actionIntent = actionIntent,

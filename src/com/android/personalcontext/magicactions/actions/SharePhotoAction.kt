@@ -57,6 +57,7 @@ class SharePhotoAction(override val appContext: Context) : Action() {
             Slog.d(TAG, "Matching Photos app not found")
             return null
         }
+        val icon = iconFromResolveInfo(bestMatchResolveInfo)
 
         val title = appContext.getString(R.string.share_photo_title)
         val sharePhotosAppName =
@@ -66,6 +67,7 @@ class SharePhotoAction(override val appContext: Context) : Action() {
             ActionDataBuilder(appContext).apply {
                 this.actionType = actionType
                 this.text = title
+                this.icon = icon
                 this.description = description
                 this.requestCode = Intent.ACTION_VIEW.hashCode()
                 this.enableOneTapForCueBar = true
@@ -74,8 +76,6 @@ class SharePhotoAction(override val appContext: Context) : Action() {
             }
         val extras = Bundle()
         extras.putString(Intent.EXTRA_CONTENT_QUERY, parameters.query)
-        val iconInfo =
-            IconInfo(bestMatchResolveInfo.icon, bestMatchResolveInfo.activityInfo.packageName)
 
         if (pipelineType == PipelineType.TOKEN_INTENT) {
             if (trampolineActivitySessionId == null) return null
@@ -115,6 +115,7 @@ class SharePhotoAction(override val appContext: Context) : Action() {
         return ActionData(
             actionType = actionType,
             text = title,
+            icon = icon,
             description = description,
             intent = intent,
             actionIntent = ActionIntent.getDefaultInstance(),
