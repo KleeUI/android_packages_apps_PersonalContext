@@ -51,6 +51,9 @@ enum class DataSource(
 enum class L0DataNamespace {
     // L1 memory of unknown type will be cleared during sync.
     UNKNOWN,
+    // Contacts.
+    CONTACT,
+    PRELOAD_CONTACT,
     // Email message.
     EMAIL,
     // Android message.

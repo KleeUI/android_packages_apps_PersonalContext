@@ -18,6 +18,7 @@
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
    package="com.android.personalcontext">
+<!--    <uses-permission android:name="android.permission.READ_GLOBAL_APP_SEARCH_DATA"/>-->
     <application>
         <activity
           android:name=".app.debug.DebugActivity"
