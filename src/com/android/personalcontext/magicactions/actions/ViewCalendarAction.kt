@@ -19,7 +19,7 @@ package com.android.personalcontext.magicactions.actions
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.util.Log
+import android.util.Slog
 import androidx.core.net.toUri
 import com.android.personalcontext.R
 import com.android.personalcontext.attribution.proto.AttributionChipData
@@ -70,7 +70,7 @@ class ViewCalendarAction(
             RemoteActionUtils.getBestMatchResolveInfo(appContext, calendarIntent)
 
         if (bestMatchResolveInfo == null) {
-            Log.d(TAG, "No matching Calendar app found")
+            Slog.d(TAG, "No matching Calendar app found")
             return null
         }
         val icon = iconFromResolveInfo(bestMatchResolveInfo)
@@ -82,7 +82,7 @@ class ViewCalendarAction(
                     DEFAULT_APP_USAGE_DURATION,
                 )
         ) {
-            Log.d(TAG, "Calendar app not used recently")
+            Slog.d(TAG, "Calendar app not used recently")
             return null
         }
 

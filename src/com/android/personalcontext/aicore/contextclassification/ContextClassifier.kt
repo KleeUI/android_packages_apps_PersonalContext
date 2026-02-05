@@ -17,10 +17,10 @@ package com.android.personalcontext.aicore.contextclassification
 
 import com.android.personalcontext.aicore.ApiEndpoint
 import com.android.personalcontext.aicore.ApiProcessor
+import com.android.personalcontext.aicore.Status
 import com.android.personalcontext.aicore.ApiProcessor.Companion.toResponse
 import com.android.personalcontext.aicore.DownloadStatus
 import com.android.personalcontext.aicore.FeatureType
-import com.android.personalcontext.aicore.Status
 import kotlinx.coroutines.flow.Flow
 
 /** Provides API endpoint for context classification. */
