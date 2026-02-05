@@ -20,7 +20,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.provider.CalendarContract
-import android.util.Slog
+import android.util.Log
 import com.android.personalcontext.R
 import com.android.personalcontext.attribution.proto.AttributionChipData
 import com.android.personalcontext.common.proto.SessionResultsProto.SuggestionMetadata
@@ -53,7 +53,7 @@ class CreateCalendarEventAction(
         checkAppUsage: Boolean,
     ): ActionData? {
         if (parameters !is CalendarEventParameters) {
-            Slog.d(TAG, "Invalid params(incorrect type) for create calendar event")
+            Log.d(TAG, "Invalid params(incorrect type) for create calendar event")
             return null
         }
 
@@ -68,7 +68,7 @@ class CreateCalendarEventAction(
         if (rejectPastTime) {
             val currentTime = Instant.now().toEpochMilli()
             if (startEpochTime != null && startEpochTime < currentTime) {
-                Slog.d(TAG, "Invalid params(start time in the past) for create calendar event")
+                Log.d(TAG, "Invalid params(start time in the past) for create calendar event")
                 return null
             }
         }
@@ -98,7 +98,7 @@ class CreateCalendarEventAction(
             RemoteActionUtils.getBestMatchResolveInfo(appContext, calendarIntent)
 
         if (bestMatchResolveInfo == null) {
-            Slog.d(TAG, "Unable to find matching app to handle Calendar action")
+            Log.d(TAG, "Unable to find matching app to handle Calendar action")
             return null
         }
         val icon = iconFromResolveInfo(bestMatchResolveInfo)
@@ -110,7 +110,7 @@ class CreateCalendarEventAction(
                     DEFAULT_APP_USAGE_DURATION,
                 ) == false
         ) {
-            Slog.d(TAG, "Calendar app not used recently, not creating calendar event.")
+            Log.d(TAG, "Calendar app not used recently, not creating calendar event.")
             return null
         }
 
