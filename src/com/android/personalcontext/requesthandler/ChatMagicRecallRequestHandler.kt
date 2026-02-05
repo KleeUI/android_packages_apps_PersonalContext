@@ -36,7 +36,7 @@ import javax.inject.Inject
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.currentCoroutineContext
 
-class MagicRecallHandler
+class ChatMagicRecallRequestHandler
 @Inject
 internal constructor(
     private val taskManager: TaskManager,
