@@ -23,6 +23,7 @@ import com.android.personalcontext.notification.proto.NotificationSuggestionRequ
 import com.android.personalcontext.requesthandler.ChatMagicActionRequestHandler
 import com.android.personalcontext.requesthandler.ChatMagicRecallRequestHandler
 import com.android.personalcontext.requesthandler.NotificationRequestHandler
+import com.android.personalcontext.requesthandler.NotificationRequestHandler.NotificationSuggestionResponse
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
 import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskResponse
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -45,6 +46,9 @@ constructor(
     private val _magicRecallResult = MutableStateFlow<ChatMagicRecallTaskResponse?>(null)
     val magicRecallResult: StateFlow<ChatMagicRecallTaskResponse?> =
         _magicRecallResult.asStateFlow()
+    private val _notificationResult = MutableStateFlow<NotificationSuggestionResponse?>(null)
+    val notificationResult: StateFlow<NotificationSuggestionResponse?> =
+        _notificationResult.asStateFlow()
 
     fun onMagicRecallClicked(query: String) {
         viewModelScope.launch(Dispatchers.IO) {
@@ -64,9 +68,15 @@ constructor(
         }
     }
 
-    fun onNotificationMRClicked() {
+    fun onNotificationMRClicked(query: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            notificationHandler.handleRequest(buildSampleMRNotificationRequest())
+            val notification =
+                if (query.isNotBlank()) {
+                    buildCustomNotificationRequest(query)
+                } else {
+                    buildSampleMRNotificationRequest()
+                }
+            _notificationResult.value = notificationHandler.handleRequest(notification)
         }
     }
 
@@ -177,6 +187,19 @@ constructor(
                     .build(),
             )
         return chatMessagesList
+    }
+
+    private fun buildCustomNotificationRequest(query: String): NotificationSuggestionRequest {
+        val chatNotificationMessages =
+            ChatNotificationMessages.newBuilder()
+                .setSbnKey("sbnKey")
+                .setPackageName("fake.package.name")
+                .setPostTimeMs(System.currentTimeMillis())
+                .addAllChatMessages(buildCustomChatMessages(query))
+                .build()
+        return NotificationSuggestionRequest.newBuilder()
+            .setChatNotificationMessages(chatNotificationMessages)
+            .build()
     }
 
     private fun buildSampleMRNotificationRequest(): NotificationSuggestionRequest {
