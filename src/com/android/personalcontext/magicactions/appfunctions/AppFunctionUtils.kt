@@ -19,7 +19,7 @@ package com.android.personalcontext.magicactions.appfunctions
 import android.app.PendingIntent
 import android.app.appfunctions.ExecuteAppFunctionRequest as PlatformExecuteAppFunctionRequest
 import android.content.ComponentName
-import android.util.Log
+import android.util.Slog
 import androidx.appfunctions.AppFunctionData
 import androidx.appfunctions.AppFunctionManager
 import androidx.appfunctions.AppFunctionSearchSpec
@@ -61,7 +61,7 @@ object AppFunctionUtils {
         val observeAppFunctionsResult = appFunctionManager.observeAppFunctions(searchSpec)?.first()
 
         if (observeAppFunctionsResult == null) {
-            Log.d(TAG, "Unable to find matching AppFunction")
+            Slog.d(TAG, "Unable to find matching AppFunction")
             return null
         }
 

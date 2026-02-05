@@ -17,7 +17,7 @@
 package com.android.personalcontext.model.architecture.bert.algo.datetime
 
 import android.icu.util.Calendar
-import android.util.Log
+import android.util.Slog
 import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.time.DateTimeException
@@ -90,14 +90,14 @@ object SimpleDateTimeRegexParser {
                         parser.locale = locale
                     }
                     parser.parse(phrase.lowercase(), referenceDateTime)?.also {
-                        Log.d(
+                        Slog.d(
                             TAG,
                             "Parsed successfully. phrase: $phrase, matcher:  $parser.javaClass.simpleName",
                         )
                     }
                 }
             } catch (e: DateTimeException) {
-                Log.e(TAG, "Failed to parse $phrase, Exception: $e.toString()")
+                Slog.e(TAG, "Failed to parse $phrase, Exception: $e.toString()")
                 null
             }
         if (timeRange != null) {
@@ -746,7 +746,7 @@ object SimpleDateTimeRegexParser {
                         referenceDateTime.plusDays(adjustAmount.toLong()).toLocalDate()
                     }
                     else -> {
-                        Log.d(TAG, "Unrecognized date time unit")
+                        Slog.d(TAG, "Unrecognized date time unit")
                         return null
                     }
                 }
@@ -808,7 +808,7 @@ object SimpleDateTimeRegexParser {
                             referenceDateTime.toLocalDate(),
                         )
                     else -> {
-                        Log.e(TAG, "Unrecognized date time unit: $dateTimeUnit")
+                        Slog.e(TAG, "Unrecognized date time unit: $dateTimeUnit")
                         null
                     }
                 }
@@ -871,7 +871,7 @@ object SimpleDateTimeRegexParser {
                             referenceDateTime.toLocalDate(),
                         )
                     else -> {
-                        Log.e(TAG, "Unrecognized date time unit: $dateTimeUnit")
+                        Slog.e(TAG, "Unrecognized date time unit: $dateTimeUnit")
                         null
                     }
                 }
@@ -935,7 +935,7 @@ object SimpleDateTimeRegexParser {
                             referenceDateTime.toLocalDate(),
                         )
                     else -> {
-                        Log.e(TAG, "Unrecognized date time unit: $dateTimeUnit")
+                        Slog.e(TAG, "Unrecognized date time unit: $dateTimeUnit")
                         null
                     }
                 }

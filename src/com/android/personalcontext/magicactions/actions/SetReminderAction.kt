@@ -19,7 +19,7 @@ package com.android.personalcontext.magicactions.actions
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.util.Log
+import android.util.Slog
 import com.android.personalcontext.R
 import com.android.personalcontext.attribution.proto.AttributionChipData
 import com.android.personalcontext.common.proto.SessionResultsProto.SuggestionMetadata
@@ -84,7 +84,7 @@ data class SetReminderAction(
         val bestMatchResolveInfo = RemoteActionUtils.getBestMatchResolveInfo(appContext, intent)
 
         if (bestMatchResolveInfo == null) {
-            Log.d(TAG, "No Reminder app found")
+            Slog.d(TAG, "No Reminder app found")
             return null
         }
         val icon = iconFromResolveInfo(bestMatchResolveInfo)
@@ -96,7 +96,7 @@ data class SetReminderAction(
                     DEFAULT_APP_USAGE_DURATION,
                 ) == false
         ) {
-            Log.d(
+            Slog.d(
                 TAG,
                 "Reminder app is not used in the past ${DEFAULT_APP_USAGE_DURATION.toDays()} days, returning null",
             )
