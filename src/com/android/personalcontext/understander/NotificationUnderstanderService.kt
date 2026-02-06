@@ -21,14 +21,21 @@ import android.service.personalcontext.hint.HintFilter
 import android.service.personalcontext.hint.NotificationEvent.NotificationEnqueuedEvent
 import android.service.personalcontext.hint.NotificationHint
 import android.service.personalcontext.insight.ContextInsight
+import android.service.personalcontext.insight.DisplayInsight
+import android.service.personalcontext.insight.InsightDisplayDetails
 import android.service.personalcontext.understander.ContextUnderstanderService
 import android.util.Log
 import com.android.personalcontext.dagger.BackgroundExecutor
 import com.android.personalcontext.notification.proto.NotificationSuggestionRequest
 import com.android.personalcontext.requesthandler.NotificationRequestHandler
+import com.android.personalcontext.requesthandler.NotificationRequestHandler.NotificationSuggestionResponse
+import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskResponse
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint(ContextUnderstanderService::class)
@@ -45,6 +52,8 @@ class NotificationUnderstanderService : Hilt_NotificationUnderstanderService() {
         Log.i(TAG, "Notification onUnderstand: ${hints.size}")
 
         backgroundScope.launch {
+            val deferredOutputInsights: MutableList<Deferred<List<ContextInsight>>> =
+                mutableListOf<Deferred<List<ContextInsight>>>()
             val hint = hints.firstOrNull()
             if (hint == null) {
                 Log.e(TAG, "Empty hints")
@@ -74,17 +83,29 @@ class NotificationUnderstanderService : Hilt_NotificationUnderstanderService() {
                 NotificationSuggestionRequest.newBuilder()
                     .setChatNotificationMessages(chatNotificationMessages)
                     .build()
-            val contextInsights: List<ContextInsight>
-            val (magicRecallResponse, magicActionsResponse) =
-                notificationHandler.handleRequest(notificationSuggestionRequest)
+            val deferredNotificationSuggestionResponse: Deferred<List<ContextInsight>> =
+                async { notificationHandler.handleRequest(notificationSuggestionRequest).toContextInsights(hint) }
+            deferredOutputInsights.add(deferredNotificationSuggestionResponse)
 
-            val magicActionsInsights: List<ContextInsight> =
-                magicActionsResponse?.toActionableInsights(hint) ?: listOf()
-            val magicRecallInsights: List<ContextInsight> =
-                magicRecallResponse?.toDisplayInsights(hint) ?: listOf()
-
-            (magicActionsInsights + magicRecallInsights).forEach { understood(it) }
+            val outputInsights: List<ContextInsight> = deferredOutputInsights.awaitAll().flatten()
+            Log.i(
+                TAG,
+                "Posting insights to understood: $outputInsights",
+            )
+            for (outputInsight in outputInsights) {
+                understood(outputInsight)
+            }
         }
+    }
+
+    fun NotificationSuggestionResponse.toContextInsights(
+        hint: ContextHintWithSignature
+    ): List<ContextInsight> {
+        val magicRecallInsights: List<ContextInsight> =
+            magicRecallSuggestion?.map { it.toDisplayInsights(hint) }?.flatten() ?: emptyList()
+        val magicActionInsights: List<ContextInsight> =
+            magicActionSuggestion?.map { it.toActionableInsights(hint) }?.flatten() ?: emptyList()
+        return magicRecallInsights + magicActionInsights
     }
 
     private companion object {
