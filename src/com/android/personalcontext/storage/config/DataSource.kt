@@ -34,6 +34,13 @@ enum class DataSource(
     // L1 memory of unknown type will be cleared during sync.
     UNKNOWN(0, "", false, false),
     EMAIL(id = 2, "", isAppDataSource = true, isSupported = true),
+    // Android message.
+    MESSAGE(
+        id = 3,
+        packageName = "com.google.android.apps.messaging",
+        isAppDataSource = true,
+        isSupported = true,
+    ),
     FOUNDATIONAL(id = 1001, packageName = "", isAppDataSource = false, isSupported = true),
 }
 
@@ -43,15 +50,93 @@ enum class DataSource(
 // NOTE: The enum names are used in storage. BE CAREFUL when renaming.
 enum class L0DataNamespace {
     // L1 memory of unknown type will be cleared during sync.
-    UNKNOWN;
+    UNKNOWN,
+    // Email message.
+    EMAIL,
+    // Android message.
+    MESSAGE,
+    PRELOAD_MESSAGE;
 
     companion object {
-    fun safeValueOf(valueText: String): L0DataNamespace {
-        return try {
-            L0DataNamespace.valueOf(valueText)
-        } catch (e: IllegalArgumentException) {
-            UNKNOWN
+        fun safeValueOf(valueText: String): L0DataNamespace {
+            return try {
+                L0DataNamespace.valueOf(valueText)
+            } catch (e: IllegalArgumentException) {
+                UNKNOWN
+            }
         }
     }
 }
+
+/** Mode of using real or preload data sources (L0 data and EM). */
+enum class DataSourceMode {
+    // Only use real data from 0p/1p apps.
+    REAL_ONLY,
+    // Only use preload data.
+    PRELOAD_ONLY,
+    // Use both real data and preload data.
+    MIXTURE,
+}
+
+object L0DataTypeUtils {
+    private val L0_DATA_TYPE_TO_PROD_NAMESPACES: Map<DataSource, L0DataNamespace> =
+        mapOf(
+            DataSource.MESSAGE to L0DataNamespace.MESSAGE,
+            DataSource.EMAIL to L0DataNamespace.EMAIL,
+        )
+
+    private val L0_DATA_TYPE_TO_PRELOAD_NAMESPACES: Map<DataSource, L0DataNamespace> =
+        mapOf(
+            DataSource.MESSAGE to L0DataNamespace.MESSAGE,
+            DataSource.EMAIL to L0DataNamespace.EMAIL,
+        )
+
+    fun isPreload(namespace: L0DataNamespace): Boolean =
+        L0_DATA_TYPE_TO_PRELOAD_NAMESPACES.values.contains(namespace)
+
+    fun getProdL0Namespace(dataSource: DataSource): L0DataNamespace =
+        L0_DATA_TYPE_TO_PROD_NAMESPACES[dataSource] ?: L0DataNamespace.UNKNOWN
+
+    fun getPreloadL0Namespace(dataSource: DataSource): L0DataNamespace =
+        L0_DATA_TYPE_TO_PRELOAD_NAMESPACES[dataSource] ?: L0DataNamespace.UNKNOWN
+
+    fun getValidNamespaceForL0DataType(
+        dataSource: DataSource,
+        dataSourceMode: DataSourceMode,
+    ): Set<L0DataNamespace> {
+        return when (dataSourceMode) {
+            DataSourceMode.REAL_ONLY -> setOf(getProdL0Namespace(dataSource))
+            DataSourceMode.PRELOAD_ONLY -> setOf(getPreloadL0Namespace(dataSource))
+            DataSourceMode.MIXTURE ->
+                setOf(getProdL0Namespace(dataSource), getPreloadL0Namespace(dataSource))
+        }
+    }
+
+    private val L0_DATA_TYPE_TO_NAMESPACES: Map<DataSource, List<L0DataNamespace>> =
+        DataSource.entries
+            .map {
+                it to
+                    listOfNotNull(
+                        L0_DATA_TYPE_TO_PROD_NAMESPACES[it],
+                        L0_DATA_TYPE_TO_PRELOAD_NAMESPACES[it],
+                    )
+            }
+            .toMap()
+
+    private val L0_NAMESPACE_TO_DATA_TYPE: Map<L0DataNamespace, DataSource> =
+        L0_DATA_TYPE_TO_NAMESPACES.entries
+            .flatMap { entry -> entry.value.map { it to entry.key } }
+            .toMap()
+
+    fun getDataSourceTextFromNamespaceText(namespaceText: String): String {
+        return getDataSourceFromNamespaceText(namespaceText).name
+    }
+
+    fun getDataSourceFromNamespace(namespace: L0DataNamespace): DataSource {
+        return L0_NAMESPACE_TO_DATA_TYPE[namespace] ?: DataSource.UNKNOWN
+    }
+
+    fun getDataSourceFromNamespaceText(namespaceText: String): DataSource {
+        return getDataSourceFromNamespace(L0DataNamespace.safeValueOf(namespaceText))
+    }
 }

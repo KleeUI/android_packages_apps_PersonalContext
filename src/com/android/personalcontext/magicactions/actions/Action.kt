@@ -24,7 +24,13 @@ import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.ResolveInfo
+import android.graphics.drawable.Icon
 import android.os.Bundle
+import android.service.personalcontext.hint.ContextHintWithSignature
+import android.service.personalcontext.insight.ActionableInsight
+import android.service.personalcontext.insight.InsightActionDetails
+import android.service.personalcontext.insight.InsightDisplayDetails
 import android.util.Slog
 import com.android.personalcontext.attribution.proto.AttributionChipData
 import com.android.personalcontext.attribution.proto.AttributionDialogData
@@ -290,6 +296,7 @@ fun Intent.parseTargetIntent(): PendingIntent? {
 data class ActionData(
     val actionType: ActionType,
     val text: String,
+    val icon: Icon,
     val description: String,
     val intent: Intent,
     val actionIntent: ActionIntent,
@@ -303,6 +310,35 @@ data class ActionData(
     val suggestionMetadata: SuggestionMetadata? = null,
     val parameters: Parameters? = null,
 )
+
+fun List<ActionData>.toActionableInsights(hint: ContextHintWithSignature): List<ActionableInsight> =
+    this.map { it.toActionableInsight(hint) }
+
+private fun ActionData.toActionableInsight(hint: ContextHintWithSignature): ActionableInsight {
+    val insightActionDetails =
+        with(InsightActionDetails.Builder()) {
+            if (remoteAction != null) setRemoteAction(remoteAction) else setIntent(intent)
+            build()
+        }
+
+    val insightDisplayDetails =
+        with(InsightDisplayDetails.Builder(text, icon)) {
+            setContentDescription(description)
+            build()
+        }
+
+    return with(ActionableInsight.Builder(insightActionDetails, insightDisplayDetails)) {
+        // TODO: b/454377988 - Should we add render token from hint to the ActionableInsight?
+        addOriginHint(hint)
+        build()
+    }
+}
+
+internal fun iconFromResolveInfo(resolveInfo: ResolveInfo): Icon =
+    Icon.createWithResource(
+        resolveInfo.activityInfo.packageName,
+        resolveInfo.activityInfo.iconResource,
+    )
 
 /**
  * Wrapper data class for the parameters required to execute an [Action]. This enforces uses of the

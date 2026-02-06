@@ -16,6 +16,9 @@
 
 package com.android.personalcontext.task.processor.magicrecall
 
+import android.service.personalcontext.hint.ContextHintWithSignature
+import android.service.personalcontext.insight.DisplayInsight
+import android.service.personalcontext.insight.InsightDisplayDetails
 import com.android.personalcontext.common.cache.Cacheable
 import com.android.personalcontext.common.cache.proto.CacheConverterTypeProto.CacheConverterType
 import com.android.personalcontext.magicrecall.data.RecallSuggestionResult
@@ -26,6 +29,13 @@ data class ChatMagicRecallTaskResponse(
     val response: RecallSuggestionResult,
     val recallTaskDetails: RecallTaskDetails,
 ) : LoggableTaskResponse, Cacheable {
+    fun toDisplayInsights(hint: ContextHintWithSignature): List<DisplayInsight> =
+        listOf(
+            DisplayInsight.Builder(InsightDisplayDetails.Builder(this.response.temp).build())
+                .addOriginHint(hint)
+                .build()
+        )
+
     override fun isLoggedInEvaluation(): Boolean = true
 
     override val cacheConverterType: CacheConverterType =

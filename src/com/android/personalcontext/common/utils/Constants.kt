@@ -18,7 +18,14 @@ package com.android.personalcontext.common.utils
 
 object Constants {
     const val PERSONAL_CONTEXT_APPSEARCH_DB_NAME = "personal_context_db"
+    const val MESSAGE_SCHEMA = "Message"
+    const val EMAIL_MESSAGE_SCHEMA = "EmailMessage"
 
     const val PERSONAL_INFO_DEEPLINK_PREFIX = "https://accounts.google.com/AccountChooser?Email="
     const val PERSONAL_INFO_DEEPLINK_SUFFIX = "&continue=https://myaccount.google.com/personal-info"
+
+    const val MESSAGES_DEEPLINK_URL = "https://messages.google.com/conversation"
+    const val MESSAGES_MESSAGE_ID_EXTRA_KEY = "message_id"
+    const val MESSAGES_CONVERSATION_ID_EXTRA_KEY = "conversation_id"
+    const val MESSAGE_NAMESPACE = "Message"
 }

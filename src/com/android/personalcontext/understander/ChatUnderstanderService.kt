@@ -22,16 +22,13 @@ import android.service.personalcontext.hint.ContentCaptureConversationHint
 import android.service.personalcontext.hint.ContextHintWithSignature
 import android.service.personalcontext.hint.HintFilter
 import android.service.personalcontext.insight.ContextInsight
-import android.service.personalcontext.insight.DisplayInsight
-import android.service.personalcontext.insight.InsightDisplayDetails
 import android.service.personalcontext.understander.ContextUnderstanderService
 import android.util.Log
 import com.android.personalcontext.dagger.BackgroundExecutor
+import com.android.personalcontext.magicactions.actions.toActionableInsights
 import com.android.personalcontext.requesthandler.ChatMagicActionRequestHandler
 import com.android.personalcontext.requesthandler.ChatMagicRecallRequestHandler
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
-import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskResponse
-import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskResponse
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -44,7 +41,9 @@ import kotlinx.coroutines.launch
 class ChatUnderstanderService : Hilt_ChatUnderstanderService() {
 
     @Inject lateinit var magicRecallHandler: ChatMagicRecallRequestHandler
+
     @Inject lateinit var magicActionHandler: ChatMagicActionRequestHandler
+
     @Inject @BackgroundExecutor lateinit var backgroundScope: CoroutineScope
 
     override fun onInitializeFilter(): HintFilter {
@@ -57,8 +56,8 @@ class ChatUnderstanderService : Hilt_ChatUnderstanderService() {
         Log.i(TAG, "onUnderstand: ${hints.size}")
 
         backgroundScope.launch {
-            val deferredOutputInsights: MutableList<Deferred<ContextInsight?>> =
-                mutableListOf<Deferred<ContextInsight?>>()
+            val deferredOutputInsights: MutableList<Deferred<List<ContextInsight>?>> =
+                mutableListOf<Deferred<List<ContextInsight>?>>()
 
             for (hint in hints) {
                 Log.i(TAG, "hintType=${hint.contextHint.hintType}")
@@ -79,19 +78,19 @@ class ChatUnderstanderService : Hilt_ChatUnderstanderService() {
                             }
 
                             // MR
-                            val deferredMRInsight: Deferred<ContextInsight?> = async {
+                            val deferredMRInsight: Deferred<List<ContextInsight>?> = async {
                                 magicRecallHandler
                                     .handleRequest(chatMessagesProtoList)
-                                    ?.toDisplayInsight(hint)
+                                    ?.toDisplayInsights(hint)
                             }
                             Log.i(TAG, "deferredMRInsight: $deferredMRInsight")
                             deferredOutputInsights.add(deferredMRInsight)
 
                             // MA
-                            val deferredMAInsight: Deferred<ContextInsight?> = async {
+                            val deferredMAInsight: Deferred<List<ContextInsight>?> = async {
                                 magicActionHandler
                                     .handleRequest(chatMessagesProtoList)
-                                    ?.toDisplayInsight(hint)
+                                    ?.toActionableInsights(hint)
                             }
                             Log.i(TAG, "deferredMAInsight: $deferredMAInsight")
                             deferredOutputInsights.add(deferredMAInsight)
@@ -100,7 +99,7 @@ class ChatUnderstanderService : Hilt_ChatUnderstanderService() {
                 }
             }
 
-            val outputInsights = deferredOutputInsights.awaitAll().filterNotNull()
+            val outputInsights = deferredOutputInsights.awaitAll().filterNotNull().flatten()
             Log.i(
                 TAG,
                 "Posting insights to understood: ${outputInsights.size}/${deferredOutputInsights.size} $outputInsights",
@@ -110,19 +109,6 @@ class ChatUnderstanderService : Hilt_ChatUnderstanderService() {
             }
         }
     }
-
-    fun ChatMagicRecallTaskResponse.toDisplayInsight(
-        hint: ContextHintWithSignature
-    ): DisplayInsight =
-        DisplayInsight.Builder(InsightDisplayDetails.Builder(this.response.temp).build())
-            .addOriginHint(hint)
-            .build()
-
-    // TODO: Real implementation
-    fun MagicActionsTaskResponse.toDisplayInsight(hint: ContextHintWithSignature): DisplayInsight =
-        DisplayInsight.Builder(InsightDisplayDetails.Builder("temp").build())
-            .addOriginHint(hint)
-            .build()
 
     private fun toMessage(chatMessageData: ChatMessageData): ChatMessage {
         val messageBuilder = ChatMessage.newBuilder()

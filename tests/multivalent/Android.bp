@@ -19,9 +19,12 @@ package {
 android_robolectric_test {
     name: "PersonalContextTest",
     srcs: ["src/**/*.kt"],
+    java_resource_dirs: ["config"],
     static_libs: [
+        "PersonalContextLib",
         "flag-junit-base",
         "flag-junit",
+        "hilt_android_testing",
     ],
     libs: [
         "android.test.runner.impl",
