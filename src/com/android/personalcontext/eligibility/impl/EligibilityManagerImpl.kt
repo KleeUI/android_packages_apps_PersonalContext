@@ -17,11 +17,12 @@
 package com.android.personalcontext.eligibility.impl
 
 import com.android.personalcontext.eligibility.EligibilityManager
+import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
 /** A implementation of [EligibilityManager]. */
-class EligibilityManagerImpl : EligibilityManager {
+class EligibilityManagerImpl @Inject constructor() : EligibilityManager {
 
     override fun eligibleDataSource(): Flow<List<String>> = flowOf(emptyList())
 
