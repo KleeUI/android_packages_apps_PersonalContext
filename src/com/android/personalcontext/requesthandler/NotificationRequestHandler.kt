@@ -62,7 +62,7 @@ internal constructor(
     @CanIgnoreReturnValue
     suspend fun handleRequest(
         request: NotificationSuggestionRequest
-    ): Pair<ChatMagicRecallTaskResponse?, MagicActionsTaskResponse?> {
+    ): NotificationSuggestionResponse {
         Trace.beginAsyncSection(
             SysTraceConstants.NOTIFICATION_REQUEST_RPC_HANDLING_LABEL,
             SysTraceConstants.NOTIFICATION_REQUEST_RPC_HANDLING_COOKIE,
@@ -221,13 +221,25 @@ internal constructor(
         val sessionResults = notificationSessionView.waitUntilCompleted()
         Log.i(TAG, "sessionResults: $sessionResults")
 
-        return Pair(
+        val notificationMagicRecallTaskResponse =
             sessionResults.getTaskResponseOrNull<ChatMagicRecallTaskResponse>(
-                NOTIFICATIONS_MAGIC_RECALL_TASK_NAME
-            ),
+                taskName = NOTIFICATIONS_MAGIC_RECALL_TASK_NAME
+            )
+        val notificationMagicActionTaskResponse =
             sessionResults.getTaskResponseOrNull<MagicActionsTaskResponse>(
                 taskName = NOTIFICATIONS_MAGIC_ACTIONS_TASK_NAME
-            ),
+            )
+        Log.i(TAG, "notificationMagicRecallTaskResponse: $notificationMagicRecallTaskResponse")
+        Log.i(TAG, "notificationMagicActionTaskResponse: $notificationMagicActionTaskResponse")
+
+        Trace.endAsyncSection(
+            SysTraceConstants.NOTIFICATION_REQUEST_RPC_HANDLING_LABEL,
+            SysTraceConstants.NOTIFICATION_REQUEST_RPC_HANDLING_COOKIE,
+        )
+
+        return NotificationSuggestionResponse(
+            magicRecallSuggestion = listOf(notificationMagicRecallTaskResponse).filterNotNull(),
+            magicActionSuggestion = listOf(notificationMagicActionTaskResponse).filterNotNull(),
         )
     }
 
@@ -254,4 +266,9 @@ internal constructor(
 
         const val ANDROID_MESSAGES_PACKAGE_NAME = "com.google.android.apps.messaging"
     }
+
+    data class NotificationSuggestionResponse(
+        val magicRecallSuggestion: List<ChatMagicRecallTaskResponse>?,
+        val magicActionSuggestion: List<MagicActionsTaskResponse>?,
+    )
 }

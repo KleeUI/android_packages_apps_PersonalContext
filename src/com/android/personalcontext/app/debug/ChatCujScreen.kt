@@ -41,6 +41,7 @@ fun ChatCujScreen(viewModel: ChatCujViewModel = viewModel()) {
 
     var inputText by remember { mutableStateOf("") }
     val magicRecallResult by viewModel.magicRecallResult.collectAsState()
+    val notificationResult by viewModel.notificationResult.collectAsState()
 
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -71,7 +72,7 @@ fun ChatCujScreen(viewModel: ChatCujViewModel = viewModel()) {
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Button(onClick = { viewModel.onNotificationMRClicked() }) {
+        Button(onClick = { viewModel.onNotificationMRClicked(inputText) }) {
             Text("Trigger Magic Recall from Notification")
         }
 
@@ -79,6 +80,10 @@ fun ChatCujScreen(viewModel: ChatCujViewModel = viewModel()) {
 
         Button(onClick = { viewModel.onNotificationMAClicked() }) {
             Text("Trigger Magic Action from Notification")
+        }
+        notificationResult?.let { result ->
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(text = "Notification result=${result.toString()}")
         }
     }
 }
