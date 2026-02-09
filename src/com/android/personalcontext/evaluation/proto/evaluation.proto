@@ -1,0 +1,108 @@
+/*
+ * Copyright (C) 2025 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+syntax = "proto3";
+
+package com.android.personalcontext.evaluation.proto;
+
+import "shared/proto/chat_data.proto";
+
+option java_package = "com.android.personalcontext.evaluation.proto";
+option java_outer_classname = "EvaluationProto";
+
+enum EvaluationEventType {
+  EVENT_UNKNOWN = 0;
+  CUJ_START = 1;
+  CUJ_END = 2;
+  PRODUCER_START = 3;
+  PRODUCER_END = 4;
+  TASK_START = 5;
+  TASK_END = 6;
+  CUJ_EXCEPTION = 7;
+}
+
+enum EvaluationCuj {
+  CUJ_UNKNOWN = 0;
+  CUJ_CLEAN_DATA = 1;
+  CUJ_L0_DATA_PRELOAD = 2;
+  CUJ_L1_DATA_PRELOAD = 3;
+  CUJ_MEMORY_GENERATION = 4;
+  CUJ_MAGIC_RECALL = 5;
+  CUJ_CHECK_PSI_STATUS = 6;
+  CUJ_NOTIFICATION_MAGIC_ACTION_RECALL = 7;
+  CUJ_DELEGATED_UI_GET_TEMPLATE_DATA = 8;
+  CUJ_DUMP_L1_DATA = 9;
+  CUJ_MODEL_DOWNLOAD = 10;
+  CUJ_MAGIC_RECALL_RETRIEVAL = 11;
+}
+
+// Next ID: 13
+message EvaluationEvent {
+  // record id, unique for each event
+  string id = 1;
+
+  // The unique id of this evaluation operation. A bundle of evaluation events
+  // will have the same evaluation id.
+  string evaluation_id = 11; // [(datapol.semantic_type) = ST_NOT_REQUIRED]
+
+  // The PSI DAG infra session id which represets a user cuj. An evaluation
+  // operation may have multiple session ids.
+  string session_id = 2; // [(datapol.semantic_type) = ST_NOT_REQUIRED]
+
+  // The event type from evaluation request
+  EvaluationEventType type = 3;
+
+  // The cuj type from evaluation request
+  EvaluationCuj cuj = 4;
+
+  // The task id if the event is task or producer level.
+  string task_id = 5;
+
+  // Name of [ProcessorType] in
+  // task/processor/factory/DevProcessorFactory.kt
+  string processor_type = 6;
+  string node_name = 7;  // The processor node name in task processor
+  int64 timestamp_ms = 8;
+
+  // The duration of the event in milliseconds.
+  // - For CUJ_END event, it's the duration of the CUJ.
+  // - For PRODUCER_END event, it's the duration of the producer.
+  // - For TASK_END event, it's the duration of the task.
+  // - For other events, it's not set.
+  int64 duration_ms = 12;
+  EvaluationPayload payload = 9;
+
+  // The gaia id of the user that triggered the evaluation.
+  int64 gaia_id = 10; // [(datapol.semantic_type) = ST_GAIA_ID]
+}
+
+// The payload of an evaluation event.
+message EvaluationPayload {
+  // task/processor/chatintentclassification/ChatIntentClassificationRequest.kt
+  message ChatIntentClassificationRequest {
+    com.android.personalcontext.shared.proto.ChatMessages chat_messages = 1;
+  }
+
+  // task/processor/chatintentclassification/ChatIntentClassificationResponse.kt
+  message ChatIntentClassificationResponse {
+    bool should_trigger_magic_action = 1;
+    bool should_trigger_magic_recall = 2;
+  }
+
+  string exception_message = 1; // [(datapol.semantic_type) = ST_NOT_REQUIRED]
+
+  ChatIntentClassificationRequest chat_intent_classification_request = 2;
+  ChatIntentClassificationResponse chat_intent_classification_response = 3;
+}
