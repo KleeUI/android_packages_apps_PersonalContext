@@ -14,15 +14,22 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.evaluation
+package com.android.personalcontext.task.logger
 
+import com.android.personalcontext.evaluation.common.EvaluationLogger
 import dagger.Binds
+import dagger.BindsOptionalOf
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
+/** Module for providing [TaskLogDispatcher]. */
 @Module
 @InstallIn(SingletonComponent::class)
-interface EvaluationLoggerModule {
-    @Binds fun bindEvaluationLogger(impl: EvaluationLoggerImpl): EvaluationLogger
+interface TaskLogDispatcherModule {
+
+    @Binds fun taskEventLogDispatcher(impl: TaskLogDispatcherImpl): TaskLogDispatcher
+
+    // EvaluationLogger is optional because it is not available in all builds.
+    @BindsOptionalOf fun evaluationLogger(): EvaluationLogger
 }

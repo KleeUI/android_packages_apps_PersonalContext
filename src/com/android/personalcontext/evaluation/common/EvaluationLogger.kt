@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.evaluation
+package com.android.personalcontext.evaluation.common
 
 import com.android.personalcontext.evaluation.proto.EvaluationProto.EvaluationCuj
 import com.android.personalcontext.evaluation.proto.EvaluationProto.EvaluationEvent

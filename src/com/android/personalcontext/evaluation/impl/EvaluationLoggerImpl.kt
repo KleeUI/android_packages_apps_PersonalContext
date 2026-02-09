@@ -14,11 +14,12 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.evaluation
+package com.android.personalcontext.evaluation.impl
 
 import android.util.Log
 import com.android.personalcontext.common.utils.TimeSource
 import com.android.personalcontext.dagger.BackgroundExecutor
+import com.android.personalcontext.evaluation.common.EvaluationLogger
 import com.android.personalcontext.evaluation.database.EvaluationLogEntity
 import com.android.personalcontext.evaluation.database.EvaluationLogEntityDao
 import com.android.personalcontext.evaluation.proto.EvaluationProto.EvaluationCuj
