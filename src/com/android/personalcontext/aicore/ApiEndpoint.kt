@@ -61,4 +61,14 @@ interface ApiEndpoint<RequestT, ResponseT> {
      * @return null if inference failed.
      */
     suspend fun runInference(request: RequestT): ResponseT?
+
+    /**
+     * Performs asynchronous streaming inference on the provided input request.
+     *
+     * @return null if streaming inference failed.
+     * @throws [UnsupportedOperationException] if the inference does not support streaming.
+     */
+    fun runStreamingInference(request: RequestT): Flow<ResponseT>? {
+        throw UnsupportedOperationException("${this.javaClass.name} does not support streaming")
+    }
 }
