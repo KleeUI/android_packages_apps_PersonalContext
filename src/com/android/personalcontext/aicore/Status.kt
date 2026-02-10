@@ -27,7 +27,7 @@ import kotlin.annotation.Target
     Status.DOWNLOADABLE,
     Status.DOWNLOADING,
     Status.AVAILABLE,
-    Status.SERVICE_UNAVAILABLE
+    Status.SERVICE_UNAVAILABLE,
 )
 @Retention(AnnotationRetention.SOURCE)
 @Target(
@@ -35,7 +35,7 @@ import kotlin.annotation.Target
     AnnotationTarget.FUNCTION,
     AnnotationTarget.VALUE_PARAMETER,
     AnnotationTarget.FIELD,
-    AnnotationTarget.TYPE_PARAMETER
+    AnnotationTarget.TYPE_PARAMETER,
 )
 annotation class Status {
     companion object {
