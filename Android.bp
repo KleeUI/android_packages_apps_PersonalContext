@@ -70,12 +70,13 @@ android_library {
     ],
 
     exclude_srcs: [
-        "src/com/android/personalcontext/PersonalContextApplication.kt",
         "src/com/android/personalcontext/app/debug/**/*.java",
         "src/com/android/personalcontext/app/debug/**/*.kt",
         "src/com/android/personalcontext/aicore/**/*.java",
         "src/com/android/personalcontext/aicore/**/*.kt",
         // only ".../evaluation/common/..." should be included
+        "src/com/android/personalcontext/evaluation/dagger/**/*.java",
+        "src/com/android/personalcontext/evaluation/dagger/**/*.kt",
         "src/com/android/personalcontext/evaluation/database/**/*.java",
         "src/com/android/personalcontext/evaluation/database/**/*.kt",
         "src/com/android/personalcontext/evaluation/impl/**/*.java",
@@ -97,10 +98,8 @@ android_library {
         "androidx.appfunctions_appfunctions-service",
         "androidx.appsearch_appsearch",
         "androidx.appsearch_appsearch-platform-storage",
-        "androidx.hilt_hilt-lifecycle-viewmodel-compose",
         "androidx.room_room-runtime",
         "dagger2",
-        "hilt_android",
         "jsr305",
         "jsr330",
         "kotlin-stdlib",
@@ -135,8 +134,10 @@ java_library {
         "src/com/android/personalcontext/safeparcel/**/*.kt",
     ],
     static_libs: [
+        "androidx.annotation_annotation",
+        "androidx.core_core",
+        "androidx.core_core-ktx",
         "dagger2",
-        "hilt_android",
         "jsr305",
         "jsr330",
         "kotlin-stdlib",
@@ -161,12 +162,9 @@ android_app {
 
     manifest: "AndroidManifest.xml",
 
-    srcs: ["src/com/android/personalcontext/PersonalContextApplication.kt"],
-
     static_libs: [
         "PersonalContextLib",
         "dagger2",
-        "hilt_android",
         "jsr330",
     ],
 }
@@ -177,11 +175,10 @@ android_app {
     defaults: ["PersonalContext_defaults"],
     overrides: ["PersonalContext"],
 
-    manifest: "AndroidManifest.xml",
-    additional_manifests: ["src/com/android/personalcontext/app/debug/AndroidManifest.xml"],
+    manifest: "src/com/android/personalcontext/app/debug/AndroidManifest.xml",
+    additional_manifests: ["AndroidManifest.xml"],
 
     srcs: [
-        "src/com/android/personalcontext/PersonalContextApplication.kt",
         "src/com/android/personalcontext/app/debug/**/*.java",
         "src/com/android/personalcontext/app/debug/**/*.kt",
     ],
@@ -192,10 +189,12 @@ android_app {
         "androidx.activity_activity-compose",
         "androidx.compose.material3_material3",
         "androidx.compose.runtime_runtime",
-        "androidx.hilt_hilt-lifecycle-viewmodel-compose",
         "dagger2",
-        "hilt_android",
         "jsr330",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.ui_ui",
+        "androidx.lifecycle_lifecycle-viewmodel-compose",
     ],
 }
 
@@ -205,21 +204,24 @@ android_app {
     defaults: ["PersonalContext_defaults"],
     overrides: ["PersonalContext"],
 
-    manifest: "AndroidManifest.xml",
-    // TODO: add manifest for eval
-    // additional_manifests: ["src/com/android/personalcontext/evaluation/AndroidManifest.xml"],
+    manifest: "src/com/android/personalcontext/evaluation/AndroidManifest.xml",
+    additional_manifests: ["AndroidManifest.xml"],
 
     srcs: [
-        "src/com/android/personalcontext/PersonalContextApplication.kt",
         "src/com/android/personalcontext/evaluation/**/*.java",
         "src/com/android/personalcontext/evaluation/**/*.kt",
     ],
 
     static_libs: [
         "PersonalContextLib",
+        "androidx.room_room-runtime",
         "dagger2",
-        "hilt_android",
         "jsr330",
+    ],
+
+    plugins: [
+        "androidx.room_room-compiler-plugin",
+        "dagger2-compiler",
     ],
 }
 

@@ -16,16 +16,12 @@
 
 package com.android.personalcontext.memorygeneration.annotator
 
-import com.android.personalcontext.memorygeneration.annotators.AnnotatorAgentModule
 import com.android.personalcontext.memorygeneration.annotators.MgFilter
 import com.android.personalcontext.storage.FakeMgFilter
 import dagger.Binds
 import dagger.Module
-import dagger.hilt.components.SingletonComponent
-import dagger.hilt.testing.TestInstallIn
 
 @Module
-@TestInstallIn(components = [SingletonComponent::class], replaces = [AnnotatorAgentModule::class])
 interface FakeAnnotatorAgentModule {
     @Binds fun bindMgFilter(impl: FakeMgFilter): MgFilter
 }

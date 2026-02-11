@@ -1,4 +1,3 @@
-
 /*
  * Copyright (C) 2025 The Android Open Source Project
  *
@@ -22,11 +21,12 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.kapt")
     alias(libs.plugins.compose.compiler)
-    alias(libs.plugins.hilt) apply false
     alias(libs.plugins.ksp)
 }
+
 val androidTop = extra["ANDROID_TOP"].toString()
 val projectDir = "$androidTop/packages/apps/PersonalContext"
+
 android {
     namespace = "com.android.personalcontext"
     testNamespace = "com.android.personalcontext.tests"
@@ -36,30 +36,29 @@ android {
         testApplicationId = "com.android.personalcontext.tests"
         javaCompileOptions {
             annotationProcessorOptions {
-                arguments["room.schemaLocation"] = "$projectDir/src/com/android/personalcontext/task/database/schemas"
+                arguments["room.schemaLocation"] =
+                    "$projectDir/src/com/android/personalcontext/task/database/schemas"
             }
         }
     }
-    testOptions {
-        unitTests {
-            isIncludeAndroidResources = true
-        }
-    }
+    testOptions { unitTests { isIncludeAndroidResources = true } }
     sourceSets {
         named("main") {
             java.srcDir("$projectDir/src")
-            proto {
-                srcDir("src/com/android/personalcontext")
-            }
+            proto { srcDir("src/com/android/personalcontext") }
             manifest.srcFile("$projectDir/AndroidManifest.xml")
             res.setSrcDirs(listOf("$projectDir/res", "$projectDir/src/**/res"))
         }
         named("debug") {
-            manifest.srcFile("$projectDir/src/com/android/personalcontext/app/debug/AndroidManifest.xml")
+            manifest.srcFile(
+                "$projectDir/src/com/android/personalcontext/app/debug/AndroidManifest.xml"
+            )
         }
         named("test") {
             java.setSrcDirs(listOf("$projectDir/tests/multivalent/src"))
-            resources.setSrcDirs(listOf("$projectDir/tests/config", "$projectDir/tests/multivalent/config"))
+            resources.setSrcDirs(
+                listOf("$projectDir/tests/config", "$projectDir/tests/multivalent/config")
+            )
             manifest.srcFile("$projectDir/tests/AndroidManifest.xml")
             res.setSrcDirs(listOf("$projectDir/tests/multivalentScreenshotTests/res"))
         }
@@ -80,23 +79,19 @@ android {
     // Exclude META-INF for running test with android studio
     packagingOptions.resources.excludes.add("META-INF/versions/9/OSGI-INF/MANIFEST.MF")
 }
+
 protobuf {
-    protoc {
-        artifact = "com.google.protobuf:protoc:4.33.0"
-    }
+    protoc { artifact = "com.google.protobuf:protoc:4.33.0" }
     generateProtoTasks {
         all().forEach { task ->
             task.builtins {
-                create("java") {
-                    option("lite")
-                }
-                create("kotlin") {
-                    option("lite")
-                }
+                create("java") { option("lite") }
+                create("kotlin") { option("lite") }
             }
         }
     }
 }
+
 dependencies {
     api(libs.androidx.annotation)
     api(libs.kotlin.stdlib.jdk7)
@@ -111,11 +106,6 @@ dependencies {
     api(libs.dagger.android)
     kapt(libs.dagger.compiler)
     kapt(libs.dagger.android.processor)
-    // hilt
-    kapt(libs.dagger.hilt.compiler)
-    implementation(libs.dagger.hilt) {
-        exclude(group = "com.google.code.findbugs", module = "jsr305")
-    }
     // room
     implementation(libs.androidx.room.common)
     implementation(libs.androidx.room.runtime)
@@ -134,14 +124,11 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.androidx.activity.compose)
     implementation(libs.lifecycle.viewmodel.compose)
-    implementation("androidx.hilt:hilt-lifecycle-viewmodel@aar")
-    implementation("androidx.hilt:hilt-lifecycle-viewmodel-compose@aar")
     // auto value
     api(libs.google.auto.value.annotations)
     kapt(libs.google.auto.value)
     kapt(libs.google.auto.service)
     // safeparcel
-    implementation(project(":safeparcel-processor"))
     kapt(project(":safeparcel-processor"))
     // Test deps
     testImplementation(libs.androidx.junit)
@@ -150,13 +137,15 @@ dependencies {
     testImplementation(libs.mockito.kotlin)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.google.truth)
-    // hilt
-    testImplementation(libs.dagger.hilt.android.testing)
 }
-// Allow references to dagger/hilt generated code
+
+// Allow references to dagger generated code
 kapt {
     arguments {
-        arg("room.schemaLocation", "$projectDir/src/com/android/personalcontext/task/database/schemas")
+        arg(
+            "room.schemaLocation",
+            "$projectDir/src/com/android/personalcontext/task/database/schemas",
+        )
     }
     correctErrorTypes = true
 }

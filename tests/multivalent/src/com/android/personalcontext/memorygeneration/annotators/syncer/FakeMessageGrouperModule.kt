@@ -14,15 +14,11 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.memorygeneration.annotator.syncer
+package com.android.personalcontext.memorygeneration.annotators.syncer
 
-import com.android.personalcontext.common.utils.CommonUtilsModule
 import com.android.personalcontext.common.utils.TimeSource
 import com.android.personalcontext.memorygeneration.annotators.DocumentSnapshotDiff
 import com.android.personalcontext.memorygeneration.annotators.L0DocAndL1Metadata
-import com.android.personalcontext.memorygeneration.annotators.syncer.MessageGrouper
-import com.android.personalcontext.memorygeneration.annotators.syncer.MessageGrouperModule
-import com.android.personalcontext.memorygeneration.annotators.syncer.SyncerConfig
 import com.android.personalcontext.storage.appsearch.documents.MemoryMetadata
 import com.android.personalcontext.storage.config.DataSource
 import com.android.personalcontext.storage.config.L0DataNamespace
@@ -30,17 +26,11 @@ import com.android.personalcontext.storage.l0data.MessageL0Data
 import com.android.personalcontext.storage.proto.MemoryProto.AnnotationState
 import dagger.Binds
 import dagger.Module
-import dagger.hilt.components.SingletonComponent
-import dagger.hilt.testing.TestInstallIn
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Module
-@TestInstallIn(
-    components = [SingletonComponent::class],
-    replaces = [MessageGrouperModule::class, CommonUtilsModule::class],
-)
 interface FakeMessageGrouperModule {
     @Binds fun bindMessageGrouper(impl: FakeMessageGrouper): MessageGrouper
 

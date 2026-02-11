@@ -31,10 +31,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 
 @Composable
-fun MemoryGenerationScreen(viewModel: MemoryGenerationViewModel = hiltViewModel()) {
+fun MemoryGenerationScreen(viewModel: MemoryGenerationViewModel) {
     val state by viewModel.syncState.collectAsState()
     val scrollState = rememberScrollState()
 

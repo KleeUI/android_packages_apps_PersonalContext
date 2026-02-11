@@ -19,12 +19,9 @@ package com.android.personalcontext.common.task
 import dagger.Binds
 import dagger.BindsOptionalOf
 import dagger.Module
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
 
 /** Module providing the implementation of [TaskManager]. */
 @Module
-@InstallIn(SingletonComponent::class)
 interface TaskManagerModule {
     @Binds fun bindTaskManager(impl: TaskManagerImpl): TaskManager
 

@@ -26,17 +26,14 @@ import com.android.personalcontext.aicore.intentextraction.IntentExtractor
 import com.android.personalcontext.aicore.keywordextraction.KeywordExtractionRequest
 import com.android.personalcontext.aicore.keywordextraction.KeywordExtractionResponse
 import com.android.personalcontext.aicore.keywordextraction.KeywordExtractor
-import com.android.personalcontext.aicore.prompt.GenerativeModel
 import com.android.personalcontext.aicore.prompt.GenerateContentRequest
 import com.android.personalcontext.aicore.prompt.GenerateContentResponse
+import com.android.personalcontext.aicore.prompt.GenerativeModel
 import com.android.personalcontext.aicore.textembedding.TextEmbedder
 import com.android.personalcontext.aicore.textembedding.TextEmbeddingRequest
 import com.android.personalcontext.aicore.textembedding.TextEmbeddingResponse
 import dagger.Module
 import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
-import dagger.hilt.components.SingletonComponent
 import javax.inject.Qualifier
 import javax.inject.Singleton
 import kotlin.annotation.AnnotationRetention.RUNTIME
@@ -70,7 +67,6 @@ import kotlin.annotation.AnnotationRetention.RUNTIME
 
 /** Provides singleton dependencies for aicore module. */
 @Module
-@InstallIn(SingletonComponent::class)
 abstract class AiCoreModule {
     companion object {
 
@@ -148,9 +144,7 @@ abstract class AiCoreModule {
 
         @Provides
         @Singleton
-        fun provideOnDeviceIntelligenceManager(
-            @ApplicationContext context: Context
-        ): OnDeviceIntelligenceManager {
+        fun provideOnDeviceIntelligenceManager(context: Context): OnDeviceIntelligenceManager {
             return context.getSystemService(OnDeviceIntelligenceManager::class.java)
         }
     }

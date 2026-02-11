@@ -43,12 +43,22 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.android.personalcontext.app.debug.memorygeneration.MemoryGenerationScreen
-import dagger.hilt.android.AndroidEntryPoint
+import com.android.personalcontext.app.debug.memorygeneration.MemoryGenerationViewModel
+import javax.inject.Inject
+import javax.inject.Provider
 import kotlinx.coroutines.launch
 
-@AndroidEntryPoint(ComponentActivity::class)
-class DebugActivity : Hilt_DebugActivity() {
+class DebugActivity : ComponentActivity() {
+
+    @Inject lateinit var entityDebugViewModelProvider: Provider<EntityDebugViewModel>
+
+    @Inject lateinit var chatCujViewModelProvider: Provider<ChatCujViewModel>
+
+    @Inject lateinit var memoryGenerationViewModelProvider: Provider<MemoryGenerationViewModel>
 
     /*@Inject
     @IntentKeywordExtraction
@@ -86,8 +96,19 @@ class DebugActivity : Hilt_DebugActivity() {
     }*/
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        (application as DebugApplication).component.inject(this)
+
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme(colorScheme = darkColorScheme()) { DebugDrawerContent() } }
+
+        setContent {
+            MaterialTheme(colorScheme = darkColorScheme()) {
+                DebugDrawerContent(
+                    entityDebugViewModelProvider = entityDebugViewModelProvider,
+                    chatCujViewModelProvider = chatCujViewModelProvider,
+                    memoryGenerationViewModelProvider = memoryGenerationViewModelProvider,
+                )
+            }
+        }
     }
 
     override fun onStart() {
@@ -178,17 +199,17 @@ class DebugActivity : Hilt_DebugActivity() {
 
         // ----------GenerativeModel----------
         /*val job =
-            lifecycleScope.launch {
-                android.util.Log.d(TAG, "generativeModel start running inference")
-                val response =
-                    (generativeModel as? GenerativeModel)?.runInference(
-                        "Repeat below sentences 4 times: this is a test"
-                    )
-                android.util.Log.d(
-                    TAG,
-                    "generativeModel response: ${response?.candidates?.firstOrNull()?.text}"
+        lifecycleScope.launch {
+            android.util.Log.d(TAG, "generativeModel start running inference")
+            val response =
+                (generativeModel as? GenerativeModel)?.runInference(
+                    "Repeat below sentences 4 times: this is a test"
                 )
-            }*/
+            android.util.Log.d(
+                TAG,
+                "generativeModel response: ${response?.candidates?.firstOrNull()?.text}"
+            )
+        }*/
 
         // ----------MgGating----------
         /*val job7 =
@@ -210,7 +231,11 @@ class DebugActivity : Hilt_DebugActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DebugDrawerContent() {
+fun DebugDrawerContent(
+    entityDebugViewModelProvider: Provider<EntityDebugViewModel>,
+    chatCujViewModelProvider: Provider<ChatCujViewModel>,
+    memoryGenerationViewModelProvider: Provider<MemoryGenerationViewModel>,
+) {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
@@ -255,9 +280,54 @@ fun DebugDrawerContent() {
         ) { innerPadding ->
             Box(modifier = Modifier.padding(innerPadding)) {
                 when (currentScreen) {
-                    DebugScreen.Entity -> EntityDebugScreen()
-                    DebugScreen.ChatCuj -> ChatCujScreen()
-                    DebugScreen.MemoryGeneration -> MemoryGenerationScreen()
+                    DebugScreen.Entity -> {
+                        EntityDebugScreen(
+                            viewModel =
+                                viewModel(
+                                    factory =
+                                        object : ViewModelProvider.Factory {
+                                            override fun <T : ViewModel> create(
+                                                modelClass: Class<T>
+                                            ): T {
+                                                @Suppress("UNCHECKED_CAST")
+                                                return entityDebugViewModelProvider.get() as T
+                                            }
+                                        }
+                                )
+                        )
+                    }
+                    DebugScreen.ChatCuj -> {
+                        ChatCujScreen(
+                            viewModel =
+                                viewModel(
+                                    factory =
+                                        object : ViewModelProvider.Factory {
+                                            override fun <T : ViewModel> create(
+                                                modelClass: Class<T>
+                                            ): T {
+                                                @Suppress("UNCHECKED_CAST")
+                                                return chatCujViewModelProvider.get() as T
+                                            }
+                                        }
+                                )
+                        )
+                    }
+                    DebugScreen.MemoryGeneration -> {
+                        MemoryGenerationScreen(
+                            viewModel =
+                                viewModel(
+                                    factory =
+                                        object : ViewModelProvider.Factory {
+                                            override fun <T : ViewModel> create(
+                                                modelClass: Class<T>
+                                            ): T {
+                                                @Suppress("UNCHECKED_CAST")
+                                                return memoryGenerationViewModelProvider.get() as T
+                                            }
+                                        }
+                                )
+                        )
+                    }
                 }
             }
         }

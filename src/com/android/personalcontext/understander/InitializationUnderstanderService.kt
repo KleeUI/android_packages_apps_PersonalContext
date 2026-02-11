@@ -21,10 +21,10 @@ import android.service.personalcontext.hint.HintFilter
 import android.service.personalcontext.hint.UserInputHint
 import android.service.personalcontext.understander.ContextUnderstanderService
 import android.util.Log
+import com.android.personalcontext.PersonalContextBaseApplication
 import com.android.personalcontext.dagger.BackgroundExecutor
 import com.android.personalcontext.model.service.OsiModelService
 import com.android.personalcontext.shared.PreloadModelsRequestsProvider
-import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -33,12 +33,16 @@ import kotlinx.coroutines.launch
  * This understander service is responsible for triggering model downloads when ACE first connects
  * to OSI. This is a temporary implementation that will be replaced by a BroadcastReceiver.
  */
-@AndroidEntryPoint(ContextUnderstanderService::class)
-class InitializationUnderstanderService : Hilt_InitializationUnderstanderService() {
+class InitializationUnderstanderService : ContextUnderstanderService() {
 
     @Inject lateinit var modelService: OsiModelService
     @Inject lateinit var preloadModelsRequestsProvider: PreloadModelsRequestsProvider
     @Inject @BackgroundExecutor lateinit var backgroundScope: CoroutineScope
+
+    override fun onCreate() {
+        super.onCreate()
+        (application as PersonalContextBaseApplication).applicationComponent.inject(this)
+    }
 
     override fun onInitializeFilter(): HintFilter {
         // Add a hint type that OSI doesn't handle for now to prevent this understander from

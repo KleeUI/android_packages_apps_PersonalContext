@@ -14,11 +14,10 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.memorygeneration.annotator.syncer
+package com.android.personalcontext.memorygeneration.annotators.syncer
 
 import androidx.appsearch.app.GenericDocument
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.personalcontext.memorygeneration.annotators.syncer.DataSyncerImpl
 import com.android.personalcontext.storage.appsearch.FakeL0DataReader
 import com.android.personalcontext.storage.appsearch.FakeMemoryAppSearchManager
 import com.android.personalcontext.storage.appsearch.L0GenericDocument
@@ -28,28 +27,20 @@ import com.android.personalcontext.storage.config.DataSource
 import com.android.personalcontext.storage.config.L0DataNamespace
 import com.android.personalcontext.storage.proto.MemoryProto
 import com.google.common.truth.Truth
-import dagger.hilt.android.testing.HiltAndroidRule
-import dagger.hilt.android.testing.HiltAndroidTest
 import javax.inject.Inject
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-@HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class DataSyncerImplTest {
 
-    @get:Rule val hiltRule = HiltAndroidRule(this)
     @Inject lateinit var fakeMemoryAppSearchManager: FakeMemoryAppSearchManager
     @Inject lateinit var fakeL0DataReader: FakeL0DataReader
     @Inject lateinit var dataSyncer: DataSyncerImpl
 
-    @Before
-    fun setup() {
-        hiltRule.inject()
-    }
+    @Before fun setup() {}
 
     @Test
     fun syncL0Data_empty_success() = runBlocking {

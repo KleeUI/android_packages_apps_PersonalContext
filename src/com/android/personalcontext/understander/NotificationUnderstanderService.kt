@@ -21,16 +21,13 @@ import android.service.personalcontext.hint.HintFilter
 import android.service.personalcontext.hint.NotificationEvent.NotificationEnqueuedEvent
 import android.service.personalcontext.hint.NotificationHint
 import android.service.personalcontext.insight.ContextInsight
-import android.service.personalcontext.insight.DisplayInsight
-import android.service.personalcontext.insight.InsightDisplayDetails
 import android.service.personalcontext.understander.ContextUnderstanderService
 import android.util.Log
+import com.android.personalcontext.PersonalContextBaseApplication
 import com.android.personalcontext.dagger.BackgroundExecutor
 import com.android.personalcontext.notification.proto.NotificationSuggestionRequest
 import com.android.personalcontext.requesthandler.NotificationRequestHandler
 import com.android.personalcontext.requesthandler.NotificationRequestHandler.NotificationSuggestionResponse
-import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskResponse
-import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -38,11 +35,15 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 
-@AndroidEntryPoint(ContextUnderstanderService::class)
-class NotificationUnderstanderService : Hilt_NotificationUnderstanderService() {
+class NotificationUnderstanderService : ContextUnderstanderService() {
 
     @Inject lateinit var notificationHandler: NotificationRequestHandler
     @Inject @BackgroundExecutor lateinit var backgroundScope: CoroutineScope
+
+    override fun onCreate() {
+        super.onCreate()
+        (application as PersonalContextBaseApplication).applicationComponent.inject(this)
+    }
 
     override fun onInitializeFilter(): HintFilter {
         return HintFilter.Builder().addHintType(NotificationHint::class.java, true).build()
@@ -83,15 +84,15 @@ class NotificationUnderstanderService : Hilt_NotificationUnderstanderService() {
                 NotificationSuggestionRequest.newBuilder()
                     .setChatNotificationMessages(chatNotificationMessages)
                     .build()
-            val deferredNotificationSuggestionResponse: Deferred<List<ContextInsight>> =
-                async { notificationHandler.handleRequest(notificationSuggestionRequest).toContextInsights(hint) }
+            val deferredNotificationSuggestionResponse: Deferred<List<ContextInsight>> = async {
+                notificationHandler
+                    .handleRequest(notificationSuggestionRequest)
+                    .toContextInsights(hint)
+            }
             deferredOutputInsights.add(deferredNotificationSuggestionResponse)
 
             val outputInsights: List<ContextInsight> = deferredOutputInsights.awaitAll().flatten()
-            Log.i(
-                TAG,
-                "Posting insights to understood: $outputInsights",
-            )
+            Log.i(TAG, "Posting insights to understood: $outputInsights")
             for (outputInsight in outputInsights) {
                 understood(outputInsight)
             }

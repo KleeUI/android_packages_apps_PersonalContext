@@ -14,25 +14,21 @@
  * limitations under the License.
  */
 
-
 package com.android.personalcontext.task.producer.retrieval
 
 import com.android.personalcontext.common.producer.Producer
 import dagger.Binds
 import dagger.Module
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoMap
 import dagger.multibindings.LazyClassKey
 
 @Module
-@InstallIn(SingletonComponent::class)
 interface ProducerModule {
 
-  @Binds
-  @IntoMap
-  @LazyClassKey(MemoryDocumentRetrievalProducerInput::class)
-  fun bindMemoryDocumentRetrievalProducer(
-    memoryDocumentRetrievalProducer: MemoryDocumentRetrievalProducer
-  ): Producer
+    @Binds
+    @IntoMap
+    @LazyClassKey(MemoryDocumentRetrievalProducerInput::class)
+    fun bindMemoryDocumentRetrievalProducer(
+        memoryDocumentRetrievalProducer: MemoryDocumentRetrievalProducer
+    ): Producer
 }

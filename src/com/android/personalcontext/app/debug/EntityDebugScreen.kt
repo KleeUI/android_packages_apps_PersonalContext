@@ -30,12 +30,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 
 /** Debug screen for debugging the annotator. */
 @Composable
-fun EntityDebugScreen(viewModel: EntityDebugViewModel = hiltViewModel()) {
+fun EntityDebugScreen(viewModel: EntityDebugViewModel = viewModel()) {
     val entities: List<String> by viewModel.entities.collectAsStateWithLifecycle()
     val query = rememberTextFieldState()
 

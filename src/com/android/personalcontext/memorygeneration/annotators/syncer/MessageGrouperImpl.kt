@@ -31,7 +31,7 @@ import javax.inject.Inject
 
 class MessageGrouperImpl
 @Inject
-internal constructor(
+constructor(
     private val mgConfigReader: MemoryGenerationConfig,
     private val timeSource: TimeSource,
 ) : MessageGrouper {
