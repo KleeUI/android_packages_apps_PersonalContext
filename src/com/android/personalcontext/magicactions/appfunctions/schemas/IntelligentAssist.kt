@@ -120,7 +120,7 @@ sealed interface InvokeIntelligentAssistParams {
 }
 
 /** Params for text query based intelligent assist. */
-@AppFunctionSerializable(isDescribedByKdoc = true)
+@AppFunctionSerializable(isDescribedByKDoc = true)
 data class TextQueryIntelligentAssistParams(
     override val callingPackageName: String,
     // TODO: b/473760056 Ensure Privacy and Security concerns are addressed.
@@ -156,7 +156,7 @@ const val UNAVAILABLE_RESOURCE_EXHAUSTED = "UNAVAILABLE_RESOURCE_EXHAUSTED"
 internal annotation class UnavailabilityReason
 
 /** Return type for the availability check for a given IntelligentAssistParams */
-@AppFunctionSerializable(isDescribedByKdoc = true)
+@AppFunctionSerializable(isDescribedByKDoc = true)
 data class IntelligentAssistAvailabilityResult(
     /** True or False specifying if the given params were able to be fulfilled. */
     val isAvailable: Boolean,
