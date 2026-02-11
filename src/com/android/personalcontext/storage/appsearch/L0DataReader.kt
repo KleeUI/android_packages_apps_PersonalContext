@@ -15,48 +15,29 @@
  */
 package com.android.personalcontext.storage.appsearch
 
-import androidx.appsearch.app.GenericDocument
 import com.android.personalcontext.storage.config.DataSource
 import com.android.personalcontext.storage.config.L0DataNamespace
 
 /**
  * Centralized APIs to read L0 (raw) data. This is used to read L0 data for both MG and
- * post-retrieval L0 data valid check. In long-term these reader APIs will also handle following
- * filters:
- * 1. Data Source eligibility check. [DONE]
- * 2. Privacy check such as DMA enforcement. [DONE]
- * 3. Account check to only read eligible data from selected account or accountless source. [DONE]
+ * post-retrieval L0 data valid check. These reader APIs also handles following filters:
+ * 1. Data Source eligibility check.
+ * 2. Privacy check such as DMA enforcement.
+ * 3. Account check to only read eligible data from selected account or accountless source.
  */
 interface L0DataReader {
     /** Get L0 data from given source type and IDs. */
-    suspend fun getByIds(dataSource: DataSource, ids: List<String>): List<GenericDocument>
-
-    /** Get L0 data from given source type and IDs, return in given format. */
-    suspend fun <T : Any> getByIds(
-        dataSource: DataSource,
-        ids: List<String>,
-        clazz: Class<T>,
-    ): List<T>
+    suspend fun getByIds(dataSource: DataSource, ids: List<String>): List<L0GenericDocument>
 
     /** Get L0 data from given source namespace and IDs. */
-    suspend fun getByIds(l0DataNamespace: L0DataNamespace, ids: List<String>): List<GenericDocument>
-
-    /** Get L0 data from given source namespace and IDs, return in given format. */
-    suspend fun <T : Any> getByIds(
+    suspend fun getByIds(
         l0DataNamespace: L0DataNamespace,
         ids: List<String>,
-        clazz: Class<T>,
-    ): List<T>
+    ): List<L0GenericDocument>
 
     /** Get all L0 data from given source type. */
     suspend fun getAll(dataSource: DataSource): List<L0GenericDocument>
 
-    /** Get all L0 data from given source type, return in given format. */
-    suspend fun <T : Any> getAll(dataSource: DataSource, clazz: Class<T>): List<T>
-
     /** Get all L0 data from given source namespace. */
     suspend fun getAll(l0DataNamespace: L0DataNamespace): List<L0GenericDocument>
-
-    /** Get all L0 data from given source namespace, return in given format. */
-    suspend fun <T : Any> getAll(l0DataNamespace: L0DataNamespace, clazz: Class<T>): List<T>
 }

@@ -109,6 +109,12 @@ object MemoryGenerationUtils {
             !l1Meta.stateReasons.contains(StateReason.STATE_REASON_LLM_MG_DONE)
     }
 
+    fun isL0DataDeletedOnly(l0DataList: List<L0Data>, l1Metadata: MemoryMetadata): Boolean {
+        val idsInL0 = l0DataList.map { it.id }.toSet()
+        val idsInL1 = l1Metadata.sourceDataIds.toSet()
+        return idsInL0.size < idsInL1.size && idsInL1.containsAll(idsInL0)
+    }
+
     private fun isMgRetryNeeded(
         memoryMetadata: MemoryMetadata,
         syncerConfig: SyncerConfig,
