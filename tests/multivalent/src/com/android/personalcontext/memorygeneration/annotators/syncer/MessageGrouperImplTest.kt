@@ -30,7 +30,7 @@ import com.android.personalcontext.storage.l0data.MessageL0Data
 import com.android.personalcontext.storage.proto.MemoryProto.AnnotationState
 import com.google.common.truth.Truth.assertThat
 import java.time.Instant
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,7 +42,7 @@ class MessageGrouperImplTest {
     private lateinit var messageGrouper: MessageGrouperImpl
 
     @Before
-    fun setUp() = runBlocking {
+    fun setUp() = runTest {
         timeSource = FakeTimeSource()
         timeSource.setNow(Instant.ofEpochMilli(NOW_MS))
         messageGrouper = MessageGrouperImpl(MemoryGenerationConfig(), timeSource)
@@ -59,7 +59,7 @@ class MessageGrouperImplTest {
     }
 
     @Test
-    fun groupMessagesCreatingNewGroups_success() = runBlocking {
+    fun groupMessagesCreatingNewGroups_success() = runTest {
         val snapshotDiff =
             messageGrouper.groupMessages(
                 messages = listOf(MESSAGE_1_3, MESSAGE_1_2, MESSAGE_1_1).map { toL0Data(it) },
@@ -73,7 +73,7 @@ class MessageGrouperImplTest {
     }
 
     @Test
-    fun groupMessagesCreatingNewGroupsWithoutParticipant_success() = runBlocking {
+    fun groupMessagesCreatingNewGroupsWithoutParticipant_success() = runTest {
         val snapshotDiff =
             messageGrouper.groupMessages(
                 messages =
@@ -94,7 +94,7 @@ class MessageGrouperImplTest {
     }
 
     @Test
-    fun groupMessagesWithLegacyL1Metadata_success() = runBlocking {
+    fun groupMessagesWithLegacyL1Metadata_success() = runTest {
         val snapshotDiff =
             messageGrouper.groupMessages(
                 messages = listOf(MESSAGE_1_3, MESSAGE_1_2, MESSAGE_1_1).map { toL0Data(it) },
@@ -126,7 +126,7 @@ class MessageGrouperImplTest {
     }
 
     @Test
-    fun groupMessagesWithLegacyL1MetadataEmptyConversationId_success() = runBlocking {
+    fun groupMessagesWithLegacyL1MetadataEmptyConversationId_success() = runTest {
         val snapshotDiff =
             messageGrouper.groupMessages(
                 messages = listOf(MESSAGE_1_3, MESSAGE_1_2, MESSAGE_1_1).map { toL0Data(it) },
@@ -158,7 +158,7 @@ class MessageGrouperImplTest {
     }
 
     @Test
-    fun groupMessagesForComplexCase_success() = runBlocking {
+    fun groupMessagesForComplexCase_success() = runTest {
         // Current status:
         // L0: 1_1, 1_2, _ 1_3
         //     2_1(deleted), 2_2, 2_3, _, 2_4, 2_5, 2_6, _, 2_7

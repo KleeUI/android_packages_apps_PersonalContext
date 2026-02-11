@@ -45,11 +45,19 @@ interface MgFilter {
     suspend fun checkFilterForMgTier2(l0DocAndL1Metadata: L0DocAndL1Metadata): MgFilterResult
 
     data class MgFilterResult(
-        /** True if the data should be excluded from MG. */
+        /**
+         * True if the data shouldn't be a memory. A message might be excluded because it's too
+         * short (e.g., "OK"), but it still belongs in a group to provide context for other
+         * messages.
+         */
         val isExcluded: Boolean,
         /** The reason if the data should be excluded. */
         val exclusionReasons: List<String> = listOf(),
-        /** If the data should be excluded before grouping. */
+        /**
+         * If the data should be excluded before grouping. This means the message is useless to the
+         * entire grouping logic. If a message is from a blocked sender or is spam, the system wants
+         * to drop it immediately so it never even enters the grouping algorithm.
+         */
         val isExcludedBeforeGrouping: Boolean = false,
     ) {
         fun getReasonText(): String = exclusionReasons.joinToString(", ")
