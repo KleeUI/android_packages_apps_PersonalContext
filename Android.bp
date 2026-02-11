@@ -75,6 +75,8 @@ android_library {
         "src/com/android/personalcontext/app/debug/**/*.kt",
         "src/com/android/personalcontext/aicore/**/*.java",
         "src/com/android/personalcontext/aicore/**/*.kt",
+        "src/com/android/personalcontext/evaluation/**/*.java",
+        "src/com/android/personalcontext/evaluation/**/*.kt",
         "src/com/android/personalcontext/safeparcel/**/*.java",
         "src/com/android/personalcontext/safeparcel/**/*.kt",
         "safeparcel-processor/**/*.java",
@@ -186,6 +188,30 @@ android_app {
         "androidx.compose.material3_material3",
         "androidx.compose.runtime_runtime",
         "androidx.hilt_hilt-lifecycle-viewmodel-compose",
+        "dagger2",
+        "hilt_android",
+        "jsr330",
+    ],
+}
+
+// Evaluation Target
+android_app {
+    name: "PersonalContextEval",
+    defaults: ["PersonalContext_defaults"],
+    overrides: ["PersonalContext"],
+
+    manifest: "AndroidManifest.xml",
+    // TODO: add manifest for eval
+    // additional_manifests: ["src/com/android/personalcontext/evaluation/AndroidManifest.xml"],
+
+    srcs: [
+        "src/com/android/personalcontext/PersonalContextApplication.kt",
+        "src/com/android/personalcontext/evaluation/**/*.java",
+        "src/com/android/personalcontext/evaluation/**/*.kt",
+    ],
+
+    static_libs: [
+        "PersonalContextLib",
         "dagger2",
         "hilt_android",
         "jsr330",
