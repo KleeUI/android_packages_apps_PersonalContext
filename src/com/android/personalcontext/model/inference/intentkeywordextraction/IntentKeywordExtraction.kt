@@ -43,8 +43,8 @@ internal constructor(
     override suspend fun download() {
         keywordExtractor
             .download()
-            .filter { it !is DownloadStatus.DownloadProgress }
-            .collect { status -> Log.i(TAG, "KeywordExtraction download status=$status") }
+            ?.filter { it !is DownloadStatus.DownloadProgress }
+            ?.collect { status -> Log.i(TAG, "KeywordExtraction download status=$status") }
     }
 
     override suspend fun warmup() {

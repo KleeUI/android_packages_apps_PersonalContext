@@ -19,7 +19,6 @@ import android.Manifest
 import android.app.ondeviceintelligence.DownloadCallback
 import android.app.ondeviceintelligence.Feature
 import android.app.ondeviceintelligence.FeatureDetails
-import com.android.personalcontext.aicore.Status
 import android.app.ondeviceintelligence.OnDeviceIntelligenceException
 import android.app.ondeviceintelligence.OnDeviceIntelligenceManager
 import android.app.ondeviceintelligence.ProcessingCallback
@@ -59,153 +58,214 @@ internal constructor(
 ) {
     @RequiresPermission(Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
     suspend fun getBaseModelName(featureType: FeatureType): String? {
-        return getFeature(featureType).modelName
+        return try {
+            getFeature(featureType).modelName
+        } catch (e: OnDeviceIntelligenceException) {
+            Log.e(
+                TAG,
+                "Feature $featureType checkStatus failed due to OnDeviceIntelligenceException",
+                e,
+            )
+            null
+        } catch (e: Exception) {
+            Log.e(TAG, "An unexpected error occurred during feature $featureType checkStatus", e)
+            null
+        }
     }
 
     @RequiresPermission(Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
     suspend fun checkStatus(featureType: FeatureType): @Status Int {
-        val feature = getFeature(featureType)
-        feature.featureParams.putString(FEATURE_DETAILS_REQUEST_TYPE, FEATURE_STATUS)
+        try {
+            val feature = getFeature(featureType)
+            feature.featureParams.putString(FEATURE_DETAILS_REQUEST_TYPE, FEATURE_STATUS)
 
-        return suspendCancellableCoroutine { continuation ->
-            odiManager.getFeatureDetails(
-                feature,
-                bgExecutor,
-                object : OutcomeReceiver<FeatureDetails, OnDeviceIntelligenceException> {
+            return suspendCancellableCoroutine { continuation ->
+                odiManager.getFeatureDetails(
+                    feature,
+                    bgExecutor,
+                    object : OutcomeReceiver<FeatureDetails, OnDeviceIntelligenceException> {
 
-                    override fun onResult(result: FeatureDetails) {
-                        Log.d(TAG, "Feature ${feature.name} details: ${result.featureStatus}")
-                        if (continuation.isActive) {
-                            continuation.resume(result.featureStatus) { _, _, _ -> }
+                        override fun onResult(result: FeatureDetails) {
+                            Log.d(TAG, "Feature ${feature.name} details: ${result.featureStatus}")
+                            if (continuation.isActive) {
+                                continuation.resume(result.featureStatus) { _, _, _ -> }
+                            }
                         }
-                    }
 
-                    override fun onError(error: OnDeviceIntelligenceException) {
-                        Log.w(
-                            TAG,
-                            "Feature ${feature.name} checkStatus failed:" +
-                                "error=${error.errorCode}, message=${error.message}",
-                        )
-                        if (continuation.isActive) {
-                            continuation.resumeWithException(error)
+                        override fun onError(error: OnDeviceIntelligenceException) {
+                            Log.w(
+                                TAG,
+                                "Feature ${feature.name} checkStatus failed:" +
+                                    "error=${error.errorCode}, message=${error.message}",
+                            )
+                            if (continuation.isActive) {
+                                continuation.resumeWithException(error)
+                            }
                         }
-                    }
-                },
+                    },
+                )
+            }
+        } catch (e: OnDeviceIntelligenceException) {
+            Log.e(
+                TAG,
+                "Feature $featureType checkStatus failed due to OnDeviceIntelligenceException",
+                e,
             )
+            return Status.SERVICE_UNAVAILABLE
+        } catch (e: Exception) {
+            Log.e(TAG, "An unexpected error occurred during feature $featureType checkStatus", e)
+            return Status.SERVICE_UNAVAILABLE
         }
     }
 
     @RequiresPermission(Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
     suspend fun warmup(featureType: FeatureType) {
-        val feature = getFeature(featureType)
-        suspendCancellableCoroutine { continuation ->
-            odiManager.processRequest(
-                feature,
-                Bundle(),
-                OnDeviceIntelligenceManager.REQUEST_TYPE_PREPARE,
-                CancellationSignal(),
-                /* processingSignal = */ null,
-                bgExecutor,
-                object : ProcessingCallback {
+        try {
+            val feature = getFeature(featureType)
+            return suspendCancellableCoroutine { continuation ->
+                odiManager.processRequest(
+                    feature,
+                    Bundle(),
+                    OnDeviceIntelligenceManager.REQUEST_TYPE_PREPARE,
+                    CancellationSignal(),
+                    /* processingSignal = */ null,
+                    bgExecutor,
+                    object : ProcessingCallback {
 
-                    override fun onResult(result: Bundle) {
-                        Log.d(TAG, "Feature ${feature.name} warmup result: $result")
-                        if (continuation.isActive) {
-                            continuation.resume(Unit) { _, _, _ -> }
+                        override fun onResult(result: Bundle) {
+                            Log.d(TAG, "Feature ${feature.name} warmup result: $result")
+                            if (continuation.isActive) {
+                                continuation.resume(Unit) { _, _, _ -> }
+                            }
                         }
-                    }
 
-                    override fun onError(error: OnDeviceIntelligenceException) {
-                        Log.w(
-                            TAG,
-                            "Feature ${feature.name} warmup failed:" +
-                                "error=${error.errorCode}, message=${error.message}",
-                        )
-                        if (continuation.isActive) {
-                            continuation.resumeWithException(error)
+                        override fun onError(error: OnDeviceIntelligenceException) {
+                            Log.w(
+                                TAG,
+                                "Feature ${feature.name} warmup failed:" +
+                                    "error=${error.errorCode}, message=${error.message}",
+                            )
+                            if (continuation.isActive) {
+                                continuation.resumeWithException(error)
+                            }
                         }
-                    }
-                },
-            )
+                    },
+                )
+            }
+        } catch (e: OnDeviceIntelligenceException) {
+            Log.e(TAG, "Feature $featureType warmup failed due to OnDeviceIntelligenceException", e)
+        } catch (e: Exception) {
+            Log.e(TAG, "An unexpected error occurred during feature $featureType warmup", e)
         }
     }
 
     @RequiresPermission(Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
-    fun download(featureType: FeatureType): Flow<DownloadStatus> = callbackFlow {
-        val feature = getFeature(featureType)
-        val callback =
-            object : DownloadCallback {
-                override fun onDownloadStarted(bytesToDownload: Long) {
-                    trySend(DownloadStatus.DownloadStarted(bytesToDownload))
+    fun download(featureType: FeatureType): Flow<DownloadStatus>? {
+        try {
+            return callbackFlow {
+                val feature = getFeature(featureType)
+                val callback =
+                    object : DownloadCallback {
+                        override fun onDownloadStarted(bytesToDownload: Long) {
+                            trySend(DownloadStatus.DownloadStarted(bytesToDownload))
+                        }
+
+                        override fun onDownloadProgress(totalBytesDownloaded: Long) {
+                            trySend(DownloadStatus.DownloadProgress(totalBytesDownloaded))
+                        }
+
+                        override fun onDownloadFailed(
+                            failureStatus: Int,
+                            errorMessage: String?,
+                            errorParams: PersistableBundle,
+                        ) {
+                            Log.w(TAG, "Feature ${feature.name} download failed, msg=$errorMessage")
+                            trySend(DownloadStatus.DownloadFailed(failureStatus))
+                            close()
+                        }
+
+                        override fun onDownloadCompleted(downloadParams: PersistableBundle) {
+                            trySend(DownloadStatus.DownloadCompleted)
+                            close()
+                        }
+                    }
+
+                val cancellationSignal = CancellationSignal()
+                try {
+                    odiManager.requestFeatureDownload(
+                        feature,
+                        cancellationSignal,
+                        bgExecutor,
+                        callback,
+                    )
+                } catch (t: Throwable) {
+                    close(t)
                 }
 
-                override fun onDownloadProgress(totalBytesDownloaded: Long) {
-                    trySend(DownloadStatus.DownloadProgress(totalBytesDownloaded))
-                }
-
-                override fun onDownloadFailed(
-                    failureStatus: Int,
-                    errorMessage: String?,
-                    errorParams: PersistableBundle,
-                ) {
-                    Log.w(TAG, "Feature ${feature.name} download failed, msg=$errorMessage")
-                    trySend(DownloadStatus.DownloadFailed(failureStatus))
-                    close()
-                }
-
-                override fun onDownloadCompleted(downloadParams: PersistableBundle) {
-                    trySend(DownloadStatus.DownloadCompleted)
-                    close()
+                awaitClose {
+                    // Cancel the download when the flow is closed or cancelled.
+                    cancellationSignal.cancel()
                 }
             }
-
-        val cancellationSignal = CancellationSignal()
-        try {
-            odiManager.requestFeatureDownload(feature, cancellationSignal, bgExecutor, callback)
-        } catch (t: Throwable) {
-            close(t)
-        }
-
-        awaitClose {
-            // Cancel the download when the flow is closed or cancelled.
-            cancellationSignal.cancel()
+        } catch (e: OnDeviceIntelligenceException) {
+            Log.e(
+                TAG,
+                "Feature $featureType download failed due to OnDeviceIntelligenceException",
+                e,
+            )
+            return null
+        } catch (e: Exception) {
+            Log.e(TAG, "An unexpected error occurred during feature $featureType download", e)
+            return null
         }
     }
 
     @RequiresPermission(Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
     suspend fun runInference(featureType: FeatureType, request: Parcelable): Bundle? {
-        val feature = getFeature(featureType)
-        val bundle = request.writeToBundle()
+        try {
+            val feature = getFeature(featureType)
+            val bundle = request.writeToBundle()
 
-        return suspendCancellableCoroutine { continuation ->
-            odiManager.processRequest(
-                feature,
-                bundle,
-                OnDeviceIntelligenceManager.REQUEST_TYPE_INFERENCE,
-                CancellationSignal(),
-                /* processingSignal = */ null,
-                bgExecutor,
-                object : ProcessingCallback {
+            return suspendCancellableCoroutine { continuation ->
+                odiManager.processRequest(
+                    feature,
+                    bundle,
+                    OnDeviceIntelligenceManager.REQUEST_TYPE_INFERENCE,
+                    CancellationSignal(),
+                    /* processingSignal = */ null,
+                    bgExecutor,
+                    object : ProcessingCallback {
 
-                    override fun onResult(result: Bundle) {
-                        Log.d(TAG, "Feature ${feature.name} runInference result: $result")
-                        if (continuation.isActive) {
-                            continuation.resume(result) { _, _, _ -> }
+                        override fun onResult(result: Bundle) {
+                            Log.d(TAG, "Feature ${feature.name} runInference result: $result")
+                            if (continuation.isActive) {
+                                continuation.resume(result) { _, _, _ -> }
+                            }
                         }
-                    }
 
-                    override fun onError(error: OnDeviceIntelligenceException) {
-                        Log.w(
-                            TAG,
-                            "Feature ${feature.name} runInference failed:" +
-                                "error=${error.errorCode}, message=${error.message}",
-                        )
-                        if (continuation.isActive) {
-                            continuation.resumeWithException(error)
+                        override fun onError(error: OnDeviceIntelligenceException) {
+                            Log.w(
+                                TAG,
+                                "Feature ${feature.name} runInference failed:" +
+                                    "error=${error.errorCode}, message=${error.message}",
+                            )
+                            if (continuation.isActive) {
+                                continuation.resumeWithException(error)
+                            }
                         }
-                    }
-                },
+                    },
+                )
+            }
+        } catch (e: OnDeviceIntelligenceException) {
+            Log.e(
+                TAG,
+                "Feature $featureType runInference failed due to OnDeviceIntelligenceException",
+                e,
             )
+            return null
+        } catch (e: Exception) {
+            Log.e(TAG, "An unexpected error occurred during feature $featureType runInference", e)
+            return null
         }
     }
 
