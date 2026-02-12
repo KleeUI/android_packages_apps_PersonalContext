@@ -46,8 +46,8 @@ internal constructor(
     override suspend fun download() {
         intentClassifier
             .download()
-            .filter { it !is DownloadStatus.DownloadProgress }
-            .collect { status -> Log.i(TAG, "ContextClassification download status=$status") }
+            ?.filter { it !is DownloadStatus.DownloadProgress }
+            ?.collect { status -> Log.i(TAG, "ContextClassification download status=$status") }
     }
 
     override suspend fun warmup() {

@@ -17,10 +17,10 @@ package com.android.personalcontext.aicore.intentextraction
 
 import com.android.personalcontext.aicore.ApiEndpoint
 import com.android.personalcontext.aicore.ApiProcessor
-import com.android.personalcontext.aicore.Status
 import com.android.personalcontext.aicore.ApiProcessor.Companion.toResponse
 import com.android.personalcontext.aicore.DownloadStatus
 import com.android.personalcontext.aicore.FeatureType
+import com.android.personalcontext.aicore.Status
 import kotlinx.coroutines.flow.Flow
 
 /** Provides API endpoint for intent extraction. */
@@ -39,5 +39,5 @@ internal constructor(private val apiProcessor: ApiProcessor, private val feature
             .runInference(featureType, request)
             ?.toResponse(IntentExtractionResponse.CREATOR)
 
-    override fun download(): Flow<DownloadStatus> = apiProcessor.download(featureType)
+    override fun download(): Flow<DownloadStatus>? = apiProcessor.download(featureType)
 }

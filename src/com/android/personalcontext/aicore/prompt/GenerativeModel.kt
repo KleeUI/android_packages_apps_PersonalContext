@@ -17,10 +17,10 @@ package com.android.personalcontext.aicore.prompt
 
 import com.android.personalcontext.aicore.ApiEndpoint
 import com.android.personalcontext.aicore.ApiProcessor
-import com.android.personalcontext.aicore.Status
 import com.android.personalcontext.aicore.ApiProcessor.Companion.toResponse
 import com.android.personalcontext.aicore.DownloadStatus
 import com.android.personalcontext.aicore.FeatureType
+import com.android.personalcontext.aicore.Status
 import kotlinx.coroutines.flow.Flow
 
 /** Provides API endpoint for generative model. */
@@ -37,21 +37,12 @@ internal constructor(private val apiProcessor: ApiProcessor, private val feature
     suspend fun runInference(prompt: String): GenerateContentResponse? =
         runInference(
             GenerateContentRequest(
-                contents =
-                listOf(
-                    Content(
-                        role = Role.USER,
-                        message = prompt,
-                        type = Type.TEXT
-                    )
-                )
+                contents = listOf(Content(role = Role.USER, message = prompt, type = Type.TEXT))
             )
         )
 
     override suspend fun runInference(request: GenerateContentRequest): GenerateContentResponse? =
-        apiProcessor
-            .runInference(featureType, request)
-            ?.toResponse(GenerateContentResponse.CREATOR)
+        apiProcessor.runInference(featureType, request)?.toResponse(GenerateContentResponse.CREATOR)
 
-    override fun download(): Flow<DownloadStatus> = apiProcessor.download(featureType)
+    override fun download(): Flow<DownloadStatus>? = apiProcessor.download(featureType)
 }

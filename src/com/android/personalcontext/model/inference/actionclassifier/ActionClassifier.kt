@@ -48,8 +48,8 @@ internal constructor(
     override suspend fun download() {
         actionClassifier
             .download()
-            .filter { it !is DownloadStatus.DownloadProgress }
-            .collect { status -> Log.i(TAG, "actionClassifier download status=$status") }
+            ?.filter { it !is DownloadStatus.DownloadProgress }
+            ?.collect { status -> Log.i(TAG, "actionClassifier download status=$status") }
     }
 
     override suspend fun warmup() {
