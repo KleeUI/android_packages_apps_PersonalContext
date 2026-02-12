@@ -49,7 +49,6 @@ import com.android.personalcontext.task.LoggableProducerInput
 import com.android.personalcontext.task.LoggableProducerOutput
 import com.android.personalcontext.task.processor.magicactions.PipelineType
 import com.android.personalcontext.task.processor.magicactions.Surface
-import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -61,10 +60,8 @@ import javax.inject.Singleton
 @Singleton
 class ActionParsingProducer
 @Inject
-internal constructor(
-    @ApplicationContext private val appContext: Context,
-    private val maConfig: MagicActionsConfig,
-) : Producer {
+internal constructor(private val appContext: Context, private val maConfig: MagicActionsConfig) :
+    Producer {
     private val packageManager = appContext.packageManager
 
     override suspend fun execute(

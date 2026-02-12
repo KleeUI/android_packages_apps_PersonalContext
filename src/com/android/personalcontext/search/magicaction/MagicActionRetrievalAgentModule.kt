@@ -18,14 +18,11 @@ package com.android.personalcontext.search.magicaction
 
 import dagger.Module
 import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
 import javax.inject.Provider
 
 /** Module providing the implementation of [MagicActionRetrievalAgent]. */
 @Module
-@InstallIn(SingletonComponent::class)
-internal object MagicActionRetrievalAgentModule {
+object MagicActionRetrievalAgentModule {
     @Provides
     fun provideMagicActionRetrievalAgent(
         impl: Provider<MagicActionRetrievalAgentImpl>

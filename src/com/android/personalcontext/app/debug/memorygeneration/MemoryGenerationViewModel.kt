@@ -22,13 +22,11 @@ import androidx.lifecycle.viewModelScope
 import com.android.personalcontext.memorygeneration.annotators.AnnotatorStats
 import com.android.personalcontext.memorygeneration.annotators.syncer.DataSyncer
 import com.android.personalcontext.storage.config.DataSource
-import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-@HiltViewModel
 class MemoryGenerationViewModel @Inject internal constructor(private val dataSyncer: DataSyncer) :
     ViewModel() {
 

@@ -24,16 +24,13 @@ import com.android.personalcontext.task.SessionPriority
 import dagger.MapKey
 import dagger.Module
 import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
 @MapKey annotation class SessionTypeKey(val value: SessionType)
 
 /** The module to provide the session config for each session type. */
 @Module
-@InstallIn(SingletonComponent::class)
-internal object SessionConfigModule {
+object SessionConfigModule {
 
     val SESSION_CONFIGS: Map<SessionType, ISessionConfig> =
         mapOf<SessionType, SessionConfig>(

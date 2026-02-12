@@ -27,14 +27,12 @@ import com.android.personalcontext.search.MemorySearchAgent
 import com.android.personalcontext.search.MemorySearchRequest
 import com.android.personalcontext.search.QuerySearchInfo
 import com.android.personalcontext.storage.appsearch.AppSearchSessionProvider
-import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.launch
 
-@HiltViewModel
 class EntityDebugViewModel
 @Inject
 internal constructor(

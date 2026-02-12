@@ -26,7 +26,6 @@ import com.android.personalcontext.requesthandler.NotificationRequestHandler
 import com.android.personalcontext.requesthandler.NotificationRequestHandler.NotificationSuggestionResponse
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
 import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskResponse
-import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,7 +33,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-@HiltViewModel
 class ChatCujViewModel
 @Inject
 constructor(

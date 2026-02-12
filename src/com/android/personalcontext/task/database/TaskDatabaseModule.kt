@@ -22,15 +22,11 @@ import com.android.personalcontext.common.task.TaskDatabaseAgent
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
-import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
-import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
 /** The module provides [TaskDatabase] instance. */
 @Module
-@InstallIn(SingletonComponent::class)
-internal interface TaskDatabaseModule {
+interface TaskDatabaseModule {
 
     @Binds fun bindTaskDatabaseAgent(impl: TaskDatabaseAgentImpl): TaskDatabaseAgent
 
@@ -39,7 +35,7 @@ internal interface TaskDatabaseModule {
 
         @Provides
         @Singleton
-        fun provideTaskDatabase(@ApplicationContext context: Context): TaskDatabase {
+        fun provideTaskDatabase(context: Context): TaskDatabase {
             return Room.databaseBuilder(context, TaskDatabase::class.java, DATABASE_NAME).build()
         }
 

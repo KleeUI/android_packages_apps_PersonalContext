@@ -24,7 +24,6 @@ android_robolectric_test {
         "PersonalContextLib",
         "flag-junit-base",
         "flag-junit",
-        "hilt_android_testing",
     ],
     libs: [
         "android.test.runner.impl",

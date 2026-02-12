@@ -20,12 +20,9 @@ import com.android.personalcontext.evaluation.common.EvaluationLogger
 import dagger.Binds
 import dagger.BindsOptionalOf
 import dagger.Module
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
 
 /** Module for providing [TaskLogDispatcher]. */
 @Module
-@InstallIn(SingletonComponent::class)
 interface TaskLogDispatcherModule {
 
     @Binds fun taskEventLogDispatcher(impl: TaskLogDispatcherImpl): TaskLogDispatcher

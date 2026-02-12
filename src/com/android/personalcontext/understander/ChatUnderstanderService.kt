@@ -24,12 +24,12 @@ import android.service.personalcontext.hint.HintFilter
 import android.service.personalcontext.insight.ContextInsight
 import android.service.personalcontext.understander.ContextUnderstanderService
 import android.util.Log
+import com.android.personalcontext.PersonalContextBaseApplication
 import com.android.personalcontext.dagger.BackgroundExecutor
 import com.android.personalcontext.magicactions.actions.toActionableInsights
 import com.android.personalcontext.requesthandler.ChatMagicActionRequestHandler
 import com.android.personalcontext.requesthandler.ChatMagicRecallRequestHandler
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
-import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -37,14 +37,18 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 
-@AndroidEntryPoint(ContextUnderstanderService::class)
-class ChatUnderstanderService : Hilt_ChatUnderstanderService() {
+class ChatUnderstanderService : ContextUnderstanderService() {
 
     @Inject lateinit var magicRecallHandler: ChatMagicRecallRequestHandler
 
     @Inject lateinit var magicActionHandler: ChatMagicActionRequestHandler
 
     @Inject @BackgroundExecutor lateinit var backgroundScope: CoroutineScope
+
+    override fun onCreate() {
+        super.onCreate()
+        (application as PersonalContextBaseApplication).applicationComponent.inject(this)
+    }
 
     override fun onInitializeFilter(): HintFilter {
         return HintFilter.Builder()

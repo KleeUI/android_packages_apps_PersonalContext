@@ -18,12 +18,9 @@ package com.android.personalcontext.common.producer
 
 import dagger.Binds
 import dagger.Module
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
 
 /** Module providing the implementation of [ProducerCacheManager]. */
 @Module
-@InstallIn(SingletonComponent::class)
 interface ProducerCacheManagerModule {
     @Binds fun bindProducerCacheManager(impl: ProducerCacheManagerImpl): ProducerCacheManager
 }

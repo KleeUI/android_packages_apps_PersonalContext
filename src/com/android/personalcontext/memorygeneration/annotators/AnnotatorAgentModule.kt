@@ -18,12 +18,9 @@ package com.android.personalcontext.memorygeneration.annotators
 
 import dagger.Binds
 import dagger.Module
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
 
 /** Module providing the implementation of [AnnotatorAgent]. */
 @Module
-@InstallIn(SingletonComponent::class)
 interface AnnotatorAgentModule {
     @Binds fun bindMgFilter(impl: MgFilterImpl): MgFilter
 

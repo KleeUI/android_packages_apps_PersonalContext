@@ -14,12 +14,11 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.memorygeneration.annotator.syncer
+package com.android.personalcontext.memorygeneration.annotators.syncer
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.personalcontext.common.utils.TimeSource
-import com.android.personalcontext.memorygeneration.annotators.syncer.MessageGrouperImpl
-import com.android.personalcontext.memorygeneration.annotators.syncer.SyncerConfig
+import com.android.personalcontext.config.memorygeneration.MemoryGenerationConfig
 import com.android.personalcontext.storage.appsearch.documents.MemoryMetadata
 import com.android.personalcontext.storage.appsearch.documents.MessageGroupMetadata
 import com.android.personalcontext.storage.appsearch.documents.l0.Message
@@ -30,28 +29,33 @@ import com.android.personalcontext.storage.l0data.L0Data
 import com.android.personalcontext.storage.l0data.MessageL0Data
 import com.android.personalcontext.storage.proto.MemoryProto.AnnotationState
 import com.google.common.truth.Truth.assertThat
-import dagger.hilt.android.testing.HiltAndroidRule
-import dagger.hilt.android.testing.HiltAndroidTest
 import java.time.Instant
-import javax.inject.Inject
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-@HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class MessageGrouperImplTest {
-    @get:Rule val hiltRule = HiltAndroidRule(this)
 
-    @Inject lateinit var timeSource: TimeSource
-    @Inject lateinit var messageGrouper: MessageGrouperImpl
+    private lateinit var timeSource: FakeTimeSource
+    private lateinit var messageGrouper: MessageGrouperImpl
 
     @Before
     fun setUp() = runBlocking {
-        hiltRule.inject()
-        (timeSource as FakeTimeSource).setNow(Instant.ofEpochMilli(NOW_MS))
+        timeSource = FakeTimeSource()
+        timeSource.setNow(Instant.ofEpochMilli(NOW_MS))
+        messageGrouper = MessageGrouperImpl(MemoryGenerationConfig(), timeSource)
+    }
+
+    class FakeTimeSource : TimeSource {
+        private var now = Instant.EPOCH
+
+        override fun instant(): Instant = now
+
+        fun setNow(now: Instant) {
+            this.now = now
+        }
     }
 
     @Test

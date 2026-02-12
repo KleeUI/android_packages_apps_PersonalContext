@@ -16,11 +16,11 @@
 
 package com.android.personalcontext.dagger
 
+import android.app.Application
+import android.content.Context
 import dagger.Module
 import dagger.Provides
 import dagger.Reusable
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
 import java.util.concurrent.Executor
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
@@ -30,10 +30,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.asCoroutineDispatcher
 
 @Module
-@InstallIn(SingletonComponent::class)
 abstract class PersonalContextModule {
 
     companion object {
+        @Provides fun provideContext(application: Application): Context = application
+
         @BackgroundExecutor
         @Provides
         fun provideBackgroundExecutor(): Executor {

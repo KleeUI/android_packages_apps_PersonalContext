@@ -19,13 +19,10 @@ package com.android.personalcontext.task.producer.magicactions
 import com.android.personalcontext.common.producer.Producer
 import dagger.Binds
 import dagger.Module
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoMap
 import dagger.multibindings.LazyClassKey
 
 @Module
-@InstallIn(SingletonComponent::class)
 interface ProducerModule {
 
     @Binds

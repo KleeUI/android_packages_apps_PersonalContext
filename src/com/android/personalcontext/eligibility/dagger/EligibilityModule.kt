@@ -20,12 +20,9 @@ import com.android.personalcontext.eligibility.EligibilityManager
 import com.android.personalcontext.eligibility.impl.EligibilityManagerImpl
 import dagger.Binds
 import dagger.Module
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
 
 /** Module providing the implementation of [EligibilityManager]. */
 @Module
-@InstallIn(SingletonComponent::class)
 interface EligibilityModule {
     @Binds fun bindEligibilityManager(impl: EligibilityManagerImpl): EligibilityManager
 }

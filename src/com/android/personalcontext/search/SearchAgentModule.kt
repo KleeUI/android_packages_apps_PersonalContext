@@ -18,14 +18,12 @@ package com.android.personalcontext.search
 
 import dagger.Binds
 import dagger.Module
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
 
 /** Module providing the implementation of [MemorySearchAgent]. */
 @Module
-@InstallIn(SingletonComponent::class)
 interface SearchAgentModule {
-  @Binds fun bindMemorySearchAgent(memorySearchAgentImpl: MemorySearchAgentImpl): MemorySearchAgent
+    @Binds
+    fun bindMemorySearchAgent(memorySearchAgentImpl: MemorySearchAgentImpl): MemorySearchAgent
 
-  @Binds fun bindEmbeddingUtils(embeddingUtilsImpl: EmbeddingUtilsImpl): EmbeddingUtils
+    @Binds fun bindEmbeddingUtils(embeddingUtilsImpl: EmbeddingUtilsImpl): EmbeddingUtils
 }
