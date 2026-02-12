@@ -29,13 +29,13 @@ import android.service.personalcontext.insight.InsightActionDetails
 import android.service.personalcontext.insight.InsightDisplayDetails
 import android.service.personalcontext.understander.ContextUnderstanderService
 import android.util.Log
-import com.android.personalcontext.PersonalContextBaseApplication
+import com.android.personalcontext.PersonalContextApplication
 
 class TextClassifierUnderstanderService : ContextUnderstanderService() {
 
     override fun onCreate() {
         super.onCreate()
-        (application as PersonalContextBaseApplication).applicationComponent.inject(this)
+        (application as PersonalContextApplication).applicationComponent.inject(this)
     }
 
     /**

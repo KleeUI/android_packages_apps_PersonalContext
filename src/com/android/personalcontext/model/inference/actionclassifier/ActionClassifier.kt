@@ -32,6 +32,7 @@ import com.android.personalcontext.model.inference.helper.PrePostProcessHelper.c
 import com.android.personalcontext.model.proto.ActionClassificationProto.ActionClassificationRequest
 import com.android.personalcontext.model.proto.ActionClassificationProto.ActionClassificationResponse
 import com.android.personalcontext.model.proto.common.ClassificationProto.Classification
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.filter
@@ -46,10 +47,16 @@ internal constructor(
 ) : GenericModelInferenceRunner {
 
     override suspend fun download() {
-        actionClassifier
-            .download()
-            ?.filter { it !is DownloadStatus.DownloadProgress }
-            ?.collect { status -> Log.i(TAG, "actionClassifier download status=$status") }
+        actionClassifier.download()?.collect { status ->
+            if (status is DownloadStatus.DownloadProgress) {
+                Log.d(TAG, "actionClassifier download progress=$status")
+            } else {
+                Log.i(TAG, "actionClassifier download status=$status")
+            }
+            if (status is DownloadStatus.DownloadFailed) {
+                throw IOException("Model download failed: $TAG")
+            }
+        }
     }
 
     override suspend fun warmup() {

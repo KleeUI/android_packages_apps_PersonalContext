@@ -17,6 +17,7 @@
 */
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     package="com.android.personalcontext">
 
     <!-- Permission for accessing OnDeviceIntelligenceManager API -->
@@ -61,6 +62,18 @@
                 <action android:name="android.service.personalcontext.UnderstanderService" />
             </intent-filter>
         </service>
+
+        <!-- Don't initialise WorkManager by default at startup -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
 
     </application>
 

@@ -30,6 +30,7 @@ import com.android.personalcontext.model.proto.IntentClassificationProto.IntentC
 import com.android.personalcontext.model.proto.IntentClassificationProto.IntentClassificationResponse
 import com.android.personalcontext.model.proto.common.ClassificationProto.Classification
 import com.android.personalcontext.shared.proto.ChatDataProto
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.filter
@@ -44,10 +45,16 @@ internal constructor(
 ) : GenericModelInferenceRunner {
 
     override suspend fun download() {
-        intentClassifier
-            .download()
-            ?.filter { it !is DownloadStatus.DownloadProgress }
-            ?.collect { status -> Log.i(TAG, "ContextClassification download status=$status") }
+        intentClassifier.download()?.collect { status ->
+            if (status is DownloadStatus.DownloadProgress) {
+                Log.d(TAG, "ContextClassification download progress=$status")
+            } else {
+                Log.i(TAG, "ContextClassification download status=$status")
+            }
+            if (status is DownloadStatus.DownloadFailed) {
+                throw IOException("Model download failed: $TAG")
+            }
+        }
     }
 
     override suspend fun warmup() {

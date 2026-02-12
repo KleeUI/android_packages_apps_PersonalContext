@@ -96,7 +96,11 @@ class DebugActivity : ComponentActivity() {
     }*/
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        (application as DebugApplication).component.inject(this)
+        (application as DebugApplication).applicationComponent.let {
+            if (it is DebugComponent) {
+                it.inject(this)
+            }
+        }
 
         super.onCreate(savedInstanceState)
 

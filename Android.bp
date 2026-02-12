@@ -103,6 +103,7 @@ android_library {
         "androidx.appsearch_appsearch",
         "androidx.appsearch_appsearch-platform-storage",
         "androidx.room_room-runtime",
+        "androidx.work_work-runtime",
         "dagger2",
         "jsr305",
         "jsr330",
