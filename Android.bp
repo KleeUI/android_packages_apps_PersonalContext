@@ -33,8 +33,10 @@ license {
 java_defaults {
     name: "PersonalContext_defaults",
     certificate: "platform",
-    platform_apis: true,
+    product_specific: true,
+    sdk_version: "system_current",
     privileged: true,
+    required: ["privapp_whitelist_com.android.personalcontext"],
     optimize: {
         enabled: true,
         optimize: true,
@@ -49,6 +51,7 @@ java_defaults {
 // Protos
 java_library_static {
     name: "PersonalContextProtoLib",
+    sdk_version: "system_current",
     srcs: ["src/com/android/personalcontext/**/*.proto"],
     proto: {
         type: "lite",
@@ -60,6 +63,7 @@ java_library_static {
 // Excludes the Application class and Debug UI to allow for flexible linking.
 android_library {
     name: "PersonalContextLib",
+    sdk_version: "system_current",
     java_version: "21",
     manifest: "AndroidManifest.xml",
     resource_dirs: ["res"],
@@ -117,7 +121,6 @@ android_library {
     ],
 
     kotlincflags: ["-Xjvm-default=all"],
-    platform_apis: true,
     enable_ksp: true,
     annotation_processor_flags: ["appfunctions\\:aggregateAppFunctions=true"],
     optional_uses_libs: ["com.android.extensions.appfunctions"],
@@ -126,6 +129,7 @@ android_library {
 // AICore
 java_library {
     name: "aicore-lib",
+    sdk_version: "system_current",
     srcs: [
         "src/com/android/personalcontext/aicore/**/*.java",
         "src/com/android/personalcontext/aicore/**/*.kt",
@@ -158,6 +162,11 @@ java_library {
 android_app {
     name: "PersonalContext",
     defaults: ["PersonalContext_defaults"],
+
+    visibility: [
+        "//packages/apps/PersonalContext:__subpackages__",
+        "//build/make/target/product/gsi",
+    ],
 
     manifest: "AndroidManifest.xml",
 

@@ -60,7 +60,7 @@ class ChatUnderstanderService : Hilt_ChatUnderstanderService() {
                 mutableListOf<Deferred<List<ContextInsight>?>>()
 
             for (hint in hints) {
-                Log.i(TAG, "hintType=${hint.contextHint.hintType}")
+                Log.i(TAG, "hintType=${hint.contextHint.hintTypeName}")
                 when (val contextHint = hint.contextHint) {
                     is ContentCaptureConversationHint -> {
                         val conversationEvent = contextHint.conversationEvent

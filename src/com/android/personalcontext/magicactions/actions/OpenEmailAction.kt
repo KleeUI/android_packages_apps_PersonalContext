@@ -19,7 +19,7 @@ package com.android.personalcontext.magicactions.actions
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.util.Slog
+import android.util.Log
 import androidx.core.net.toUri
 import com.android.personalcontext.R
 import com.android.personalcontext.attribution.proto.AttributionChipData
@@ -58,7 +58,7 @@ data class OpenEmailAction(override val appContext: Context) : Action() {
                 (pipelineType != PipelineType.TOKEN_INTENT &&
                     parameters.emailDeeplink.isNullOrEmpty())
         ) {
-            Slog.d(TAG, "Parameters incorrect to open email")
+            Log.d(TAG, "Parameters incorrect to open email")
             return null
         }
 
@@ -73,7 +73,7 @@ data class OpenEmailAction(override val appContext: Context) : Action() {
             bestMatchResolveInfo == null ||
                 bestMatchResolveInfo.loadLabel(appContext.packageManager).isNullOrEmpty()
         ) {
-            Slog.d(TAG, "Matching email app with required information not found")
+            Log.d(TAG, "Matching email app with required information not found")
             return null
         }
         val icon = iconFromResolveInfo(bestMatchResolveInfo)
@@ -130,7 +130,7 @@ data class OpenEmailAction(override val appContext: Context) : Action() {
             )
 
         if (pendingIntent == null) {
-            Slog.d(TAG, "failed to create pending intent for open email action")
+            Log.d(TAG, "failed to create pending intent for open email action")
             return null
         }
 
@@ -144,12 +144,12 @@ data class OpenEmailAction(override val appContext: Context) : Action() {
         val chipLabel =
             when (emailTitle.isNullOrBlank()) {
                 true -> {
-                    Slog.d(TAG, "Email title is null or blank")
+                    Log.d(TAG, "Email title is null or blank")
                     appContext.getString(R.string.open_email_action_chip_label_no_title)
                 }
 
                 else -> {
-                    Slog.d(TAG, "Email title is: $emailTitle")
+                    Log.d(TAG, "Email title is: $emailTitle")
                     appContext.getString(R.string.open_email_action_chip_label, emailTitle)
                 }
             }

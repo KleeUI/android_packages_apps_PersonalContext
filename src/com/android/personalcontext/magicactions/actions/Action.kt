@@ -31,7 +31,7 @@ import android.service.personalcontext.hint.ContextHintWithSignature
 import android.service.personalcontext.insight.ActionableInsight
 import android.service.personalcontext.insight.InsightActionDetails
 import android.service.personalcontext.insight.InsightDisplayDetails
-import android.util.Slog
+import android.util.Log
 import com.android.personalcontext.attribution.proto.AttributionChipData
 import com.android.personalcontext.attribution.proto.AttributionDialogData
 import com.android.personalcontext.common.proto.SessionResultsProto.SuggestionMetadata
@@ -81,7 +81,7 @@ sealed class Action {
             appContext.checkSelfPermission(Manifest.permission.PACKAGE_USAGE_STATS) !=
                 PackageManager.PERMISSION_GRANTED
         ) {
-            Slog.d(TAG, "Permission not granted to Query package stats")
+            Log.d(TAG, "Permission not granted to Query package stats")
             return null
         }
 
@@ -97,7 +97,7 @@ sealed class Action {
             }
 
         if (packageUsageStats == null) {
-            Slog.d(TAG, "Usage stats not found")
+            Log.d(TAG, "Usage stats not found")
             return null
         }
 
