@@ -16,7 +16,6 @@
 
 package com.android.personalcontext.storage.appsearch
 
-import androidx.appsearch.app.GenericDocument
 import com.android.personalcontext.storage.config.DataSource
 import com.android.personalcontext.storage.config.L0DataNamespace
 import javax.inject.Inject
@@ -30,30 +29,14 @@ class FakeL0DataReader @Inject internal constructor() : L0DataReader {
     override suspend fun getByIds(
         dataSource: DataSource,
         ids: List<String>,
-    ): List<GenericDocument> {
-        TODO("Not yet implemented")
-    }
-
-    override suspend fun <T : Any> getByIds(
-        dataSource: DataSource,
-        ids: List<String>,
-        clazz: Class<T>,
-    ): List<T> {
+    ): List<L0GenericDocument> {
         TODO("Not yet implemented")
     }
 
     override suspend fun getByIds(
         l0DataNamespace: L0DataNamespace,
         ids: List<String>,
-    ): List<GenericDocument> {
-        TODO("Not yet implemented")
-    }
-
-    override suspend fun <T : Any> getByIds(
-        l0DataNamespace: L0DataNamespace,
-        ids: List<String>,
-        clazz: Class<T>,
-    ): List<T> {
+    ): List<L0GenericDocument> {
         TODO("Not yet implemented")
     }
 
@@ -66,23 +49,14 @@ class FakeL0DataReader @Inject internal constructor() : L0DataReader {
         }
     }
 
-    override suspend fun <T : Any> getAll(dataSource: DataSource, clazz: Class<T>): List<T> {
-        TODO("Not yet implemented")
-    }
-
     override suspend fun getAll(l0DataNamespace: L0DataNamespace): List<L0GenericDocument> {
         return when (l0DataNamespace) {
             L0DataNamespace.UNKNOWN -> emptyList()
             L0DataNamespace.EMAIL -> l0EmailList
             L0DataNamespace.MESSAGE -> l0MessageList
             L0DataNamespace.PRELOAD_MESSAGE -> emptyList()
+            L0DataNamespace.CONTACT -> emptyList()
+            L0DataNamespace.PRELOAD_CONTACT -> emptyList()
         }
-    }
-
-    override suspend fun <T : Any> getAll(
-        l0DataNamespace: L0DataNamespace,
-        clazz: Class<T>,
-    ): List<T> {
-        TODO("Not yet implemented")
     }
 }

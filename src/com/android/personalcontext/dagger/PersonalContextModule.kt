@@ -16,9 +16,6 @@
 
 package com.android.personalcontext.dagger
 
-import com.android.personalcontext.common.utils.TimeSource
-import com.android.personalcontext.common.utils.TimeSourceImpl
-import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.Reusable
@@ -36,25 +33,25 @@ import kotlinx.coroutines.asCoroutineDispatcher
 @InstallIn(SingletonComponent::class)
 abstract class PersonalContextModule {
 
-    @Binds abstract fun bindTimeSource(impl: TimeSourceImpl): TimeSource
-
     companion object {
         @BackgroundExecutor
         @Provides
         fun provideBackgroundExecutor(): Executor {
             val nThreads = Runtime.getRuntime().availableProcessors()
             return ThreadPoolExecutor(
-                    nThreads,
-                    nThreads,
-                    1L,
-                    TimeUnit.SECONDS,
-                    LinkedBlockingQueue<Runnable>(),
-                )
+                nThreads,
+                nThreads,
+                1L,
+                TimeUnit.SECONDS,
+                LinkedBlockingQueue<Runnable>(),
+            )
         }
 
         @BackgroundContext
         @Provides
-        fun provideBackgroundContext(@BackgroundExecutor backgroundExecutor: Executor): CoroutineContext {
+        fun provideBackgroundContext(
+            @BackgroundExecutor backgroundExecutor: Executor
+        ): CoroutineContext {
             return backgroundExecutor.asCoroutineDispatcher()
         }
 

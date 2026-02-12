@@ -18,6 +18,7 @@ package com.android.personalcontext.app.debug
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -28,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,6 +43,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.android.personalcontext.app.debug.memorygeneration.MemoryGenerationScreen
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 
@@ -210,6 +213,7 @@ class DebugActivity : Hilt_DebugActivity() {
 fun DebugDrawerContent() {
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
 
     // Default to Entity Screen
     var currentScreen by remember { mutableStateOf(DebugScreen.Entity) }
@@ -223,39 +227,24 @@ fun DebugDrawerContent() {
                     modifier = Modifier.padding(16.dp),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                NavigationDrawerItem(
-                    label = { Text(text = "Entity Debug") },
-                    selected = currentScreen == DebugScreen.Entity,
-                    onClick = {
-                        currentScreen = DebugScreen.Entity
-                        scope.launch { drawerState.close() }
-                    },
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                )
-                NavigationDrawerItem(
-                    label = { Text(text = "Chat CUJ") },
-                    selected = currentScreen == DebugScreen.ChatCuj,
-                    onClick = {
-                        currentScreen = DebugScreen.ChatCuj
-                        scope.launch { drawerState.close() }
-                    },
-                    modifier = Modifier.padding(horizontal = 12.dp),
-                )
+                DebugScreen.entries.forEach { screen ->
+                    NavigationDrawerItem(
+                        label = { Text(text = screen.label) },
+                        selected = currentScreen == screen,
+                        onClick = {
+                            currentScreen = screen
+                            scope.launch { drawerState.close() }
+                        },
+                        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                    )
+                }
             }
         },
     ) {
         Scaffold(
             topBar = {
                 CenterAlignedTopAppBar(
-                    title = {
-                        Text(
-                            text =
-                                when (currentScreen) {
-                                    DebugScreen.Entity -> "Entity Debug"
-                                    DebugScreen.ChatCuj -> "Chat CUJ"
-                                }
-                        )
-                    },
+                    title = { Text(currentScreen.label) },
                     navigationIcon = {
                         TextButton(onClick = { scope.launch { drawerState.open() } }) {
                             Text("Menu")
@@ -266,19 +255,17 @@ fun DebugDrawerContent() {
         ) { innerPadding ->
             Box(modifier = Modifier.padding(innerPadding)) {
                 when (currentScreen) {
-                    DebugScreen.Entity -> {
-                        EntityDebugScreen()
-                    }
-                    DebugScreen.ChatCuj -> {
-                        ChatCujScreen()
-                    }
+                    DebugScreen.Entity -> EntityDebugScreen()
+                    DebugScreen.ChatCuj -> ChatCujScreen()
+                    DebugScreen.MemoryGeneration -> MemoryGenerationScreen()
                 }
             }
         }
     }
 }
 
-enum class DebugScreen {
-    Entity,
-    ChatCuj,
+enum class DebugScreen(val label: String) {
+    Entity("Entity Debug"),
+    ChatCuj("Chat CUJ"),
+    MemoryGeneration("Memory Generation"),
 }

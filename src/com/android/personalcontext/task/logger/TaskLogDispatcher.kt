@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.common.logger
+package com.android.personalcontext.task.logger
 
 import com.android.personalcontext.common.processor.NodeName
 import com.android.personalcontext.common.processor.ProcessorErrorReason

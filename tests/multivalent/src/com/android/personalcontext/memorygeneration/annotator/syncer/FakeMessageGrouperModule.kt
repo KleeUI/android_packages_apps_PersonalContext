@@ -16,6 +16,8 @@
 
 package com.android.personalcontext.memorygeneration.annotator.syncer
 
+import com.android.personalcontext.common.utils.CommonUtilsModule
+import com.android.personalcontext.common.utils.TimeSource
 import com.android.personalcontext.memorygeneration.annotators.DocumentSnapshotDiff
 import com.android.personalcontext.memorygeneration.annotators.L0DocAndL1Metadata
 import com.android.personalcontext.memorygeneration.annotators.syncer.MessageGrouper
@@ -30,12 +32,32 @@ import dagger.Binds
 import dagger.Module
 import dagger.hilt.components.SingletonComponent
 import dagger.hilt.testing.TestInstallIn
+import java.time.Instant
 import javax.inject.Inject
+import javax.inject.Singleton
 
 @Module
-@TestInstallIn(components = [SingletonComponent::class], replaces = [MessageGrouperModule::class])
+@TestInstallIn(
+    components = [SingletonComponent::class],
+    replaces = [MessageGrouperModule::class, CommonUtilsModule::class],
+)
 interface FakeMessageGrouperModule {
     @Binds fun bindMessageGrouper(impl: FakeMessageGrouper): MessageGrouper
+
+    @Binds fun bindTimeSource(impl: FakeTimeSource): TimeSource
+}
+
+@Singleton
+class FakeTimeSource @Inject internal constructor() : TimeSource {
+    private var _now: Instant = Instant.now()
+
+    fun setNow(now: Instant) {
+        _now = now
+    }
+
+    override fun instant(): Instant {
+        return _now
+    }
 }
 
 class FakeMessageGrouper @Inject internal constructor() : MessageGrouper {

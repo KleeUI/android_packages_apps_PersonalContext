@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.evaluation
+package com.android.personalcontext.common.utils
 
 import dagger.Binds
 import dagger.Module
@@ -23,6 +23,6 @@ import dagger.hilt.components.SingletonComponent
 
 @Module
 @InstallIn(SingletonComponent::class)
-interface EvaluationLoggerModule {
-    @Binds fun bindEvaluationLogger(impl: EvaluationLoggerImpl): EvaluationLogger
+interface CommonUtilsModule {
+    @Binds abstract fun bindTimeSource(impl: TimeSourceImpl): TimeSource
 }
