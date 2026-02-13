@@ -16,14 +16,12 @@
 
 package com.android.personalcontext.evaluation.dagger
 
-import android.app.Application
 import com.android.personalcontext.ApplicationComponent
-import com.android.personalcontext.PersonalContextBaseApplication
+import com.android.personalcontext.PersonalContextApplication
 
-class EvaluationApplication : Application(), PersonalContextBaseApplication {
+class EvaluationApplication : PersonalContextApplication() {
 
-    val component: EvaluationComponent by lazy { DaggerEvaluationComponent.factory().create(this) }
-
-    override val applicationComponent: ApplicationComponent
-        get() = component
+    override val applicationComponent: ApplicationComponent by lazy {
+        DaggerEvaluationComponent.factory().create(this)
+    }
 }

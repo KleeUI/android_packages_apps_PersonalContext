@@ -23,7 +23,7 @@ import android.service.personalcontext.hint.NotificationHint
 import android.service.personalcontext.insight.ContextInsight
 import android.service.personalcontext.understander.ContextUnderstanderService
 import android.util.Log
-import com.android.personalcontext.PersonalContextBaseApplication
+import com.android.personalcontext.PersonalContextApplication
 import com.android.personalcontext.dagger.BackgroundExecutor
 import com.android.personalcontext.notification.proto.NotificationSuggestionRequest
 import com.android.personalcontext.requesthandler.NotificationRequestHandler
@@ -42,7 +42,7 @@ class NotificationUnderstanderService : ContextUnderstanderService() {
 
     override fun onCreate() {
         super.onCreate()
-        (application as PersonalContextBaseApplication).applicationComponent.inject(this)
+        (application as PersonalContextApplication).applicationComponent.inject(this)
     }
 
     override fun onInitializeFilter(): HintFilter {

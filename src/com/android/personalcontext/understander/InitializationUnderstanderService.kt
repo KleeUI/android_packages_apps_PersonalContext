@@ -21,7 +21,7 @@ import android.service.personalcontext.hint.HintFilter
 import android.service.personalcontext.hint.UserInputHint
 import android.service.personalcontext.understander.ContextUnderstanderService
 import android.util.Log
-import com.android.personalcontext.PersonalContextBaseApplication
+import com.android.personalcontext.PersonalContextApplication
 import com.android.personalcontext.dagger.BackgroundExecutor
 import com.android.personalcontext.model.service.OsiModelService
 import com.android.personalcontext.shared.PreloadModelsRequestsProvider
@@ -40,7 +40,7 @@ class InitializationUnderstanderService : ContextUnderstanderService() {
 
     override fun onCreate() {
         super.onCreate()
-        (application as PersonalContextBaseApplication).applicationComponent.inject(this)
+        (application as PersonalContextApplication).applicationComponent.inject(this)
     }
 
     override fun onInitializeFilter(): HintFilter {

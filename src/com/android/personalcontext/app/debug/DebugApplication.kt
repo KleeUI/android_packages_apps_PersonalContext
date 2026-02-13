@@ -16,14 +16,12 @@
 
 package com.android.personalcontext.app.debug
 
-import android.app.Application
 import com.android.personalcontext.ApplicationComponent
-import com.android.personalcontext.PersonalContextBaseApplication
+import com.android.personalcontext.PersonalContextApplication
 
-class DebugApplication : Application(), PersonalContextBaseApplication {
+class DebugApplication : PersonalContextApplication() {
 
-    val component: DebugComponent by lazy { DaggerDebugComponent.factory().create(this) }
-
-    override val applicationComponent: ApplicationComponent
-        get() = component
+    override val applicationComponent: ApplicationComponent by lazy {
+        DaggerDebugComponent.factory().create(this)
+    }
 }

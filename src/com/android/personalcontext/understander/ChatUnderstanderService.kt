@@ -24,7 +24,7 @@ import android.service.personalcontext.hint.HintFilter
 import android.service.personalcontext.insight.ContextInsight
 import android.service.personalcontext.understander.ContextUnderstanderService
 import android.util.Log
-import com.android.personalcontext.PersonalContextBaseApplication
+import com.android.personalcontext.PersonalContextApplication
 import com.android.personalcontext.dagger.BackgroundExecutor
 import com.android.personalcontext.magicactions.actions.toActionableInsights
 import com.android.personalcontext.requesthandler.ChatMagicActionRequestHandler
@@ -47,7 +47,7 @@ class ChatUnderstanderService : ContextUnderstanderService() {
 
     override fun onCreate() {
         super.onCreate()
-        (application as PersonalContextBaseApplication).applicationComponent.inject(this)
+        (application as PersonalContextApplication).applicationComponent.inject(this)
     }
 
     override fun onInitializeFilter(): HintFilter {

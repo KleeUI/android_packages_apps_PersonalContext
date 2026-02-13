@@ -28,9 +28,9 @@ import com.android.personalcontext.model.inference.helper.IntentData
 import com.android.personalcontext.model.inference.helper.PrePostProcessHelper.cleanText
 import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionParamExtractionRequest
 import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionParamExtractionResponse
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.flow.filter
 
 /**
  * ActionParamExtraction and IntentQueryGeneration share the same model but have different
@@ -45,10 +45,16 @@ internal constructor(
 ) : GenericModelInferenceRunner {
 
     override suspend fun download() {
-        intentExtractor
-            .download()
-            ?.filter { it !is DownloadStatus.DownloadProgress }
-            ?.collect { status -> Log.i(TAG, "intentExtractor download status=$status") }
+        intentExtractor.download()?.collect { status ->
+            if (status is DownloadStatus.DownloadProgress) {
+                Log.d(TAG, "intentExtractor download progress=$status")
+            } else {
+                Log.i(TAG, "intentExtractor download status=$status")
+            }
+            if (status is DownloadStatus.DownloadFailed) {
+                throw IOException("Model download failed: $TAG")
+            }
+        }
     }
 
     override suspend fun warmup() {
