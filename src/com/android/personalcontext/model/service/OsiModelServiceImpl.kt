@@ -35,11 +35,14 @@ import com.android.personalcontext.model.inference.embedding.Embedding
 import com.android.personalcontext.model.inference.intentclassifier.IntentClassifier
 import com.android.personalcontext.model.inference.intentkeywordextraction.IntentKeywordExtraction
 import com.android.personalcontext.model.inference.intentquerygenerator.IntentQueryGenerator
+import com.android.personalcontext.model.inference.memorygeneration.MemoryGenerationModel
+import com.android.personalcontext.model.proto.ModelTypeProto.LlmModelType
 import com.android.personalcontext.model.proto.ModelTypeProto.NonLlmModelType
 import com.android.personalcontext.model.service.proto.ModelRequestProto.InferenceRequest
 import com.android.personalcontext.model.service.proto.ModelRequestProto.LoadModelsRequest
 import com.android.personalcontext.model.service.proto.ModelRequestProto.LoadSingleModelRequest
 import com.android.personalcontext.model.service.proto.ModelResponseProto.InferenceResponse
+import com.android.personalcontext.model.service.proto.ModelResponseProto.LlmModelResponse
 import com.android.personalcontext.model.service.proto.ModelResponseProto.ModelResponse
 import com.android.personalcontext.model.service.proto.ModelResponseProto.NonLlmModelResponse
 import java.util.concurrent.TimeUnit
@@ -62,6 +65,7 @@ internal constructor(
     private val actionClassifier: ActionClassifier,
     private val actionParamExtraction: ActionParamExtraction,
     private val embedding: Embedding,
+    private val memoryGenerationModel: MemoryGenerationModel,
 ) : OsiModelService {
 
     private val workManager by lazy { WorkManager.getInstance(context) }
@@ -212,7 +216,34 @@ internal constructor(
                         InferenceResponse.newBuilder().build()
                     }
                 }
-                // TODO(jiuyu): implement inference to llm model
+                when (request.modelType.llmModel) {
+                    LlmModelType.MODEL_TYPE_MEMORY_GENERATION -> {
+                        val baseModelName = memoryGenerationModel.getBaseModelName()
+                        val modelResponse =
+                            ModelResponse.newBuilder()
+                                .setLlmModelResponse(
+                                    LlmModelResponse.newBuilder()
+                                        .setMemoryGenerationResponse(
+                                            memoryGenerationModel.runInference(
+                                                request.modelRequest.llmModelRequest
+                                                    .memoryGenerationRequest
+                                            )
+                                        )
+                                )
+                                .build()
+                        InferenceResponse.newBuilder()
+                            .setRequestId(request.requestId)
+                            .setModelType(request.modelType)
+                            .setModelVersion(baseModelName)
+                            .setModelResponse(modelResponse)
+                            .build()
+                    }
+                    LlmModelType.MODEL_TYPE_UNKNOWN,
+                    LlmModelType.UNRECOGNIZED -> {
+                        // TODO(samcackett):
+                        InferenceResponse.newBuilder().build()
+                    }
+                }
             } catch (e: Exception) {
                 Log.e(TAG, "Error running inference", e)
                 InferenceResponse.newBuilder().build()
@@ -246,7 +277,15 @@ internal constructor(
                     .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
                     .build()
 
-            val uniqueWorkName = "Download_${singleModelLoadRequest.modelType.nonllmModel.name}"
+            val modelName =
+                when {
+                    singleModelLoadRequest.modelType.hasLlmModel() ->
+                        singleModelLoadRequest.modelType.llmModel.name
+                    singleModelLoadRequest.modelType.hasNonllmModel() ->
+                        singleModelLoadRequest.modelType.nonllmModel.name
+                    else -> "Unknown name"
+                }
+            val uniqueWorkName = "Download_$modelName"
             workManager.enqueueUniqueWork(uniqueWorkName, ExistingWorkPolicy.KEEP, workRequest)
             enqueuedCount++
         }
@@ -299,6 +338,11 @@ internal constructor(
             throw IllegalArgumentException(
                 "Unsupported non-LLM model type for warmup: ${singleModelLoadRequest.modelType}"
             )
+        }
+        if (
+            singleModelLoadRequest.modelType.llmModel == LlmModelType.MODEL_TYPE_MEMORY_GENERATION
+        ) {
+            memoryGenerationModel.warmup()
         }
         // TODO(jiuyu): log latency
     }

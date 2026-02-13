@@ -21,11 +21,12 @@ import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.android.personalcontext.model.inference.actionclassifier.ActionClassifier
-import com.android.personalcontext.model.inference.actionparamextraction.ActionParamExtraction
 import com.android.personalcontext.model.inference.embedding.Embedding
 import com.android.personalcontext.model.inference.intentclassifier.IntentClassifier
 import com.android.personalcontext.model.inference.intentkeywordextraction.IntentKeywordExtraction
 import com.android.personalcontext.model.inference.intentquerygenerator.IntentQueryGenerator
+import com.android.personalcontext.model.inference.memorygeneration.MemoryGenerationModel
+import com.android.personalcontext.model.proto.ModelTypeProto.LlmModelType
 import com.android.personalcontext.model.proto.ModelTypeProto.NonLlmModelType
 import com.android.personalcontext.model.service.proto.ModelRequestProto.LoadSingleModelRequest
 
@@ -36,8 +37,8 @@ class ModelDownloadWorker(
     private val intentQueryGenerator: IntentQueryGenerator,
     private val intentKeywordExtraction: IntentKeywordExtraction,
     private val actionClassifier: ActionClassifier,
-    private val actionParamExtraction: ActionParamExtraction,
     private val embedding: Embedding,
+    private val memoryGenerationModel: MemoryGenerationModel,
 ) : CoroutineWorker(context, workerParams) {
 
     override suspend fun doWork(): Result {
@@ -52,42 +53,61 @@ class ModelDownloadWorker(
             return Result.failure()
         }
 
+        val request = LoadSingleModelRequest.parseFrom(requestBytes)
         return try {
-            val request = LoadSingleModelRequest.parseFrom(requestBytes)
             downloadSingleModel(request)
             Result.success()
         } catch (e: Exception) {
-            Log.e(TAG, "Error downloading model, retrying... Attempt: $runAttemptCount", e)
+            Log.e(
+                TAG,
+                "Error downloading model: ${request.modelType}, retrying... Attempt: $runAttemptCount",
+                e,
+            )
             Result.retry()
         }
     }
 
-    private suspend fun downloadSingleModel(singleModelLoadRequest: LoadSingleModelRequest) {
-        when (singleModelLoadRequest.modelType.nonllmModel) {
-            NonLlmModelType.INTENT_CLASSIFICATION -> {
-                intentClassifier.download()
+    private suspend fun downloadSingleModel(request: LoadSingleModelRequest) {
+        val modelType = request.modelType
+        when {
+            modelType.hasNonllmModel() -> {
+                Log.i(TAG, "Downloading model: ${modelType.nonllmModel.name}")
+                downloadNonLlm(modelType.nonllmModel)
             }
-            NonLlmModelType.ACTION_CLASSIFICATION -> {
-                actionClassifier.download()
+            modelType.hasLlmModel() -> {
+                Log.i(TAG, "Downloading model: ${modelType.llmModel.name}")
+                downloadLlm(modelType.llmModel)
             }
-            NonLlmModelType.INTENT_QUERY_GENERATION,
-            NonLlmModelType.ACTION_PARAM_EXTRACTION -> {
-                intentQueryGenerator.download()
-                // actionParamExtraction.download() downloads the same model
-            }
-            NonLlmModelType.INTENT_KEYWORD_EXTRACTION -> {
-                intentKeywordExtraction.download()
-            }
-            NonLlmModelType.NON_INTERACTIVE_EMBEDDING,
-            NonLlmModelType.INTERACTIVE_EMBEDDING -> {
-                embedding.download()
-            }
-            else -> {
-                throw IllegalArgumentException(
-                    "Unsupported non-LLM model type for download: ${singleModelLoadRequest.modelType}"
-                )
-            }
+            else -> throw IllegalArgumentException("Request contains no valid model type")
         }
+    }
+
+    private suspend fun downloadNonLlm(type: NonLlmModelType) {
+        val downloader =
+            when (type) {
+                NonLlmModelType.INTENT_CLASSIFICATION -> intentClassifier
+                NonLlmModelType.ACTION_CLASSIFICATION -> actionClassifier
+                // actionParamExtraction downloads the same model so no need to call
+                NonLlmModelType.INTENT_QUERY_GENERATION,
+                NonLlmModelType.ACTION_PARAM_EXTRACTION -> intentQueryGenerator
+
+                NonLlmModelType.INTENT_KEYWORD_EXTRACTION -> intentKeywordExtraction
+
+                NonLlmModelType.NON_INTERACTIVE_EMBEDDING,
+                NonLlmModelType.INTERACTIVE_EMBEDDING -> embedding
+
+                else -> throw IllegalArgumentException("Unsupported non-LLM model: $type")
+            }
+        downloader.download()
+    }
+
+    private suspend fun downloadLlm(type: LlmModelType) {
+        val downloader =
+            when (type) {
+                LlmModelType.MODEL_TYPE_MEMORY_GENERATION -> memoryGenerationModel
+                else -> throw IllegalArgumentException("Unsupported LLM model: $type")
+            }
+        downloader.download()
     }
 
     companion object {
