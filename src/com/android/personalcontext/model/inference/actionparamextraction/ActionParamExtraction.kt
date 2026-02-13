@@ -28,6 +28,7 @@ import com.android.personalcontext.model.inference.helper.IntentData
 import com.android.personalcontext.model.inference.helper.PrePostProcessHelper.cleanText
 import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionParamExtractionRequest
 import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionParamExtractionResponse
+import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionType
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -81,7 +82,7 @@ internal constructor(
             val rawResponse = intentExtractor.runInference(IntentExtractionRequest(modelInput))
             Log.d(TAG, "rawResponse=$rawResponse")
 
-            return postprocess(rawResponse?.result)
+            return postprocess(rawResponse?.result, request.actionType)
         } catch (e: Throwable) {
             Log.e(TAG, "Error running inference", e)
         }
@@ -131,7 +132,10 @@ internal constructor(
      *
      * ** Query only: {param_name} <extra_id_10> I {intent_type_index} # Q {query} <extra_id_19>
      */
-    private fun postprocess(rawModelOutput: String?): ActionParamExtractionResponse {
+    private fun postprocess(
+        rawModelOutput: String?,
+        actionType: ActionType,
+    ): ActionParamExtractionResponse {
         val responseBuilder = ActionParamExtractionResponse.newBuilder()
         if (TextUtils.isEmpty(rawModelOutput)) {
             Log.e(TAG, "Empty rawModelOutput")
@@ -140,7 +144,7 @@ internal constructor(
 
         val output = IntentData.parseStringToActionExtractionData(rawModelOutput!!)
         // TODO(jiuyu): inputTokenLength and outputTokenLength
-        return responseBuilder.addAllActionExtractionDatas(output).build()
+        return responseBuilder.setActionType(actionType).addAllActionExtractionDatas(output).build()
     }
 
     private companion object {
