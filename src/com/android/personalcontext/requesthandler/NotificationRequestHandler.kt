@@ -114,7 +114,7 @@ internal constructor(
             onTaskCreate = { ChatIntentClassificationRequest(chatMessagesInNotification) },
         )
 
-        // Slight different logic from ChatMagicActionRequestHandler, e.g. message count
+        // Slight different logic from ChatMagicActionsRequestHandler, e.g. message count
         taskManager.submitTask(
             notificationSessionView.sessionId,
             NOTIFICATIONS_MAGIC_ACTIONS_TASK_NAME,

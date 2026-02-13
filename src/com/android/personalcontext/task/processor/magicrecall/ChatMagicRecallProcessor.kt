@@ -16,7 +16,6 @@
 
 package com.android.personalcontext.task.processor.magicrecall
 
-import android.util.Log
 import com.android.personalcontext.common.processor.BaseNode
 import com.android.personalcontext.common.processor.Node
 import com.android.personalcontext.common.processor.NodeName
@@ -41,7 +40,6 @@ import com.android.personalcontext.task.producer.model.IntentKeywordExtractionPr
 import com.android.personalcontext.task.producer.model.IntentQueryGenerationProducerInput
 import com.android.personalcontext.task.producer.model.IntentQueryGenerationProducerOutput
 import com.android.personalcontext.task.producer.model.ModelWarmupProducerInput
-import com.android.personalcontext.task.producer.model.ModelWarmupProducerOutput
 
 /** Processor for Chat Magic Recall. */
 class ChatMagicRecallProcessor(
@@ -176,40 +174,17 @@ class ChatMagicRecallProcessor(
         context: ProcessorContext,
         responseCode: ResponseCode,
     ): ChatMagicRecallTaskResponse {
-        // TODO(jiuyu): the warm up response is not needed for the final TaskResponse
-        val temp1 =
-            TaskUtils.getRequiredProducerOutput<ModelWarmupProducerOutput>(
-                MODEL_WARMUP_PROCESSOR_NODE_NAME,
-                context,
-            )
-        val temp2 =
-            TaskUtils.getRequiredProducerOutput<IntentQueryGenerationProducerOutput>(
-                    INTENT_QUERY_GENERATION_PROCESSOR_NODE_NAME,
-                    context,
-                )
-                .response
-        val temp3 =
-            (TaskUtils.getRequiredProducerOutput<IntentKeywordExtractionProducerOutputWrapper>(
-                        INTENT_KEYWORD_EXTRACTION_PROCESSOR_NODE_NAME,
-                        context,
-                    )
-                    .outputType as? IntentKeywordExtractionOutputType.SingleResponse)
-                ?.response
-        Log.i(
-            TAG,
-            "onResponse warmup: $temp1; intent_query:${temp2.intentQuery}; keyword_extraction:${temp3?.namedEntitiesList?.get(0)?.data}",
-        )
-
-        val magicRecallRetrievalResponse =
-            magicRecallRetrievalFlow.getRetrieveResult(context)
+        val magicRecallRetrievalResponse = magicRecallRetrievalFlow.getRetrieveResult(context)
         val memoryRetrievalNodeStatus =
             magicRecallRetrievalResponse.nodeStatus.memoryDocumentRetrievalStatus
 
-
         return ChatMagicRecallTaskResponse(
-            RecallSuggestionResult(magicRecallRetrievalResponse?.results?.firstOrNull()?.resultText ?: ""),
+            RecallSuggestionResult(
+                magicRecallRetrievalResponse?.results?.firstOrNull()?.resultText ?: ""
+            ),
             RecallTaskDetails(
-                memorySearchProducerErrorCode = memoryRetrievalNodeStatus?.errorCode ?: ProducerErrorCode.UNKNOWN,
+                memorySearchProducerErrorCode =
+                    memoryRetrievalNodeStatus?.errorCode ?: ProducerErrorCode.UNKNOWN
             ),
         )
     }

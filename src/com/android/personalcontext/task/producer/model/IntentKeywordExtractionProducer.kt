@@ -88,7 +88,6 @@ internal constructor(private val modelService: OsiModelService) : Producer {
         val response = modelService.runInference(request)
         val intentKeywordExtractionResponse =
             response.modelResponse.nonLlmModelResponse.intentKeywordExtractionResponse
-        Log.i(TAG, "intentKeywordExtractionResponse=$intentKeywordExtractionResponse")
 
         emitEventFn(
             IntentKeywordExtractionTaskEvent(
