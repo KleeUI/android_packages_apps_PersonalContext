@@ -18,11 +18,8 @@ package com.android.personalcontext.storage.appsearch
 
 import dagger.Binds
 import dagger.Module
-import dagger.hilt.components.SingletonComponent
-import dagger.hilt.testing.TestInstallIn
 
 @Module
-@TestInstallIn(components = [SingletonComponent::class], replaces = [CommonAppSearchModule::class])
 interface FakeCommonAppSearchModule {
     @Binds fun bindMemoryAppSearchManager(impl: FakeMemoryAppSearchManager): MemoryAppSearchManager
 

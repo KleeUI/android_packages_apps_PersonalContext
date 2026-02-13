@@ -18,12 +18,9 @@ package com.android.personalcontext.common.uuidgenerator
 
 import dagger.Binds
 import dagger.Module
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
 
 /** Module to provide UUID generator. */
 @Module
-@InstallIn(SingletonComponent::class)
 interface UuidGeneratorModule {
 
     @Binds fun bindLongIdGenerator(longIdGenerator: LongIdGenerator): UuidGenerator<Long>

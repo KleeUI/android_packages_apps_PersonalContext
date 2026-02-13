@@ -47,8 +47,8 @@ internal constructor(
     override suspend fun download() {
         intentExtractor
             .download()
-            .filter { it !is DownloadStatus.DownloadProgress }
-            .collect { status -> Log.i(TAG, "intentExtractor download status=$status") }
+            ?.filter { it !is DownloadStatus.DownloadProgress }
+            ?.collect { status -> Log.i(TAG, "intentExtractor download status=$status") }
     }
 
     override suspend fun warmup() {

@@ -64,7 +64,7 @@ interface StartSendPayment {
 }
 
 /** Params to start a "Send Payment" flow. */
-@AppFunctionSerializable(isDescribedByKdoc = true)
+@AppFunctionSerializable(isDescribedByKDoc = true)
 data class SendPaymentParams(
     /**
      * The base value of the payment. This amount might have more decimal places
@@ -85,7 +85,7 @@ data class SendPaymentParams(
 
 /** Details to represent a contact that is capable of sending or receiving money.
 Each app may choose to apply a different resolution strategy when finding contacts for payment. */
-@AppFunctionSerializable(isDescribedByKdoc = true)
+@AppFunctionSerializable(isDescribedByKDoc = true)
 data class PaymentContactInfo(
     /** A unique identification string that can be used to specify an individual. May vary across
     different apps/countries etc. This maybe an email, a number of a standard like UPI. */

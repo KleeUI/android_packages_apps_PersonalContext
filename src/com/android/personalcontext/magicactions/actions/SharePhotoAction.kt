@@ -19,7 +19,7 @@ package com.android.personalcontext.magicactions.actions
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.util.Slog
+import android.util.Log
 import com.android.personalcontext.R
 import com.android.personalcontext.attribution.proto.AttributionChipData
 import com.android.personalcontext.common.proto.SessionResultsProto.SuggestionMetadata
@@ -54,7 +54,7 @@ class SharePhotoAction(override val appContext: Context) : Action() {
         val bestMatchResolveInfo = RemoteActionUtils.getBestMatchResolveInfo(appContext, intent)
 
         if (bestMatchResolveInfo == null) {
-            Slog.d(TAG, "Matching Photos app not found")
+            Log.d(TAG, "Matching Photos app not found")
             return null
         }
         val icon = iconFromResolveInfo(bestMatchResolveInfo)

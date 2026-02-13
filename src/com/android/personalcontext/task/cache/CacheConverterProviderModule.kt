@@ -19,12 +19,9 @@ package com.android.personalcontext.task.cache
 import com.android.personalcontext.common.cache.CacheConverterProvider
 import dagger.Binds
 import dagger.Module
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
 
 /** Provides the [CacheConverter] for the cache task. */
 @Module
-@InstallIn(SingletonComponent::class)
 interface CacheConverterProviderModule {
     @Binds
     fun bindCacheConverterProvider(

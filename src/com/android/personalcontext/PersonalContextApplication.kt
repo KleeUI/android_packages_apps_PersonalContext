@@ -17,12 +17,13 @@
 package com.android.personalcontext
 
 import android.app.Application
-import dagger.hilt.android.HiltAndroidApp
 
-@HiltAndroidApp(Application::class)
-class PersonalContextApplication : Hilt_PersonalContextApplication() {
+class PersonalContextApplication : Application(), PersonalContextBaseApplication {
 
-    override fun onCreate() {
-        super.onCreate()
+    val component: PersonalContextApplicationComponent by lazy {
+        DaggerPersonalContextApplicationComponent.factory().create(this)
     }
+
+    override val applicationComponent: ApplicationComponent
+        get() = component
 }

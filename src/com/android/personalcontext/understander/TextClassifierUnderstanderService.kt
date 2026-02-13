@@ -29,10 +29,14 @@ import android.service.personalcontext.insight.InsightActionDetails
 import android.service.personalcontext.insight.InsightDisplayDetails
 import android.service.personalcontext.understander.ContextUnderstanderService
 import android.util.Log
-import dagger.hilt.android.AndroidEntryPoint
+import com.android.personalcontext.PersonalContextBaseApplication
 
-@AndroidEntryPoint(ContextUnderstanderService::class)
-class TextClassifierUnderstanderService : Hilt_TextClassifierUnderstanderService() {
+class TextClassifierUnderstanderService : ContextUnderstanderService() {
+
+    override fun onCreate() {
+        super.onCreate()
+        (application as PersonalContextBaseApplication).applicationComponent.inject(this)
+    }
 
     /**
      * Reference implementation of TextClassifier understander service.

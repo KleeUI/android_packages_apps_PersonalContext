@@ -19,11 +19,8 @@ package com.android.personalcontext.evaluation.impl
 import com.android.personalcontext.evaluation.common.EvaluationLogger
 import dagger.Binds
 import dagger.Module
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
 
 @Module
-@InstallIn(SingletonComponent::class)
 interface EvaluationLoggerModule {
     @Binds fun bindEvaluationLogger(impl: EvaluationLoggerImpl): EvaluationLogger
 }

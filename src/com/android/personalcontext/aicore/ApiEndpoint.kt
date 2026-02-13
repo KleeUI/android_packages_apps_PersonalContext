@@ -24,16 +24,14 @@ interface ApiEndpoint<RequestT, ResponseT> {
      *
      * The model name may be used for logging, debugging, or feature gating purposes.
      *
-     * @throws [android.app.ondeviceintelligence.OnDeviceIntelligenceException] for errors when
-     *   getting the base model name or unsupported version.
+     * @return null if get model name failed.
      */
     suspend fun getBaseModelName(): String?
 
     /**
      * Checks the current availability status of the feature.
      *
-     * @throws [android.app.ondeviceintelligence.OnDeviceIntelligenceException] if there is an error
-     *   when checking the status.
+     * @return [Status.SERVICE_UNAVAILABLE] if check status failed.
      */
     suspend fun checkStatus(): @Status Int
 
@@ -43,10 +41,10 @@ interface ApiEndpoint<RequestT, ResponseT> {
      * Use this method to proactively download models before inference. The returned [Flow] emits
      * [DownloadStatus] to report progress and completion status.
      *
-     * @return a [Flow] which will emit [DownloadStatus]s for download progress updates.
-     * @throws [android.app.ondeviceintelligence.OnDeviceIntelligenceException] if download failed.
+     * @return a [Flow] which will emit [DownloadStatus]s for download progress updates, null if
+     *   download failed.
      */
-    fun download(): Flow<DownloadStatus>
+    fun download(): Flow<DownloadStatus>?
 
     /**
      * Warms up the inference engine for use by loading necessary models and initializing runtime
@@ -54,17 +52,13 @@ interface ApiEndpoint<RequestT, ResponseT> {
      *
      * While calling this method is optional, we recommend invoking it well before the first
      * inference call to reduce the latency of the initial inference.
-     *
-     * @throws [android.app.ondeviceintelligence.OnDeviceIntelligenceException] if the preparation
-     *   failed.
      */
     suspend fun warmup()
 
     /**
      * Performs asynchronous inference on the provided input request.
      *
-     * @throws [android.app.ondeviceintelligence.OnDeviceIntelligenceException] if the inference
-     *   failed.
+     * @return null if inference failed.
      */
     suspend fun runInference(request: RequestT): ResponseT?
 }

@@ -20,7 +20,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.telephony.PhoneNumberUtils
-import android.util.Slog
+import android.util.Log
 import androidx.core.net.toUri
 import androidx.core.os.LocaleListCompat
 import com.android.personalcontext.R
@@ -155,7 +155,7 @@ class CallOrTextAction(
         // We don't want to show Call or Text for empty numbers (besides Context Menu case or
         // Token_Param)
         if (pipelineType == PipelineType.E2E && phoneNumber.isEmpty()) {
-            Slog.d(TAG, "Empty phone number")
+            Log.d(TAG, "Empty phone number")
             return null
         }
 
@@ -248,9 +248,9 @@ class CallOrTextAction(
         val localeList = LocaleListCompat.getAdjustedDefault()
         val primaryLocale = if (localeList.isEmpty()) null else localeList[0]
         if (primaryLocale == null) {
-            Slog.d(TAG, "Null locale")
+            Log.d(TAG, "Null locale")
         }
-        Slog.d(TAG, "Local is ${primaryLocale?.country}")
+        Log.d(TAG, "Local is ${primaryLocale?.country}")
         return primaryLocale?.country ?: ""
     }
 

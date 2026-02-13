@@ -18,11 +18,8 @@ package com.android.personalcontext.memorygeneration.annotators.syncer
 
 import dagger.Binds
 import dagger.Module
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
 
 @Module
-@InstallIn(SingletonComponent::class)
 interface MessageGrouperModule {
     @Binds fun bindMessageGrouper(impl: MessageGrouperImpl): MessageGrouper
 }

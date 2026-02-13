@@ -17,11 +17,11 @@ package com.android.personalcontext.aicore.textembedding
 
 import android.util.Log
 import com.android.personalcontext.aicore.ApiEndpoint
-import com.android.personalcontext.aicore.Status
 import com.android.personalcontext.aicore.ApiProcessor
 import com.android.personalcontext.aicore.ApiProcessor.Companion.toResponse
 import com.android.personalcontext.aicore.DownloadStatus
 import com.android.personalcontext.aicore.FeatureType
+import com.android.personalcontext.aicore.Status
 import kotlinx.coroutines.flow.Flow
 
 /** Provides API endpoint for text embedding. */
@@ -41,5 +41,5 @@ internal constructor(private val apiProcessor: ApiProcessor, private val feature
             ?.toResponse(TextEmbeddingResponse.CREATOR)
             .also { Log.d("austin", "runInference response: $it") }
 
-    override fun download(): Flow<DownloadStatus> = apiProcessor.download(featureType)
+    override fun download(): Flow<DownloadStatus>? = apiProcessor.download(featureType)
 }

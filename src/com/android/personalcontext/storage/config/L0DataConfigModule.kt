@@ -18,12 +18,9 @@ package com.android.personalcontext.storage.config
 
 import dagger.Binds
 import dagger.Module
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
 
 /** Modules for L0 data config. */
 @Module
-@InstallIn(SingletonComponent::class)
 interface L0DataConfigModule {
     @Binds fun bindL0DataConfig(impl: L0DataConfigImpl): L0DataConfig
 }

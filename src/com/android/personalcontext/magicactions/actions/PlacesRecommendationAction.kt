@@ -22,7 +22,7 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.graphics.drawable.Icon
 import android.provider.Settings
-import android.util.Slog
+import android.util.Log
 import androidx.appfunctions.AppFunctionData
 import androidx.appfunctions.AppFunctionManager
 import androidx.appfunctions.AppFunctionSearchSpec
@@ -63,13 +63,13 @@ class PlacesRecommendationAction(
             parameters !is PlaceRecommendationParameters ||
                 (pipelineType != PipelineType.TOKEN_INTENT && parameters.query.isEmpty())
         ) {
-            Slog.e(TAG, "Incorrect parameters for PlaceRecommendationAction")
+            Log.e(TAG, "Incorrect parameters for PlaceRecommendationAction")
             return null
         }
 
         // For TOKEN_INTENT pipeline, the Place Recommendation action is currently unsupported.
         if (pipelineType == PipelineType.TOKEN_INTENT) {
-            Slog.e(TAG, "Incorrect PipelineType for PlaceRecommendationAction")
+            Log.e(TAG, "Incorrect PipelineType for PlaceRecommendationAction")
             return null
         }
 
@@ -77,12 +77,12 @@ class PlacesRecommendationAction(
         val applicationInfo = getApplicationInfoForCurrentAssistant(appContext)
 
         if (applicationInfo == null) {
-            Slog.e(TAG, "Unable to retrieve ApplicationInfo for default assistant app")
+            Log.e(TAG, "Unable to retrieve ApplicationInfo for default assistant app")
             return null
         }
         val appFunctionManager = AppFunctionManager.getInstance(appContext)
         if (appFunctionManager == null) {
-            Slog.e(TAG, "Unable to retrieve AppFunctionManager")
+            Log.e(TAG, "Unable to retrieve AppFunctionManager")
             return null
         }
 
@@ -95,7 +95,7 @@ class PlacesRecommendationAction(
             )
 
         if (appFunctionExecutionInfo == null) {
-            Slog.e(TAG, "Unable to construct appropriate AppFunction for MagicAction")
+            Log.e(TAG, "Unable to construct appropriate AppFunction for MagicAction")
             return null
         }
 
@@ -185,7 +185,7 @@ class PlacesRecommendationAction(
             )
 
         if (fulfillmentFunctionMetadata == null) {
-            Slog.e(TAG, "Unable to obtain appropriate AppFunction to fulfill the given MagicAction")
+            Log.e(TAG, "Unable to obtain appropriate AppFunction to fulfill the given MagicAction")
             return null
         }
 

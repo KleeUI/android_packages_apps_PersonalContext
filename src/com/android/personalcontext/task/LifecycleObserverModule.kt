@@ -19,11 +19,8 @@ package com.android.personalcontext.task
 import com.android.personalcontext.common.task.LifecycleObserver
 import dagger.Binds
 import dagger.Module
-import dagger.hilt.InstallIn
-import dagger.hilt.components.SingletonComponent
 
 @Module
-@InstallIn(SingletonComponent::class)
 interface LifecycleObserverModule {
     @Binds fun bindLifecycleObserver(impl: LifecycleObserverImpl): LifecycleObserver
 }

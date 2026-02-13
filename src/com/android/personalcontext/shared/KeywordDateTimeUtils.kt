@@ -16,7 +16,7 @@
 
 package com.android.personalcontext.shared
 
-import android.util.Slog
+import android.util.Log
 import com.android.personalcontext.model.architecture.bert.algo.datetime.CompositeDatetimeParser
 import com.android.personalcontext.model.architecture.bert.algo.datetime.SimpleDateTimeRegexParser
 import com.android.personalcontext.model.proto.IntentKeywordExtractionProto.IntentKeywordExtractionResponse
@@ -109,7 +109,7 @@ object KeywordDateTimeUtils {
 
             return DateTimeOutput(timePhrases, dateTimeOutput)
         } catch (e: Exception) {
-            Slog.e(TAG, "Failed to parse DateTime")
+            Log.e(TAG, "Failed to parse DateTime")
             return null
         }
     }
