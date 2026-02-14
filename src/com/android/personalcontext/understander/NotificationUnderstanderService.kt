@@ -18,6 +18,7 @@ package com.android.personalcontext.understander
 
 import android.service.personalcontext.hint.ContextHintWithSignature
 import android.service.personalcontext.hint.HintFilter
+import android.service.personalcontext.hint.HintFilter.FILTER_TYPE_REQUIRED
 import android.service.personalcontext.hint.NotificationEvent.NotificationEnqueuedEvent
 import android.service.personalcontext.hint.NotificationHint
 import android.service.personalcontext.insight.ContextInsight
@@ -46,7 +47,9 @@ class NotificationUnderstanderService : ContextUnderstanderService() {
     }
 
     override fun onInitializeFilter(): HintFilter {
-        return HintFilter.Builder().addHintType(NotificationHint::class.java, true).build()
+        return HintFilter.Builder()
+            .addHintType(NotificationHint::class.java, FILTER_TYPE_REQUIRED)
+            .build()
     }
 
     override fun onUnderstand(hints: List<ContextHintWithSignature>) {

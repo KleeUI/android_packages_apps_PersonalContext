@@ -22,6 +22,7 @@ import android.content.Intent
 import android.graphics.drawable.Icon
 import android.service.personalcontext.hint.ContextHintWithSignature
 import android.service.personalcontext.hint.HintFilter
+import android.service.personalcontext.hint.HintFilter.FILTER_TYPE_REQUIRED
 import android.service.personalcontext.hint.TextClassificationHint
 import android.service.personalcontext.insight.ActionableInsight
 import android.service.personalcontext.insight.ContextInsight
@@ -94,7 +95,9 @@ class TextClassifierUnderstanderService : ContextUnderstanderService() {
     }
 
     override fun onInitializeFilter(): HintFilter {
-        return HintFilter.Builder().addHintType(TextClassificationHint::class.java, true).build()
+        return HintFilter.Builder()
+            .addHintType(TextClassificationHint::class.java, FILTER_TYPE_REQUIRED)
+            .build()
     }
 
     private companion object {
