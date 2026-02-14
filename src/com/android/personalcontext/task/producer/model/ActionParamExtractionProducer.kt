@@ -112,7 +112,6 @@ internal constructor(private val modelService: OsiModelService) : Producer {
                     .build()
             try {
                 val response = modelService.runInference(inferenceRequest)
-                Log.d(TAG, "response=$response")
                 responses.add(
                     response.modelResponse.nonLlmModelResponse.actionParamExtractionResponse
                 )
@@ -161,11 +160,9 @@ internal constructor(private val modelService: OsiModelService) : Producer {
         }
 
         // If SEARCH_EMAIL response is present, we need to copy the email link query parameters from
-        // the
-        // model and add a placeholder for the email title.
+        // the model and add a placeholder for the email title.
         // The email title does not need to be queried from the model because the memory search
-        // response
-        // for email link already contains the email title.
+        // response for email link already contains the email title.
         val searchEmailResponse =
             responses.firstOrNull { it.actionType == ActionType.ACTION_TYPE_SEARCH_EMAIL }
         if (
