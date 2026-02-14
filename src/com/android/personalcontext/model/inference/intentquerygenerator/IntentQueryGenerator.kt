@@ -44,7 +44,7 @@ internal constructor(
 ) : GenericModelInferenceRunner {
 
     override suspend fun download() {
-        intentExtractor.download()?.collect { status ->
+        intentExtractor.download().collect { status ->
             if (status is DownloadStatus.DownloadProgress) {
                 Log.d(TAG, "IntentQueryGeneration download progress=$status")
             } else {

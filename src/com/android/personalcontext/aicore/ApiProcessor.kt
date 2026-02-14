@@ -39,6 +39,7 @@ import com.android.personalcontext.dagger.BackgroundExecutor
 import java.util.concurrent.Executor
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -161,52 +162,41 @@ internal constructor(
     }
 
     @RequiresPermission(Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
-    fun download(featureType: FeatureType): Flow<DownloadStatus>? {
+    fun download(featureType: FeatureType): Flow<DownloadStatus> = callbackFlow {
         try {
-            return callbackFlow {
-                val feature = getFeature(featureType)
-                val callback =
-                    object : DownloadCallback {
-                        override fun onDownloadStarted(bytesToDownload: Long) {
-                            trySend(DownloadStatus.DownloadStarted(bytesToDownload))
-                        }
-
-                        override fun onDownloadProgress(totalBytesDownloaded: Long) {
-                            trySend(DownloadStatus.DownloadProgress(totalBytesDownloaded))
-                        }
-
-                        override fun onDownloadFailed(
-                            failureStatus: Int,
-                            errorMessage: String?,
-                            errorParams: PersistableBundle,
-                        ) {
-                            Log.w(TAG, "Feature ${feature.name} download failed, msg=$errorMessage")
-                            trySend(DownloadStatus.DownloadFailed(failureStatus))
-                            close()
-                        }
-
-                        override fun onDownloadCompleted(downloadParams: PersistableBundle) {
-                            trySend(DownloadStatus.DownloadCompleted)
-                            close()
-                        }
+            val feature = getFeature(featureType)
+            val callback =
+                object : DownloadCallback {
+                    override fun onDownloadStarted(bytesToDownload: Long) {
+                        trySend(DownloadStatus.DownloadStarted(bytesToDownload))
                     }
 
-                val cancellationSignal = CancellationSignal()
-                try {
-                    odiManager.requestFeatureDownload(
-                        feature,
-                        cancellationSignal,
-                        bgExecutor,
-                        callback,
-                    )
-                } catch (t: Throwable) {
-                    close(t)
+                    override fun onDownloadProgress(totalBytesDownloaded: Long) {
+                        trySend(DownloadStatus.DownloadProgress(totalBytesDownloaded))
+                    }
+
+                    override fun onDownloadFailed(
+                        failureStatus: Int,
+                        errorMessage: String?,
+                        errorParams: PersistableBundle,
+                    ) {
+                        Log.w(TAG, "Feature ${feature.name} download failed, msg=$errorMessage")
+                        trySend(DownloadStatus.DownloadFailed(failureStatus))
+                        close()
+                    }
+
+                    override fun onDownloadCompleted(downloadParams: PersistableBundle) {
+                        trySend(DownloadStatus.DownloadCompleted)
+                        close()
+                    }
                 }
 
-                awaitClose {
-                    // Cancel the download when the flow is closed or cancelled.
-                    cancellationSignal.cancel()
-                }
+            val cancellationSignal = CancellationSignal()
+            odiManager.requestFeatureDownload(feature, cancellationSignal, bgExecutor, callback)
+
+            awaitClose {
+                // Cancel the download when the flow is closed or cancelled.
+                cancellationSignal.cancel()
             }
         } catch (e: OnDeviceIntelligenceException) {
             Log.e(
@@ -214,10 +204,16 @@ internal constructor(
                 "Feature $featureType download failed due to OnDeviceIntelligenceException",
                 e,
             )
-            return null
+            trySend(DownloadStatus.DownloadFailed(DownloadFailureStatus.UNAVAILABLE))
+            close()
+        } catch (e: CancellationException) {
+            // Rethrow cancellation exception for normal flow cancellation case, this is
+            // coroutine mechanism and won't crash the downstream
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "An unexpected error occurred during feature $featureType download", e)
-            return null
+            trySend(DownloadStatus.DownloadFailed(DownloadFailureStatus.UNAVAILABLE))
+            close()
         }
     }
 
