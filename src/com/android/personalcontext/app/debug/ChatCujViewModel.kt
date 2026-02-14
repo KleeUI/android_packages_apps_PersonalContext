@@ -20,7 +20,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.personalcontext.notification.proto.ChatNotificationMessages
 import com.android.personalcontext.notification.proto.NotificationSuggestionRequest
-import com.android.personalcontext.requesthandler.ChatMagicActionRequestHandler
+import com.android.personalcontext.requesthandler.ChatMagicActionsRequestHandler
 import com.android.personalcontext.requesthandler.ChatMagicRecallRequestHandler
 import com.android.personalcontext.requesthandler.NotificationRequestHandler
 import com.android.personalcontext.requesthandler.NotificationRequestHandler.NotificationSuggestionResponse
@@ -37,7 +37,7 @@ class ChatCujViewModel
 @Inject
 constructor(
     private val magicRecallHandler: ChatMagicRecallRequestHandler,
-    private val magicActionHandler: ChatMagicActionRequestHandler,
+    private val magicActionHandler: ChatMagicActionsRequestHandler,
     private val notificationHandler: NotificationRequestHandler,
 ) : ViewModel() {
 

@@ -90,7 +90,6 @@ internal constructor(
                     )
                     SkippingTaskRequest(recallSkipReason)
                 } else {
-                    Log.i(TAG, "Valid for MR")
                     // TODO(jiuyu): use passed in requestTimeMs
                     ChatMagicRecallTaskRequest(
                         chatMessages = formattedMessages,
@@ -109,15 +108,13 @@ internal constructor(
             sessionResults.getTaskResponseOrNull<ChatMagicRecallTaskResponse>(
                 CHAT_REPLY_RECALL_TASK_NAME
             )
-        Log.i(TAG, "sessionResults: $sessionResults")
-        Log.i(TAG, "sessionStatus: $sessionStatus")
         Log.i(TAG, "magicRecallTaskResponse: $magicRecallTaskResponse")
 
         return magicRecallTaskResponse
     }
 
     private companion object {
-        const val TAG = "MagicRecallHandler"
+        const val TAG = "ChatMagicRecallRequestHandler"
 
         val CHAT_INTENT_CLASSIFICATION_TASK_NAME: TaskName = TaskName("ChatIntentClassification")
         val CHAT_REPLY_RECALL_TASK_NAME: TaskName = TaskName("ChatReplyRecallTask")

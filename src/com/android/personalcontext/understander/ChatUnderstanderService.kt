@@ -27,7 +27,7 @@ import android.util.Log
 import com.android.personalcontext.PersonalContextApplication
 import com.android.personalcontext.dagger.BackgroundExecutor
 import com.android.personalcontext.magicactions.actions.toActionableInsights
-import com.android.personalcontext.requesthandler.ChatMagicActionRequestHandler
+import com.android.personalcontext.requesthandler.ChatMagicActionsRequestHandler
 import com.android.personalcontext.requesthandler.ChatMagicRecallRequestHandler
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
 import javax.inject.Inject
@@ -41,7 +41,7 @@ class ChatUnderstanderService : ContextUnderstanderService() {
 
     @Inject lateinit var magicRecallHandler: ChatMagicRecallRequestHandler
 
-    @Inject lateinit var magicActionHandler: ChatMagicActionRequestHandler
+    @Inject lateinit var magicActionHandler: ChatMagicActionsRequestHandler
 
     @Inject @BackgroundExecutor lateinit var backgroundScope: CoroutineScope
 
@@ -64,43 +64,37 @@ class ChatUnderstanderService : ContextUnderstanderService() {
                 mutableListOf<Deferred<List<ContextInsight>?>>()
 
             for (hint in hints) {
-                Log.i(TAG, "hintType=${hint.contextHint.hintTypeName}")
-                when (val contextHint = hint.contextHint) {
-                    is ContentCaptureConversationHint -> {
-                        val conversationEvent = contextHint.conversationEvent
-                        if (
-                            conversationEvent
-                                is ContentCaptureConversationEvent.ConversationUpdateEvent
-                        ) {
-                            // chatMessages is the only field we handled in a conversationData for
-                            // now
-                            val conversationData = conversationEvent.conversationData
-                            val chatMessagesProtoList = mutableListOf<ChatMessage>()
-                            for (chatMessage in conversationData.chatMessages) {
-                                val chatMessageProto = toMessage(chatMessage)
-                                chatMessagesProtoList.add(chatMessageProto)
-                            }
-
-                            // MR
-                            val deferredMRInsight: Deferred<List<ContextInsight>?> = async {
-                                magicRecallHandler
-                                    .handleRequest(chatMessagesProtoList)
-                                    ?.toDisplayInsights(hint)
-                            }
-                            Log.i(TAG, "deferredMRInsight: $deferredMRInsight")
-                            deferredOutputInsights.add(deferredMRInsight)
-
-                            // MA
-                            val deferredMAInsight: Deferred<List<ContextInsight>?> = async {
-                                magicActionHandler
-                                    .handleRequest(chatMessagesProtoList)
-                                    ?.toActionableInsights(hint)
-                            }
-                            Log.i(TAG, "deferredMAInsight: $deferredMAInsight")
-                            deferredOutputInsights.add(deferredMAInsight)
-                        }
-                    }
+                val conversationHint = hint.contextHint as ContentCaptureConversationHint
+                val conversationEvent = conversationHint.conversationEvent
+                Log.i(TAG, "conversationEvent=$conversationEvent")
+                if (conversationEvent !is ContentCaptureConversationEvent.ConversationUpdateEvent) {
+                    Log.i(TAG, "Unsupported event tye")
+                    return@launch
                 }
+
+                // chatMessages is the only field we handled in a conversationData for now
+                val conversationData = conversationEvent.conversationData
+                val chatMessagesProtoList = mutableListOf<ChatMessage>()
+                for (chatMessage in conversationData.chatMessages) {
+                    val chatMessageProto = toMessage(chatMessage)
+                    chatMessagesProtoList.add(chatMessageProto)
+                }
+
+                // MR
+                val deferredMRInsight: Deferred<List<ContextInsight>?> = async {
+                    magicRecallHandler.handleRequest(chatMessagesProtoList)?.toDisplayInsights(hint)
+                }
+                Log.i(TAG, "deferredMRInsight: $deferredMRInsight")
+                deferredOutputInsights.add(deferredMRInsight)
+
+                // MA
+                val deferredMAInsight: Deferred<List<ContextInsight>?> = async {
+                    magicActionHandler
+                        .handleRequest(chatMessagesProtoList)
+                        ?.toActionableInsights(hint)
+                }
+                Log.i(TAG, "deferredMAInsight: $deferredMAInsight")
+                deferredOutputInsights.add(deferredMAInsight)
             }
 
             val outputInsights = deferredOutputInsights.awaitAll().filterNotNull().flatten()

@@ -81,7 +81,6 @@ internal constructor(
         Log.d(TAG, "modelResponse=$modelResponse")
 
         val response = postprocess(modelResponse?.classifications)
-        Log.e(TAG, "Passed response=$response")
 
         return response
     }
@@ -123,6 +122,7 @@ internal constructor(
                     it.score >= defaultThreshold
                 }
                 .map { classification ->
+                    Log.d(TAG, "Passed classification=${classification.label}")
                     Classification.newBuilder()
                         .setClassLabel(classification.label)
                         .setLogitScore(classification.score)

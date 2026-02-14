@@ -81,7 +81,6 @@ internal constructor(
             Log.d(TAG, "rawResponse=$rawResponse")
 
             val response = postprocess(rawResponse?.result)
-            Log.d(TAG, "Postprocessed intentQuery=${response.intentQuery}")
             response.entityTypeFiltersList.forEachIndexed { index, filter ->
                 Log.d(TAG, "filter $index=${filter.intentDataType}; ${filter.entityCategory}")
             }

@@ -77,7 +77,7 @@ internal constructor(
             Log.d(TAG, "modelInput=$modelInput")
 
             val modelResponse = keywordExtractor.runInference(KeywordExtractionRequest(modelInput))
-            Log.d(TAG, "modelResponse=$modelResponse")
+            Log.d(TAG, "modelResponse=${modelResponse?.entities}")
 
             val response = postprocess(modelResponse?.entities)
 
