@@ -44,5 +44,5 @@ internal constructor(private val apiProcessor: ApiProcessor, private val feature
     override suspend fun runInference(request: GenerateContentRequest): GenerateContentResponse? =
         apiProcessor.runInference(featureType, request)?.toResponse(GenerateContentResponse.CREATOR)
 
-    override fun download(): Flow<DownloadStatus>? = apiProcessor.download(featureType)
+    override fun download(): Flow<DownloadStatus> = apiProcessor.download(featureType)
 }

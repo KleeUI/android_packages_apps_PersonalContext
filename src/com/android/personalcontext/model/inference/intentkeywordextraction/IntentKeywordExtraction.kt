@@ -41,7 +41,7 @@ internal constructor(
 ) : GenericModelInferenceRunner {
 
     override suspend fun download() {
-        keywordExtractor.download()?.collect { status ->
+        keywordExtractor.download().collect { status ->
             if (status is DownloadStatus.DownloadProgress) {
                 Log.d(TAG, "KeywordExtraction download progress=$status")
             } else {

@@ -45,7 +45,7 @@ internal constructor(
 ) : GenericModelInferenceRunner {
 
     override suspend fun download() {
-        intentClassifier.download()?.collect { status ->
+        intentClassifier.download().collect { status ->
             if (status is DownloadStatus.DownloadProgress) {
                 Log.d(TAG, "ContextClassification download progress=$status")
             } else {

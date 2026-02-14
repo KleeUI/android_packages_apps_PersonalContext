@@ -46,5 +46,5 @@ internal constructor(private val apiProcessor: ApiProcessor, private val feature
             it.toResponse(InfoExtractionResponse.CREATOR)
         }
 
-    override fun download(): Flow<DownloadStatus>? = apiProcessor.download(featureType)
+    override fun download(): Flow<DownloadStatus> = apiProcessor.download(featureType)
 }
