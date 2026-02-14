@@ -18,10 +18,11 @@ package com.android.personalcontext.understander
 
 import android.service.personalcontext.hint.ContextHintWithSignature
 import android.service.personalcontext.hint.HintFilter
+import android.service.personalcontext.hint.HintFilter.FILTER_TYPE_REQUIRED
 import android.service.personalcontext.hint.UserInputHint
 import android.service.personalcontext.understander.ContextUnderstanderService
 import android.util.Log
-import com.android.personalcontext.PersonalContextBaseApplication
+import com.android.personalcontext.PersonalContextApplication
 import com.android.personalcontext.dagger.BackgroundExecutor
 import com.android.personalcontext.model.service.OsiModelService
 import com.android.personalcontext.shared.PreloadModelsRequestsProvider
@@ -40,13 +41,15 @@ class InitializationUnderstanderService : ContextUnderstanderService() {
 
     override fun onCreate() {
         super.onCreate()
-        (application as PersonalContextBaseApplication).applicationComponent.inject(this)
+        (application as PersonalContextApplication).applicationComponent.inject(this)
     }
 
     override fun onInitializeFilter(): HintFilter {
         // Add a hint type that OSI doesn't handle for now to prevent this understander from
         // receiving all the hint types.
-        return HintFilter.Builder().addHintType(UserInputHint::class.java, true).build()
+        return HintFilter.Builder()
+            .addHintType(UserInputHint::class.java, FILTER_TYPE_REQUIRED)
+            .build()
     }
 
     override fun onUnderstand(hints: List<ContextHintWithSignature>) {

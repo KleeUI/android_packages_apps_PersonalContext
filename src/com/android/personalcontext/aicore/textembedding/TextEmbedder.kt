@@ -41,5 +41,5 @@ internal constructor(private val apiProcessor: ApiProcessor, private val feature
             ?.toResponse(TextEmbeddingResponse.CREATOR)
             .also { Log.d("austin", "runInference response: $it") }
 
-    override fun download(): Flow<DownloadStatus>? = apiProcessor.download(featureType)
+    override fun download(): Flow<DownloadStatus> = apiProcessor.download(featureType)
 }

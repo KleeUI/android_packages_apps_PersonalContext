@@ -40,7 +40,7 @@ import javax.inject.Inject
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.currentCoroutineContext
 
-class ChatMagicActionRequestHandler
+class ChatMagicActionsRequestHandler
 @Inject
 internal constructor(
     private val taskManager: TaskManager,

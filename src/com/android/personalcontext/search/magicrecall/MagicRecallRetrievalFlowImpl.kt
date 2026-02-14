@@ -16,12 +16,12 @@
 
 package com.android.personalcontext.search.magicrecall
 
+import android.util.Log
 import com.android.personalcontext.common.processor.Node
 import com.android.personalcontext.common.processor.NodeGroup
 import com.android.personalcontext.common.processor.NodeName
 import com.android.personalcontext.common.processor.ProcessorContext
 import com.android.personalcontext.common.processor.ProcessorSignal
-import com.android.personalcontext.common.producer.ProducerErrorCode
 import com.android.personalcontext.common.rag.agent.retrieve.ScoredDocument
 import com.android.personalcontext.common.task.TaskUtils
 import com.android.personalcontext.search.MemorySearchRequest
@@ -87,6 +87,7 @@ class MagicRecallRetrievalFlowImpl @Inject internal constructor() : MagicRecallR
                 context,
             ) ?: return MagicRecallRetrievalResponse()
         if (memoryDocumentRetrievalResponse?.response == null) {
+            Log.i(TAG, "Retrieval response is null")
             return MagicRecallRetrievalResponse(
                 nodeStatus =
                     MagicRecallRetrievalNodesStatus(
@@ -101,9 +102,7 @@ class MagicRecallRetrievalFlowImpl @Inject internal constructor() : MagicRecallR
             nodeStatus =
                 MagicRecallRetrievalNodesStatus(
                     memoryDocumentRetrievalStatus =
-                        ProducerStatus(
-                            errorCode = memoryDocumentRetrievalErrorCode,
-                        )
+                        ProducerStatus(errorCode = memoryDocumentRetrievalErrorCode)
                 ),
             // TODO: Add additional result for Mini RG
         )
@@ -122,5 +121,9 @@ class MagicRecallRetrievalFlowImpl @Inject internal constructor() : MagicRecallR
             results = memoryDocumentRetrievalResponse.results
             // TODO: Add additional result for Mini RG
         )
+    }
+
+    private companion object {
+        const val TAG = "MagicRecallRetrievalFlowImpl"
     }
 }

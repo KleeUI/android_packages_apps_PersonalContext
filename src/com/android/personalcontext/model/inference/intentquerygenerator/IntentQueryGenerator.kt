@@ -30,6 +30,7 @@ import com.android.personalcontext.model.proto.IntentQueryGenerationProto.Intent
 import com.android.personalcontext.model.proto.IntentQueryGenerationProto.IntentQueryGenerationResponse
 import com.android.personalcontext.shared.proto.ActionExtractionDataProto.ActionExtractionData
 import com.android.personalcontext.shared.proto.EntityTypeProto.EntityTypeFilter
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.filter
@@ -43,10 +44,16 @@ internal constructor(
 ) : GenericModelInferenceRunner {
 
     override suspend fun download() {
-        intentExtractor
-            .download()
-            ?.filter { it !is DownloadStatus.DownloadProgress }
-            ?.collect { status -> Log.i(TAG, "IntentExtraction download status=$status") }
+        intentExtractor.download().collect { status ->
+            if (status is DownloadStatus.DownloadProgress) {
+                Log.d(TAG, "IntentQueryGeneration download progress=$status")
+            } else {
+                Log.i(TAG, "IntentQueryGeneration download status=$status")
+            }
+            if (status is DownloadStatus.DownloadFailed) {
+                throw IOException("Model download failed: $TAG")
+            }
+        }
     }
 
     override suspend fun warmup() {
@@ -74,7 +81,6 @@ internal constructor(
             Log.d(TAG, "rawResponse=$rawResponse")
 
             val response = postprocess(rawResponse?.result)
-            Log.d(TAG, "Postprocessed intentQuery=${response.intentQuery}")
             response.entityTypeFiltersList.forEachIndexed { index, filter ->
                 Log.d(TAG, "filter $index=${filter.intentDataType}; ${filter.entityCategory}")
             }

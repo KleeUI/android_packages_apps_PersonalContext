@@ -28,9 +28,9 @@ import com.android.personalcontext.model.inference.helper.PrePostProcessHelper.c
 import com.android.personalcontext.model.proto.IntentKeywordExtractionProto.IntentKeywordExtractionRequest
 import com.android.personalcontext.model.proto.IntentKeywordExtractionProto.IntentKeywordExtractionResponse
 import com.android.personalcontext.model.proto.common.NamedEntityProto.NamedEntity
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.flow.filter
 
 @Singleton
 class IntentKeywordExtraction
@@ -41,10 +41,16 @@ internal constructor(
 ) : GenericModelInferenceRunner {
 
     override suspend fun download() {
-        keywordExtractor
-            .download()
-            ?.filter { it !is DownloadStatus.DownloadProgress }
-            ?.collect { status -> Log.i(TAG, "KeywordExtraction download status=$status") }
+        keywordExtractor.download().collect { status ->
+            if (status is DownloadStatus.DownloadProgress) {
+                Log.d(TAG, "KeywordExtraction download progress=$status")
+            } else {
+                Log.i(TAG, "KeywordExtraction download status=$status")
+            }
+            if (status is DownloadStatus.DownloadFailed) {
+                throw IOException("Model download failed: $TAG")
+            }
+        }
     }
 
     override suspend fun warmup() {
@@ -71,7 +77,7 @@ internal constructor(
             Log.d(TAG, "modelInput=$modelInput")
 
             val modelResponse = keywordExtractor.runInference(KeywordExtractionRequest(modelInput))
-            Log.d(TAG, "modelResponse=$modelResponse")
+            Log.d(TAG, "modelResponse=${modelResponse?.entities}")
 
             val response = postprocess(modelResponse?.entities)
 

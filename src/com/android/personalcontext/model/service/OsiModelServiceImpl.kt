@@ -16,7 +16,15 @@
 
 package com.android.personalcontext.model.service
 
+import android.content.Context
 import android.util.Log
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.workDataOf
 import com.android.personalcontext.dagger.BackgroundExecutor
 import com.android.personalcontext.model.inference.actionclassifier.ActionClassifier
 import com.android.personalcontext.model.inference.actionparamextraction.ActionParamExtraction
@@ -30,6 +38,7 @@ import com.android.personalcontext.model.service.proto.ModelRequestProto.LoadSin
 import com.android.personalcontext.model.service.proto.ModelResponseProto.InferenceResponse
 import com.android.personalcontext.model.service.proto.ModelResponseProto.ModelResponse
 import com.android.personalcontext.model.service.proto.ModelResponseProto.NonLlmModelResponse
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -41,6 +50,7 @@ import kotlinx.coroutines.launch
 class OsiModelServiceImpl
 @Inject
 internal constructor(
+    private val context: Context,
     @BackgroundExecutor private val backgroundScope: CoroutineScope,
     private val intentQueryGenerator: IntentQueryGenerator,
     private val intentClassifier: IntentClassifier,
@@ -48,6 +58,8 @@ internal constructor(
     private val actionClassifier: ActionClassifier,
     private val actionParamExtraction: ActionParamExtraction,
 ) : OsiModelService {
+
+    private val workManager by lazy { WorkManager.getInstance(context) }
 
     override suspend fun runInference(request: InferenceRequest): InferenceResponse {
         val response =
@@ -172,14 +184,26 @@ internal constructor(
     }
 
     override suspend fun downloadModels(request: LoadModelsRequest) {
-        // TODO(jiuyu): this is default to download concurrently, which can be tuned in the passed
-        // in LoadModelsRequest
-        val loadingJobs = mutableListOf<Job>()
         for (singleModelLoadRequest in request.requestsList) {
-            val job = backgroundScope.launch { downloadSingleModel(singleModelLoadRequest) }
-            loadingJobs.add(job)
+            val inputData =
+                workDataOf(
+                    ModelDownloadWorker.KEY_MODEL_REQUEST to singleModelLoadRequest.toByteArray()
+                )
+
+            val workRequest =
+                OneTimeWorkRequestBuilder<ModelDownloadWorker>()
+                    .setInputData(inputData)
+                    .setConstraints(
+                        Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+                    )
+                    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
+                    .build()
+
+            val uniqueWorkName = "Download_${singleModelLoadRequest.modelType.nonllmModel.name}"
+            workManager.enqueueUniqueWork(uniqueWorkName, ExistingWorkPolicy.KEEP, workRequest)
         }
-        loadingJobs.joinAll()
+
+        Log.i(TAG, "Enqueued ${request.requestsList.size} model download tasks.")
     }
 
     override suspend fun warmupModels(request: LoadModelsRequest) {
@@ -228,29 +252,6 @@ internal constructor(
             }
         }
         // TODO(jiuyu): log latency
-    }
-
-    private suspend fun downloadSingleModel(singleModelLoadRequest: LoadSingleModelRequest) {
-        when (singleModelLoadRequest.modelType.nonllmModel) {
-            NonLlmModelType.INTENT_CLASSIFICATION,
-            NonLlmModelType.ACTION_CLASSIFICATION -> {
-                intentClassifier.download()
-                // actionClassifier.download() downloads the same model so no need to call
-            }
-            NonLlmModelType.INTENT_QUERY_GENERATION,
-            NonLlmModelType.ACTION_PARAM_EXTRACTION -> {
-                intentQueryGenerator.download()
-                // actionParamExtraction.download() downloads the same model so no need to call
-            }
-            NonLlmModelType.INTENT_KEYWORD_EXTRACTION -> {
-                intentKeywordExtraction.download()
-            }
-            else -> {
-                throw IllegalArgumentException(
-                    "Unsupported non-LLM model type for download: ${singleModelLoadRequest.modelType}"
-                )
-            }
-        }
     }
 
     private companion object {

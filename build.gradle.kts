@@ -130,6 +130,8 @@ dependencies {
     kapt(libs.google.auto.service)
     // safeparcel
     kapt(project(":safeparcel-processor"))
+    // workManager
+    implementation("androidx.work:work-runtime-ktx:2.9.0")
     // Test deps
     testImplementation(libs.androidx.junit)
     testImplementation(libs.robolectric)

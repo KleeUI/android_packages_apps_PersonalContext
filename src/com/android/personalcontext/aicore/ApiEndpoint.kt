@@ -41,10 +41,9 @@ interface ApiEndpoint<RequestT, ResponseT> {
      * Use this method to proactively download models before inference. The returned [Flow] emits
      * [DownloadStatus] to report progress and completion status.
      *
-     * @return a [Flow] which will emit [DownloadStatus]s for download progress updates, null if
-     *   download failed.
+     * @return a [Flow] which will emit [DownloadStatus]s for download progress updates.
      */
-    fun download(): Flow<DownloadStatus>?
+    fun download(): Flow<DownloadStatus>
 
     /**
      * Warms up the inference engine for use by loading necessary models and initializing runtime
