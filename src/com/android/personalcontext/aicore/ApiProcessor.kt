@@ -22,6 +22,7 @@ import android.app.ondeviceintelligence.FeatureDetails
 import android.app.ondeviceintelligence.OnDeviceIntelligenceException
 import android.app.ondeviceintelligence.OnDeviceIntelligenceManager
 import android.app.ondeviceintelligence.ProcessingCallback
+import android.app.ondeviceintelligence.StreamingProcessingCallback
 import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.OutcomeReceiver
@@ -265,6 +266,63 @@ internal constructor(
             return null
         } catch (e: Exception) {
             Log.e(TAG, "An unexpected error occurred during feature $featureType runInference", e)
+            return null
+        }
+    }
+
+    @RequiresPermission(Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
+    fun runStreamingInference(featureType: FeatureType, request: Parcelable): Flow<Bundle>? {
+        try {
+            return callbackFlow {
+                val feature = getFeature(featureType)
+                val bundle = request.writeToBundle()
+
+                val callback =
+                    object : StreamingProcessingCallback {
+                        override fun onResult(result: Bundle) {
+                            close()
+                        }
+
+                        override fun onError(error: OnDeviceIntelligenceException) {
+                            Log.w(
+                                TAG,
+                                "Feature ${feature.name} runInference failed:" +
+                                    "error=${error.errorCode}, message=${error.message}",
+                            )
+                            close()
+                        }
+
+                        override fun onPartialResult(partialResult: Bundle) {
+                            trySend(partialResult)
+                        }
+                    }
+
+                odiManager.processRequestStreaming(
+                    feature,
+                    bundle,
+                    OnDeviceIntelligenceManager.REQUEST_TYPE_INFERENCE,
+                    CancellationSignal(),
+                    /* processingSignal = */ null,
+                    bgExecutor,
+                    callback,
+                )
+
+                // No-op
+                awaitClose {}
+            }
+        } catch (e: OnDeviceIntelligenceException) {
+            Log.e(
+                TAG,
+                "Feature $featureType runStreamingInference failed due to OnDeviceIntelligenceException",
+                e,
+            )
+            return null
+        } catch (e: Exception) {
+            Log.e(
+                TAG,
+                "An unexpected error occurred during feature $featureType runStreamingInference",
+                e,
+            )
             return null
         }
     }

@@ -20,6 +20,9 @@ import android.content.Context
 import com.android.personalcontext.aicore.contextclassification.ContextClassificationRequest
 import com.android.personalcontext.aicore.contextclassification.ContextClassificationResponse
 import com.android.personalcontext.aicore.contextclassification.ContextClassifier
+import com.android.personalcontext.aicore.infoextraction.InfoExtractionRequest
+import com.android.personalcontext.aicore.infoextraction.InfoExtractionResponse
+import com.android.personalcontext.aicore.infoextraction.InfoExtractor
 import com.android.personalcontext.aicore.intentextraction.IntentExtractionRequest
 import com.android.personalcontext.aicore.intentextraction.IntentExtractionResponse
 import com.android.personalcontext.aicore.intentextraction.IntentExtractor
@@ -29,6 +32,9 @@ import com.android.personalcontext.aicore.keywordextraction.KeywordExtractor
 import com.android.personalcontext.aicore.prompt.GenerateContentRequest
 import com.android.personalcontext.aicore.prompt.GenerateContentResponse
 import com.android.personalcontext.aicore.prompt.GenerativeModel
+import com.android.personalcontext.aicore.questiontoanswer.QuestionToAnswerGenerator
+import com.android.personalcontext.aicore.questiontoanswer.QuestionToAnswerRequest
+import com.android.personalcontext.aicore.questiontoanswer.QuestionToAnswerResponse
 import com.android.personalcontext.aicore.textembedding.TextEmbedder
 import com.android.personalcontext.aicore.textembedding.TextEmbeddingRequest
 import com.android.personalcontext.aicore.textembedding.TextEmbeddingResponse
@@ -64,6 +70,12 @@ import kotlin.annotation.AnnotationRetention.RUNTIME
 
 /** Qualifier for injecting [GenerativeModel] for prompt. */
 @Qualifier @Retention(RUNTIME) annotation class Prompt
+
+/** Qualifier for injecting [QuestionToAnswerGenerator] for mini RG. */
+@Qualifier @Retention(RUNTIME) annotation class QuestionToAnswer
+
+/** Qualifier for injecting [InfoExtractor] for MG. */
+@Qualifier @Retention(RUNTIME) annotation class InfoExtraction
 
 /** Provides singleton dependencies for aicore module. */
 @Module
@@ -140,6 +152,24 @@ abstract class AiCoreModule {
             apiProcessor: ApiProcessor
         ): ApiEndpoint<GenerateContentRequest, GenerateContentResponse> {
             return GenerativeModel(apiProcessor, FeatureType.PROMPT)
+        }
+
+        @InfoExtraction
+        @Provides
+        @Singleton
+        fun provideInfoExtractor(
+            apiProcessor: ApiProcessor
+        ): ApiEndpoint<InfoExtractionRequest, InfoExtractionResponse> {
+            return InfoExtractor(apiProcessor, FeatureType.INFO_EXTRACTION)
+        }
+
+        @QuestionToAnswer
+        @Provides
+        @Singleton
+        fun provideQuestionToAnswerGenerator(
+            apiProcessor: ApiProcessor
+        ): ApiEndpoint<QuestionToAnswerRequest, QuestionToAnswerResponse> {
+            return QuestionToAnswerGenerator(apiProcessor, FeatureType.QUESTION_TO_ANSWER)
         }
 
         @Provides
