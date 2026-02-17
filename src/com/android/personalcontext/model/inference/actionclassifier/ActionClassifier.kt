@@ -80,7 +80,7 @@ internal constructor(
         Log.d(TAG, "modelInput=$modelInput")
 
         val modelResponse = actionClassifier.runInference(ContextClassificationRequest(modelInput))
-        Log.d(TAG, "modelResponse=$modelResponse")
+        Log.d(TAG, "modelResponse=${modelResponse?.classifications}")
 
         val rawClassifications = modelResponse?.classifications
         return postprocess(rawClassifications)

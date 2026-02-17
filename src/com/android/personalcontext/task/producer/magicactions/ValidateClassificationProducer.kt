@@ -65,7 +65,6 @@ internal constructor(private val maConfig: MagicActionsConfig) : Producer {
         val actionTypes =
             with(TaskUtils.cast<ValidateClassificationProducerInput>(input)) {
                 val actionClassifications = actionClassificationResponse.actionClassesList
-                Log.d(TAG, "actionClassifications=$actionClassifications")
 
                 val sortedActionClassifications =
                     actionClassifications.sortedBy { classification ->
@@ -103,7 +102,7 @@ internal constructor(private val maConfig: MagicActionsConfig) : Producer {
                 }
             }
 
-        Log.d(TAG, "actionTypes=actionTypes")
+        Log.d(TAG, "actionTypes=$actionTypes")
         return ValidateClassificationProducerOutput(actionTypes)
     }
 
