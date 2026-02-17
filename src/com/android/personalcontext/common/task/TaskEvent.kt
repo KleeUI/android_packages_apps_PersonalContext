@@ -20,3 +20,5 @@ package com.android.personalcontext.common.task
  * should implement this interface.
  */
 interface TaskEvent
+
+typealias EmitTaskEventFn = (TaskEvent) -> Unit

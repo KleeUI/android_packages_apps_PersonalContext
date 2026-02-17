@@ -522,6 +522,17 @@ internal constructor(
         var producerDataWrapper: ProducerDataWrapper? = null
         var inputCacheKey: CacheKey? = null
 
+        val emitEventFn = { event: TaskEvent ->
+            Log.i(TAG, "Received event: $event")
+            if (event is ProducerEvent) {
+                val runtimeEvent = NodeRuntimeEvent(nodeName, event::class.java)
+                runtimeEventData[runtimeEvent] = event
+                sendProcessorSignal(runtimeEvent, newlyReceivedSignal)
+            } else {
+                onTaskEvent(event)
+            }
+        }
+
         if (producer is Recoverable) {
             inputCacheKey = producer.generateCacheKey(producerInput)
             val producerOutput =
@@ -540,7 +551,8 @@ internal constructor(
                                 endTime = timeSource.instant(),
                                 validationResult =
                                     node.onComplete(
-                                        processorContext + (node.nodeName to producerOutput)
+                                        processorContext + (node.nodeName to producerOutput),
+                                        emitEventFn,
                                     ),
                                 recoveredFromCache = true,
                             ),
@@ -575,16 +587,7 @@ internal constructor(
                         producerInput,
                         producerDataWrapper?.output,
                         taskMetadata.taskId,
-                        emitEventFn = { event ->
-                            Log.i(TAG, "Received event: $event")
-                            if (event is ProducerEvent) {
-                                val runtimeEvent = NodeRuntimeEvent(nodeName, event::class.java)
-                                runtimeEventData[runtimeEvent] = event
-                                sendProcessorSignal(runtimeEvent, newlyReceivedSignal)
-                            } else {
-                                onTaskEvent(event)
-                            }
-                        },
+                        emitEventFn = emitEventFn,
                     )
                 producerDataWrapper =
                     ProducerDataWrapper(
@@ -595,7 +598,8 @@ internal constructor(
                                 endTime = timeSource.instant(),
                                 validationResult =
                                     node.onComplete(
-                                        processorContext + (node.nodeName to producerOutput)
+                                        processorContext + (node.nodeName to producerOutput),
+                                        emitEventFn,
                                     ),
                                 recoveredFromCache = false,
                             ),
