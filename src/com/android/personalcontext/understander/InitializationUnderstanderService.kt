@@ -28,6 +28,7 @@ import com.android.personalcontext.model.service.OsiModelService
 import com.android.personalcontext.shared.PreloadModelsRequestsProvider
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 /**
  * This understander service is responsible for triggering model downloads when ACE first connects
@@ -58,10 +59,9 @@ class InitializationUnderstanderService : ContextUnderstanderService() {
 
     override fun onConnected() {
         Log.i(TAG, "onConnected")
-        //        backgroundScope.launch {
-        //
-        // modelService.downloadModels(preloadModelsRequestsProvider.getDownloadModelsRequest())
-        //        }
+        backgroundScope.launch {
+            modelService.downloadModels(preloadModelsRequestsProvider.getDownloadModelsRequest())
+        }
     }
 
     private companion object {
