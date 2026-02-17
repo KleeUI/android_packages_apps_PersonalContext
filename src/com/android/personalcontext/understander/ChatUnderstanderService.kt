@@ -19,9 +19,9 @@ package com.android.personalcontext.understander
 import android.service.personalcontext.hint.ChatMessageData
 import android.service.personalcontext.hint.ContentCaptureConversationEvent
 import android.service.personalcontext.hint.ContentCaptureConversationHint
-import android.service.personalcontext.hint.ContextHintWithSignature
 import android.service.personalcontext.hint.HintFilter
 import android.service.personalcontext.hint.HintFilter.FILTER_TYPE_REQUIRED
+import android.service.personalcontext.hint.PublishedContextHint
 import android.service.personalcontext.insight.ContextInsight
 import android.service.personalcontext.understander.ContextUnderstanderService
 import android.util.Log
@@ -57,7 +57,7 @@ class ChatUnderstanderService : ContextUnderstanderService() {
             .build()
     }
 
-    override fun onUnderstand(hints: List<ContextHintWithSignature>): List<ContextInsight> {
+    override fun onUnderstand(hints: List<PublishedContextHint>): List<ContextInsight> {
         Log.i(TAG, "onUnderstand: ${hints.size}")
 
         backgroundScope.launch {

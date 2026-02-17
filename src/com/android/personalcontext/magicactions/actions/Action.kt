@@ -27,7 +27,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.graphics.drawable.Icon
 import android.os.Bundle
-import android.service.personalcontext.hint.ContextHintWithSignature
+import android.service.personalcontext.hint.PublishedContextHint
 import android.service.personalcontext.insight.ActionableInsight
 import android.service.personalcontext.insight.InsightActionDetails
 import android.service.personalcontext.insight.InsightDisplayDetails
@@ -313,12 +313,12 @@ data class ActionData(
 
 fun List<ActionData>.toActionableInsights(
     context: Context,
-    hint: ContextHintWithSignature,
+    hint: PublishedContextHint,
 ): List<ActionableInsight> = this.map { it.toActionableInsight(context, hint) }
 
 private fun ActionData.toActionableInsight(
     context: Context,
-    hint: ContextHintWithSignature,
+    hint: PublishedContextHint,
 ): ActionableInsight {
     val insightActionDetails =
         with(InsightActionDetails.Builder()) {
