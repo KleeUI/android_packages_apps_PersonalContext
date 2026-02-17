@@ -25,9 +25,11 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import com.android.personalcontext.aicore.textembedding.OverrideRequestKind
 import com.android.personalcontext.dagger.BackgroundExecutor
 import com.android.personalcontext.model.inference.actionclassifier.ActionClassifier
 import com.android.personalcontext.model.inference.actionparamextraction.ActionParamExtraction
+import com.android.personalcontext.model.inference.embedding.Embedding
 import com.android.personalcontext.model.inference.intentclassifier.IntentClassifier
 import com.android.personalcontext.model.inference.intentkeywordextraction.IntentKeywordExtraction
 import com.android.personalcontext.model.inference.intentquerygenerator.IntentQueryGenerator
@@ -57,6 +59,7 @@ internal constructor(
     private val intentKeywordExtraction: IntentKeywordExtraction,
     private val actionClassifier: ActionClassifier,
     private val actionParamExtraction: ActionParamExtraction,
+    private val embedding: Embedding,
 ) : OsiModelService {
 
     private val workManager by lazy { WorkManager.getInstance(context) }
@@ -170,6 +173,38 @@ internal constructor(
                             .setModelResponse(modelResponse)
                             .build()
                     }
+                    NonLlmModelType.NON_INTERACTIVE_EMBEDDING,
+                    NonLlmModelType.INTERACTIVE_EMBEDDING -> {
+                        val requestKind =
+                            if (
+                                request.modelType.nonllmModel ==
+                                    NonLlmModelType.INTERACTIVE_EMBEDDING
+                            ) {
+                                OverrideRequestKind.INTERACTIVE
+                            } else {
+                                OverrideRequestKind.NON_INTERACTIVE
+                            }
+                        val baseModelName = embedding.getBaseModelName()
+                        val modelResponse =
+                            ModelResponse.newBuilder()
+                                .setNonLlmModelResponse(
+                                    NonLlmModelResponse.newBuilder()
+                                        .setEmbeddingResponse(
+                                            embedding.runInference(
+                                                request.modelRequest.nonLlmModelRequest
+                                                    .embeddingRequest,
+                                                requestKind,
+                                            )
+                                        )
+                                )
+                                .build()
+                        InferenceResponse.newBuilder()
+                            .setRequestId(request.requestId)
+                            .setModelType(request.modelType)
+                            .setModelVersion(baseModelName)
+                            .setModelResponse(modelResponse)
+                            .build()
+                    }
                     else -> {
                         // TODO(jiuyu): complete other non-llm model types
                         InferenceResponse.newBuilder().build()
@@ -232,10 +267,11 @@ internal constructor(
 
     private suspend fun warmupSingleModel(singleModelLoadRequest: LoadSingleModelRequest) {
         when (singleModelLoadRequest.modelType.nonllmModel) {
-            NonLlmModelType.INTENT_CLASSIFICATION,
-            NonLlmModelType.ACTION_CLASSIFICATION -> {
+            NonLlmModelType.INTENT_CLASSIFICATION -> {
                 intentClassifier.warmup()
-                // actionClassifier.warmup() warms up the same model so no need to call
+            }
+            NonLlmModelType.ACTION_CLASSIFICATION -> {
+                actionClassifier.warmup()
             }
             NonLlmModelType.INTENT_QUERY_GENERATION,
             NonLlmModelType.ACTION_PARAM_EXTRACTION -> {
@@ -244,6 +280,10 @@ internal constructor(
             }
             NonLlmModelType.INTENT_KEYWORD_EXTRACTION -> {
                 intentKeywordExtraction.warmup()
+            }
+            NonLlmModelType.NON_INTERACTIVE_EMBEDDING,
+            NonLlmModelType.INTERACTIVE_EMBEDDING -> {
+                embedding.warmup()
             }
             else -> {
                 throw IllegalArgumentException(
