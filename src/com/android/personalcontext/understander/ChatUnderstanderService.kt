@@ -116,8 +116,8 @@ class ChatUnderstanderService : ContextUnderstanderService() {
         messageBuilder.referenceTimeMillis = chatMessageData.referenceTime.toEpochMilli()
         messageBuilder.isOutgoingMessage = chatMessageData.isOutgoingMessage
         chatMessageData.contentCaptureData?.apply {
-            messageBuilder.timestamp = rawParsedTimeString
-            messageBuilder.date = rawParsedDateString
+            messageBuilder.timestamp = rawTimeString
+            messageBuilder.date = rawDateString
         }
         return messageBuilder.build()
     }
