@@ -22,6 +22,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.android.personalcontext.model.inference.actionclassifier.ActionClassifier
 import com.android.personalcontext.model.inference.actionparamextraction.ActionParamExtraction
+import com.android.personalcontext.model.inference.embedding.Embedding
 import com.android.personalcontext.model.inference.intentclassifier.IntentClassifier
 import com.android.personalcontext.model.inference.intentkeywordextraction.IntentKeywordExtraction
 import com.android.personalcontext.model.inference.intentquerygenerator.IntentQueryGenerator
@@ -36,6 +37,7 @@ class ModelDownloadWorker(
     private val intentKeywordExtraction: IntentKeywordExtraction,
     private val actionClassifier: ActionClassifier,
     private val actionParamExtraction: ActionParamExtraction,
+    private val embedding: Embedding,
 ) : CoroutineWorker(context, workerParams) {
 
     override suspend fun doWork(): Result {
@@ -62,10 +64,11 @@ class ModelDownloadWorker(
 
     private suspend fun downloadSingleModel(singleModelLoadRequest: LoadSingleModelRequest) {
         when (singleModelLoadRequest.modelType.nonllmModel) {
-            NonLlmModelType.INTENT_CLASSIFICATION,
-            NonLlmModelType.ACTION_CLASSIFICATION -> {
+            NonLlmModelType.INTENT_CLASSIFICATION -> {
                 intentClassifier.download()
-                // actionClassifier.download() downloads the same model so no need to call
+            }
+            NonLlmModelType.ACTION_CLASSIFICATION -> {
+                actionClassifier.download()
             }
             NonLlmModelType.INTENT_QUERY_GENERATION,
             NonLlmModelType.ACTION_PARAM_EXTRACTION -> {
@@ -74,6 +77,10 @@ class ModelDownloadWorker(
             }
             NonLlmModelType.INTENT_KEYWORD_EXTRACTION -> {
                 intentKeywordExtraction.download()
+            }
+            NonLlmModelType.NON_INTERACTIVE_EMBEDDING,
+            NonLlmModelType.INTERACTIVE_EMBEDDING -> {
+                embedding.download()
             }
             else -> {
                 throw IllegalArgumentException(
