@@ -40,4 +40,7 @@ data class ScoredDocument<T : Document<T>>(
         get() = document.documentId
 
     fun getEmbeddingMatchScore(): Double = embeddingMatchScores?.maxOrNull() ?: 0.0
+
+    fun toSimpleString(): String =
+    "ScoredDocument(document_id=${document.documentId.id}, type=${document.documentId.documentType.name})"
 }
