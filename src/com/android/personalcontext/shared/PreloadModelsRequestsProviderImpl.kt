@@ -29,15 +29,18 @@ class PreloadModelsRequestsProviderImpl @Inject internal constructor() :
     override fun getDownloadModelsRequest(): LoadModelsRequest {
         val allModelTypes =
             setOf(
-                // Share same model
                 ModelTypeProto.NonLlmModelType.INTENT_CLASSIFICATION,
-                // ModelTypeProto.NonLlmModelType.ACTION_CLASSIFICATION,
+                ModelTypeProto.NonLlmModelType.ACTION_CLASSIFICATION,
 
-                // Share same model
+                // INTENT_QUERY_GENERATION and ACTION_PARAM_EXTRACTION share the same model
                 ModelTypeProto.NonLlmModelType.INTENT_QUERY_GENERATION,
                 // ModelTypeProto.NonLlmModelType.ACTION_PARAM_EXTRACTION,
 
                 ModelTypeProto.NonLlmModelType.INTENT_KEYWORD_EXTRACTION,
+
+                // NON_INTERACTIVE_EMBEDDING and INTERACTIVE_EMBEDDING share the same model
+                ModelTypeProto.NonLlmModelType.NON_INTERACTIVE_EMBEDDING,
+                // ModelTypeProto.NonLlmModelType.INTERACTIVE_EMBEDDING,
             )
 
         // Concurrent is set to true by default
@@ -56,15 +59,6 @@ class PreloadModelsRequestsProviderImpl @Inject internal constructor() :
     // TODO(jiuyu): Complete the full list of models to warmup for MA
     override fun getWarmupModelsRequestForMaTask(): LoadModelsRequest {
         return LoadModelsRequest.newBuilder()
-            .addRequests(
-                LoadSingleModelRequest.newBuilder()
-                    .setModelType(
-                        ModelType.newBuilder()
-                            .setNonllmModel(ModelTypeProto.NonLlmModelType.ACTION_CLASSIFICATION)
-                            .build()
-                    )
-                    .build()
-            )
             .addRequests(
                 LoadSingleModelRequest.newBuilder()
                     .setModelType(
@@ -96,15 +90,6 @@ class PreloadModelsRequestsProviderImpl @Inject internal constructor() :
                 LoadSingleModelRequest.newBuilder()
                     .setModelType(
                         ModelType.newBuilder()
-                            .setNonllmModel(ModelTypeProto.NonLlmModelType.INTENT_CLASSIFICATION)
-                            .build()
-                    )
-                    .build()
-            )
-            .addRequests(
-                LoadSingleModelRequest.newBuilder()
-                    .setModelType(
-                        ModelType.newBuilder()
                             .setNonllmModel(ModelTypeProto.NonLlmModelType.INTENT_QUERY_GENERATION)
                             .build()
                     )
@@ -116,6 +101,17 @@ class PreloadModelsRequestsProviderImpl @Inject internal constructor() :
                         ModelType.newBuilder()
                             .setNonllmModel(
                                 ModelTypeProto.NonLlmModelType.INTENT_KEYWORD_EXTRACTION
+                            )
+                            .build()
+                    )
+                    .build()
+            )
+            .addRequests(
+                LoadSingleModelRequest.newBuilder()
+                    .setModelType(
+                        ModelType.newBuilder()
+                            .setNonllmModel(
+                                ModelTypeProto.NonLlmModelType.NON_INTERACTIVE_EMBEDDING
                             )
                             .build()
                     )
