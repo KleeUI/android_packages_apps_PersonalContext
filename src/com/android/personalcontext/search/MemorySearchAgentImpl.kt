@@ -22,6 +22,7 @@ import com.android.personalcontext.common.rag.shared.EmbeddingData
 import com.android.personalcontext.common.rag.shared.EmbeddingTaskType
 import com.android.personalcontext.common.utils.TimeSource
 import com.android.personalcontext.config.OsiConfig
+import com.android.personalcontext.dagger.ApplicationContext
 import com.android.personalcontext.search.QueryUtils.removePunctuation
 import com.android.personalcontext.search.QueryUtils.tokenizeAndRemovePunctuation
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
@@ -38,7 +39,7 @@ import kotlinx.coroutines.sync.Mutex
 class MemorySearchAgentImpl
 @Inject
 internal constructor(
-    private val context: Context,
+    @param:ApplicationContext private val context: Context,
     private val config: OsiConfig,
     private val embeddingUtils: EmbeddingUtils,
     private val memoryAppSearchManager: MemoryAppSearchManager,

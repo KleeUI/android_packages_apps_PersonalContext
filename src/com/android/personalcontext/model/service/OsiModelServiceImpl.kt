@@ -27,6 +27,7 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.android.personalcontext.aicore.Status
 import com.android.personalcontext.aicore.textembedding.OverrideRequestKind
+import com.android.personalcontext.dagger.ApplicationContext
 import com.android.personalcontext.dagger.BackgroundExecutor
 import com.android.personalcontext.model.inference.GenericModelInferenceRunner
 import com.android.personalcontext.model.inference.actionclassifier.ActionClassifier
@@ -57,7 +58,7 @@ import kotlinx.coroutines.launch
 class OsiModelServiceImpl
 @Inject
 internal constructor(
-    private val context: Context,
+    @param:ApplicationContext private val context: Context,
     @BackgroundExecutor private val backgroundScope: CoroutineScope,
     private val intentQueryGenerator: IntentQueryGenerator,
     private val intentClassifier: IntentClassifier,

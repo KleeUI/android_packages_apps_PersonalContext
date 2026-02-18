@@ -36,9 +36,14 @@ android_robolectric_test {
         "hamcrest-library",
         "kotlinx_coroutines_test",
         "mockito-kotlin2",
+        "kotlin-test",
     ],
     kotlincflags: [
         "-Xjvm-default=all",
+    ],
+    // Allow access to internal constructors for unit tests.
+    associates: [
+        "PersonalContextLib",
     ],
     instrumentation_for: "PersonalContext",
 }

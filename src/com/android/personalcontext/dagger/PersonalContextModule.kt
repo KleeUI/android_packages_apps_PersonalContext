@@ -33,7 +33,9 @@ import kotlinx.coroutines.asCoroutineDispatcher
 abstract class PersonalContextModule {
 
     companion object {
-        @Provides fun provideContext(application: Application): Context = application
+        @ApplicationContext
+        @Provides
+        fun provideContext(application: Application): Context = application
 
         @BackgroundExecutor
         @Provides
