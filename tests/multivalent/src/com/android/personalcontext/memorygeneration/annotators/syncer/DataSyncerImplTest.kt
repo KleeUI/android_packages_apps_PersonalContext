@@ -18,6 +18,9 @@ package com.android.personalcontext.memorygeneration.annotators.syncer
 
 import androidx.appsearch.app.GenericDocument
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.personalcontext.common.utils.TimeSourceImpl
+import com.android.personalcontext.config.memorygeneration.MemoryGenerationConfig
+import com.android.personalcontext.storage.FakeMgFilter
 import com.android.personalcontext.storage.appsearch.FakeL0DataReader
 import com.android.personalcontext.storage.appsearch.FakeMemoryAppSearchManager
 import com.android.personalcontext.storage.appsearch.L0GenericDocument
@@ -27,23 +30,28 @@ import com.android.personalcontext.storage.config.DataSource
 import com.android.personalcontext.storage.config.L0DataNamespace
 import com.android.personalcontext.storage.proto.MemoryProto
 import com.google.common.truth.Truth
-import javax.inject.Inject
-import kotlinx.coroutines.runBlocking
-import org.junit.Before
+import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class DataSyncerImplTest {
 
-    @Inject lateinit var fakeMemoryAppSearchManager: FakeMemoryAppSearchManager
-    @Inject lateinit var fakeL0DataReader: FakeL0DataReader
-    @Inject lateinit var dataSyncer: DataSyncerImpl
-
-    @Before fun setup() {}
+    private val fakeMemoryAppSearchManager: FakeMemoryAppSearchManager =
+        FakeMemoryAppSearchManager()
+    private val fakeL0DataReader: FakeL0DataReader = FakeL0DataReader()
+    private val dataSyncer: DataSyncerImpl =
+        DataSyncerImpl(
+            fakeMemoryAppSearchManager,
+            MemoryGenerationConfig(),
+            FakeMgFilter(),
+            fakeL0DataReader,
+            FakeMessageGrouper(),
+            TimeSourceImpl(),
+        )
 
     @Test
-    fun syncL0Data_empty_success() = runBlocking {
+    fun syncL0Data_empty_success() = runTest {
         val (dataToRunMg, stats) = dataSyncer.syncL0Data()
 
         Truth.assertThat(dataToRunMg).isEmpty()
@@ -59,7 +67,7 @@ class DataSyncerImplTest {
      * - The correct composition of dataToRunMg and the accuracy of synchronization statistics.
      */
     @Test
-    fun syncL0Data_success() = runBlocking {
+    fun syncL0Data_success() = runTest {
         fakeMemoryAppSearchManager.seedMemoryMetadata(
             listOf(
                 MemoryMetadata(
@@ -169,7 +177,7 @@ class DataSyncerImplTest {
      *   was requested for sync.
      */
     @Test
-    fun syncL0Data_onlyRunOnFilterDataSources() = runBlocking {
+    fun syncL0Data_onlyRunOnFilterDataSources() = runTest {
         fakeL0DataReader.l0MessageList =
             listOf(
                 // The message doesn't have participant and will be filtered.
@@ -254,7 +262,7 @@ class DataSyncerImplTest {
     }
 
     @Test
-    fun computeL0DataDiff_success() = runBlocking {
+    fun computeL0DataDiff_success() = runTest {
         fakeL0DataReader.l0EmailList =
             listOf(
                 L0GenericDocument(
@@ -325,7 +333,7 @@ class DataSyncerImplTest {
      * provided filter.
      */
     @Test
-    fun computeL0DataDiff_onlyRunOnFilterDataSources() = runBlocking {
+    fun computeL0DataDiff_onlyRunOnFilterDataSources() = runTest {
         val l1MetadataList =
             listOf(
                 MemoryMetadata(

@@ -45,7 +45,7 @@ import kotlinx.coroutines.sync.withLock
 @Singleton
 class DataSyncerImpl
 @Inject
-internal constructor(
+constructor(
     private val memoryAppSearchManager: MemoryAppSearchManager,
     private val mgConfigReader: MemoryGenerationConfig,
     private val mgFilter: MgFilter,

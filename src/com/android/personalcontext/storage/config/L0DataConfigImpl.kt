@@ -25,10 +25,9 @@ import javax.inject.Singleton
 
 /** Configuration for L0 data, which need to read from external AppSearch. */
 @Singleton
-@Suppress("TikTok.Overscoping")
 class L0DataConfigImpl @Inject internal constructor() : L0DataConfig {
     override fun getL0DataConfig(l0DataNamespace: L0DataNamespace): L0DataReadConfig? {
-        return getL0DataNamespaceToStorageConfig()[l0DataNamespace]
+        return l0DataNamespaceToStorageConfig[l0DataNamespace]
     }
 
     override fun getAccountReadConfig(): L0DataReadConfig {
@@ -52,7 +51,7 @@ class L0DataConfigImpl @Inject internal constructor() : L0DataConfig {
          * based on this file and adds IfThisThenThat checks, and make sure the changes in this file
          * are released before submitting the flag changes in app_search_observer.gcl.
          */
-        private val L0_DATA_TYPE_TO_STORAGE_CONFIG: Map<DataSource, L0DataReadConfig> =
+        private val L0_DATA_TYPE_TO_STORAGE_CONFIG =
             mapOf(
                 DataSource.EMAIL to
                     L0DataReadConfig(
@@ -72,25 +71,19 @@ class L0DataConfigImpl @Inject internal constructor() : L0DataConfig {
                     ),
             )
 
-        private val PRELOAD_L0_DATA_TYPE_TO_STORAGE_CONFIG: Map<DataSource, L0DataReadConfig> =
-            L0_DATA_TYPE_TO_STORAGE_CONFIG.mapValues {
-                it.value.copy(
+        private val PRELOAD_L0_DATA_TYPE_TO_STORAGE_CONFIG =
+            L0_DATA_TYPE_TO_STORAGE_CONFIG.mapValues { (_, config) ->
+                config.copy(
                     packageName = Constants.PERSONAL_CONTEXT_PKG_NAME,
                     databaseName = Constants.PERSONAL_CONTEXT_APPSEARCH_DB_NAME,
-                    // Use AppSearch for preload data.
                     useAppSearch = true,
                 )
             }
 
-        private fun getL0DataNamespaceToStorageConfig(): Map<L0DataNamespace, L0DataReadConfig> =
-            (L0_DATA_TYPE_TO_STORAGE_CONFIG.map {
-                        L0DataTypeUtils.getProdL0Namespace(it.key) to it.value
-                    }
-                    .toList() +
-                    PRELOAD_L0_DATA_TYPE_TO_STORAGE_CONFIG.map {
-                            L0DataTypeUtils.getPreloadL0Namespace(it.key) to it.value
-                        }
-                        .toList())
-                .toMap()
+        private val l0DataNamespaceToStorageConfig: Map<L0DataNamespace, L0DataReadConfig> by lazy {
+            L0_DATA_TYPE_TO_STORAGE_CONFIG.mapKeys { (type, _) ->
+                L0DataTypeUtils.getProdL0Namespace(type)
+            }
+        }
     }
 }

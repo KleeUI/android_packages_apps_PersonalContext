@@ -14,9 +14,8 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.memorygeneration.annotator
+package com.android.personalcontext.memorygeneration.annotators
 
-import com.android.personalcontext.memorygeneration.annotators.MgFilter
 import com.android.personalcontext.storage.FakeMgFilter
 import dagger.Binds
 import dagger.Module
