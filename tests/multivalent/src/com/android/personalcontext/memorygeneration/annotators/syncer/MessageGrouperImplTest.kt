@@ -17,7 +17,6 @@
 package com.android.personalcontext.memorygeneration.annotators.syncer
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.personalcontext.common.utils.TimeSource
 import com.android.personalcontext.config.memorygeneration.MemoryGenerationConfig
 import com.android.personalcontext.storage.appsearch.documents.MemoryMetadata
 import com.android.personalcontext.storage.appsearch.documents.MessageGroupMetadata
@@ -46,16 +45,6 @@ class MessageGrouperImplTest {
         timeSource = FakeTimeSource()
         timeSource.setNow(Instant.ofEpochMilli(NOW_MS))
         messageGrouper = MessageGrouperImpl(MemoryGenerationConfig(), timeSource)
-    }
-
-    class FakeTimeSource : TimeSource {
-        private var now = Instant.EPOCH
-
-        override fun instant(): Instant = now
-
-        fun setNow(now: Instant) {
-            this.now = now
-        }
     }
 
     @Test
