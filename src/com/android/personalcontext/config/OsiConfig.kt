@@ -19,6 +19,7 @@ package com.android.personalcontext.config
 import com.android.personalcontext.common.config.CommonConfig
 import com.android.personalcontext.common.proto.SessionSchedulingConfigProto.SessionSchedulingConfig
 import com.android.personalcontext.common.task.SessionFlag
+import com.android.personalcontext.search.proto.SearchConfigsProto.RetrievalFlowConfig
 
 data class OsiConfig(
     // Logging configs.
@@ -33,6 +34,11 @@ data class OsiConfig(
     val notificationResponseMaxCount: Int = 3,
     val notificationMagicActionMaxCount: Int = 3,
     val notificationRequestTimeoutMillis: Long = 4000,
+
+    // Search Configs.
+    val retrievalFlowConfig: RetrievalFlowConfig = RetrievalFlowConfig.newBuilder().apply {
+        useMagicRecallV2RetrievalFlow = true
+    }.build(),
 
     // Task infra configs.
     override val sessionFlag: SessionFlag = SessionFlag(),

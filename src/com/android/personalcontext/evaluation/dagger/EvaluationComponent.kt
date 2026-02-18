@@ -20,12 +20,15 @@ import android.app.Application
 import com.android.personalcontext.ApplicationComponent
 import com.android.personalcontext.aicore.AiCoreModule
 import com.android.personalcontext.common.producer.ProducerCacheManagerModule
+import com.android.personalcontext.common.rag.agent.DocumentRetrieverModule
+import com.android.personalcontext.common.rag.agent.EventProcessorModule
 import com.android.personalcontext.common.task.TaskManagerModule
 import com.android.personalcontext.common.utils.CommonUtilsModule
 import com.android.personalcontext.common.uuidgenerator.UuidGeneratorModule
 import com.android.personalcontext.config.OsiConfigModule
 import com.android.personalcontext.dagger.PersonalContextModule
 import com.android.personalcontext.eligibility.dagger.EligibilityModule
+import com.android.personalcontext.environment.buildtype.BuildTypeDevModule
 import com.android.personalcontext.evaluation.database.EvaluationDatabaseModule
 import com.android.personalcontext.evaluation.impl.EvaluationLoggerModule
 import com.android.personalcontext.memorygeneration.annotators.AnnotatorAgentModule
@@ -47,6 +50,7 @@ import com.android.personalcontext.task.logger.TaskLogDispatcherModule
 import com.android.personalcontext.task.processor.factory.ProdProcessorFactoryModule
 import com.android.personalcontext.task.producer.magicactions.ProducerModule as MagicActionsProducerModule
 import com.android.personalcontext.task.producer.model.ProducerModule as ModelProducerModule
+import com.android.personalcontext.task.producer.rag.ProducerModule as RagProducerModule
 import com.android.personalcontext.task.producer.retrieval.ProducerModule as RetrievalProducerModule
 import dagger.BindsInstance
 import dagger.Component
@@ -58,11 +62,14 @@ import javax.inject.Singleton
         [
             AiCoreModule::class,
             AnnotatorAgentModule::class,
+            BuildTypeDevModule::class,
             CacheConverterProviderModule::class,
             CommonAppSearchModule::class,
             CommonUtilsModule::class,
             DataSyncerModule::class,
+            DocumentRetrieverModule::class,
             EligibilityModule::class,
+            EventProcessorModule::class,
             EvaluationDatabaseModule::class,
             EvaluationLoggerModule::class,
             L0DataConfigModule::class,
@@ -79,6 +86,7 @@ import javax.inject.Singleton
             ProdProcessorFactoryModule::class,
             ProducerCacheManagerModule::class,
             ProducerCacheModule::class,
+            RagProducerModule::class,
             RetrievalProducerModule::class,
             SearchAgentModule::class,
             SessionConfigModule::class,
