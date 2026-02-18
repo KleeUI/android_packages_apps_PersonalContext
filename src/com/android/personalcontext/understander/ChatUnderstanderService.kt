@@ -85,7 +85,6 @@ class ChatUnderstanderService : ContextUnderstanderService() {
                 val deferredMRInsight: Deferred<List<ContextInsight>?> = async {
                     magicRecallHandler.handleRequest(chatMessagesProtoList)?.toDisplayInsights(hint)
                 }
-                Log.i(TAG, "deferredMRInsight: $deferredMRInsight")
                 deferredOutputInsights.add(deferredMRInsight)
 
                 // MA
@@ -94,7 +93,6 @@ class ChatUnderstanderService : ContextUnderstanderService() {
                         .handleRequest(chatMessagesProtoList)
                         ?.toActionableInsights(hint)
                 }
-                Log.i(TAG, "deferredMAInsight: $deferredMAInsight")
                 deferredOutputInsights.add(deferredMAInsight)
             }
 

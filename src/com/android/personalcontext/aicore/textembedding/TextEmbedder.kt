@@ -15,7 +15,6 @@
  */
 package com.android.personalcontext.aicore.textembedding
 
-import android.util.Log
 import com.android.personalcontext.aicore.ApiEndpoint
 import com.android.personalcontext.aicore.ApiProcessor
 import com.android.personalcontext.aicore.ApiProcessor.Companion.toResponse
@@ -36,10 +35,7 @@ internal constructor(private val apiProcessor: ApiProcessor, private val feature
     override suspend fun warmup() = apiProcessor.warmup(featureType)
 
     override suspend fun runInference(request: TextEmbeddingRequest): TextEmbeddingResponse? =
-        apiProcessor
-            .runInference(featureType, request)
-            ?.toResponse(TextEmbeddingResponse.CREATOR)
-            .also { Log.d("austin", "runInference response: $it") }
+        apiProcessor.runInference(featureType, request)?.toResponse(TextEmbeddingResponse.CREATOR)
 
     override fun download(): Flow<DownloadStatus> = apiProcessor.download(featureType)
 }

@@ -65,7 +65,6 @@ class NotificationUnderstanderService : ContextUnderstanderService() {
             }
             val notificationHint = hint.contextHint as NotificationHint
             val event = notificationHint.notificationEvent
-            Log.i(TAG, "notification event=$event")
             if (event !is NotificationEnqueuedEvent) {
                 Log.i(TAG, "Unsupported event type")
                 return@launch
