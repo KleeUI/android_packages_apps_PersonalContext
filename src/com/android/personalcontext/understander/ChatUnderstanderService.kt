@@ -57,7 +57,7 @@ class ChatUnderstanderService : ContextUnderstanderService() {
             .build()
     }
 
-    override fun onUnderstand(hints: List<ContextHintWithSignature>) {
+    override fun onUnderstand(hints: List<ContextHintWithSignature>): List<ContextInsight> {
         Log.i(TAG, "onUnderstand: ${hints.size}")
 
         backgroundScope.launch {
@@ -107,6 +107,8 @@ class ChatUnderstanderService : ContextUnderstanderService() {
                 understood(outputInsight)
             }
         }
+
+        return emptyList()
     }
 
     private fun toMessage(chatMessageData: ChatMessageData): ChatMessage {

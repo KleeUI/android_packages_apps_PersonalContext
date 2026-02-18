@@ -52,7 +52,7 @@ class NotificationUnderstanderService : ContextUnderstanderService() {
             .build()
     }
 
-    override fun onUnderstand(hints: List<ContextHintWithSignature>) {
+    override fun onUnderstand(hints: List<ContextHintWithSignature>): List<ContextInsight> {
         Log.i(TAG, "Notification onUnderstand: ${hints.size}")
 
         backgroundScope.launch {
@@ -100,6 +100,7 @@ class NotificationUnderstanderService : ContextUnderstanderService() {
                 understood(outputInsight)
             }
         }
+        return emptyList<ContextInsight>()
     }
 
     fun NotificationSuggestionResponse.toContextInsights(
