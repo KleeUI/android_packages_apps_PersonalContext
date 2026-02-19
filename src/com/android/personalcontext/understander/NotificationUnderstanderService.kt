@@ -108,7 +108,9 @@ class NotificationUnderstanderService : ContextUnderstanderService() {
         val magicRecallInsights: List<ContextInsight> =
             magicRecallSuggestion?.map { it.toDisplayInsights(hint) }?.flatten() ?: emptyList()
         val magicActionInsights: List<ContextInsight> =
-            magicActionSuggestion?.map { it.toActionableInsights(hint) }?.flatten() ?: emptyList()
+            magicActionSuggestion
+                ?.map { it.toActionableInsights(this@NotificationUnderstanderService, hint) }
+                ?.flatten() ?: emptyList()
         return magicRecallInsights + magicActionInsights
     }
 

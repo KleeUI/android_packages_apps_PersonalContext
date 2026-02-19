@@ -311,13 +311,22 @@ data class ActionData(
     val parameters: Parameters? = null,
 )
 
-fun List<ActionData>.toActionableInsights(hint: ContextHintWithSignature): List<ActionableInsight> =
-    this.map { it.toActionableInsight(hint) }
+fun List<ActionData>.toActionableInsights(
+    context: Context,
+    hint: ContextHintWithSignature,
+): List<ActionableInsight> = this.map { it.toActionableInsight(context, hint) }
 
-private fun ActionData.toActionableInsight(hint: ContextHintWithSignature): ActionableInsight {
+private fun ActionData.toActionableInsight(
+    context: Context,
+    hint: ContextHintWithSignature,
+): ActionableInsight {
     val insightActionDetails =
         with(InsightActionDetails.Builder()) {
-            if (remoteAction != null) setRemoteAction(remoteAction) else setIntent(intent)
+            if (remoteAction != null) setRemoteAction(remoteAction)
+            else
+                setPendingIntent(
+                    PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+                )
             build()
         }
 
