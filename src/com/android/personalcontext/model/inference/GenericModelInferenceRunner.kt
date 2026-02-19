@@ -16,12 +16,16 @@
 
 package com.android.personalcontext.model.inference
 
+import com.android.personalcontext.aicore.Status
+
 interface GenericModelInferenceRunner {
     suspend fun download()
 
     suspend fun warmup()
 
     suspend fun getBaseModelName(): String?
+
+    suspend fun checkStatus(): @Status Int
 
     // TODO(jiuyu): add runInference() interface with typealias
 }

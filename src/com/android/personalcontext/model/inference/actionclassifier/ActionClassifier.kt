@@ -72,6 +72,10 @@ internal constructor(
         return actionClassifier.getBaseModelName()
     }
 
+    override suspend fun checkStatus(): Int {
+        return actionClassifier.checkStatus()
+    }
+
     suspend fun runInference(request: ActionClassificationRequest): ActionClassificationResponse {
         val featureStatus = actionClassifier.checkStatus()
         Log.d(TAG, "actionClassifier featureStatus=$featureStatus")
