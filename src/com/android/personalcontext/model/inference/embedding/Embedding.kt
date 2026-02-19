@@ -66,6 +66,10 @@ constructor(
         return textEmbedder.getBaseModelName()
     }
 
+    override suspend fun checkStatus(): Int {
+        return textEmbedder.checkStatus()
+    }
+
     suspend fun runInference(
         request: EmbedRequest,
         @OverrideRequestKind requestKind: Int,

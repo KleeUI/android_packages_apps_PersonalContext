@@ -73,7 +73,7 @@ class ModelDownloadWorker(
             NonLlmModelType.INTENT_QUERY_GENERATION,
             NonLlmModelType.ACTION_PARAM_EXTRACTION -> {
                 intentQueryGenerator.download()
-                // actionParamExtraction.download() downloads the same model so no need to call
+                // actionParamExtraction.download() downloads the same model
             }
             NonLlmModelType.INTENT_KEYWORD_EXTRACTION -> {
                 intentKeywordExtraction.download()

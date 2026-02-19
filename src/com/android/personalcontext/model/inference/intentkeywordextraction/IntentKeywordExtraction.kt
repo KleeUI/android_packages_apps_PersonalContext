@@ -66,6 +66,10 @@ internal constructor(
         return keywordExtractor.getBaseModelName()
     }
 
+    override suspend fun checkStatus(): Int {
+        return keywordExtractor.checkStatus()
+    }
+
     suspend fun runInference(
         request: IntentKeywordExtractionRequest
     ): IntentKeywordExtractionResponse {

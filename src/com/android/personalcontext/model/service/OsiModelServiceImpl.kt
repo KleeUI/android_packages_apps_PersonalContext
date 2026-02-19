@@ -25,8 +25,10 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import com.android.personalcontext.aicore.Status
 import com.android.personalcontext.aicore.textembedding.OverrideRequestKind
 import com.android.personalcontext.dagger.BackgroundExecutor
+import com.android.personalcontext.model.inference.GenericModelInferenceRunner
 import com.android.personalcontext.model.inference.actionclassifier.ActionClassifier
 import com.android.personalcontext.model.inference.actionparamextraction.ActionParamExtraction
 import com.android.personalcontext.model.inference.embedding.Embedding
@@ -219,7 +221,17 @@ internal constructor(
     }
 
     override suspend fun downloadModels(request: LoadModelsRequest) {
+        var enqueuedCount = 0
         for (singleModelLoadRequest in request.requestsList) {
+            val runner = getRunner(singleModelLoadRequest.modelType.nonllmModel)
+            if (runner?.checkStatus() == Status.AVAILABLE) {
+                Log.d(
+                    TAG,
+                    "Model ${singleModelLoadRequest.modelType.nonllmModel.name} is already available. Skipping download.",
+                )
+                continue
+            }
+
             val inputData =
                 workDataOf(
                     ModelDownloadWorker.KEY_MODEL_REQUEST to singleModelLoadRequest.toByteArray()
@@ -236,9 +248,23 @@ internal constructor(
 
             val uniqueWorkName = "Download_${singleModelLoadRequest.modelType.nonllmModel.name}"
             workManager.enqueueUniqueWork(uniqueWorkName, ExistingWorkPolicy.KEEP, workRequest)
+            enqueuedCount++
         }
 
-        Log.i(TAG, "Enqueued ${request.requestsList.size} model download tasks.")
+        Log.i(TAG, "Enqueued $enqueuedCount model download tasks.")
+    }
+
+    private fun getRunner(nonLlmModelType: NonLlmModelType): GenericModelInferenceRunner? {
+        return when (nonLlmModelType) {
+            NonLlmModelType.INTENT_CLASSIFICATION -> intentClassifier
+            NonLlmModelType.ACTION_CLASSIFICATION -> actionClassifier
+            NonLlmModelType.INTENT_QUERY_GENERATION -> intentQueryGenerator
+            NonLlmModelType.ACTION_PARAM_EXTRACTION -> actionParamExtraction
+            NonLlmModelType.INTENT_KEYWORD_EXTRACTION -> intentKeywordExtraction
+            NonLlmModelType.NON_INTERACTIVE_EMBEDDING,
+            NonLlmModelType.INTERACTIVE_EMBEDDING -> embedding
+            else -> null
+        }
     }
 
     override suspend fun warmupModels(request: LoadModelsRequest) {
@@ -266,30 +292,13 @@ internal constructor(
     }
 
     private suspend fun warmupSingleModel(singleModelLoadRequest: LoadSingleModelRequest) {
-        when (singleModelLoadRequest.modelType.nonllmModel) {
-            NonLlmModelType.INTENT_CLASSIFICATION -> {
-                intentClassifier.warmup()
-            }
-            NonLlmModelType.ACTION_CLASSIFICATION -> {
-                actionClassifier.warmup()
-            }
-            NonLlmModelType.INTENT_QUERY_GENERATION,
-            NonLlmModelType.ACTION_PARAM_EXTRACTION -> {
-                intentQueryGenerator.warmup()
-                // actionParamExtraction.warmup() warms up the same model so no need to call
-            }
-            NonLlmModelType.INTENT_KEYWORD_EXTRACTION -> {
-                intentKeywordExtraction.warmup()
-            }
-            NonLlmModelType.NON_INTERACTIVE_EMBEDDING,
-            NonLlmModelType.INTERACTIVE_EMBEDDING -> {
-                embedding.warmup()
-            }
-            else -> {
-                throw IllegalArgumentException(
-                    "Unsupported non-LLM model type for warmup: ${singleModelLoadRequest.modelType}"
-                )
-            }
+        val runner = getRunner(singleModelLoadRequest.modelType.nonllmModel)
+        if (runner != null) {
+            runner.warmup()
+        } else {
+            throw IllegalArgumentException(
+                "Unsupported non-LLM model type for warmup: ${singleModelLoadRequest.modelType}"
+            )
         }
         // TODO(jiuyu): log latency
     }
