@@ -91,7 +91,7 @@ class ChatUnderstanderService : ContextUnderstanderService() {
                 val deferredMAInsight: Deferred<List<ContextInsight>?> = async {
                     magicActionHandler
                         .handleRequest(chatMessagesProtoList)
-                        ?.toActionableInsights(hint)
+                        ?.toActionableInsights(this@ChatUnderstanderService, hint)
                 }
                 deferredOutputInsights.add(deferredMAInsight)
             }
