@@ -122,9 +122,6 @@ internal constructor(
             sessionResults.getTaskResponseOrNull<MagicActionsTaskResponse>(
                 AMBIENT_CUE_MAGIC_ACTIONS_TASK_NAME
             )
-        Log.i(TAG, "sessionResults: $sessionResults")
-        Log.i(TAG, "sessionStatus: $sessionStatus")
-        Log.i(TAG, "magicActionTaskResponse: $magicActionTaskResponse")
 
         return magicActionTaskResponse
     }
@@ -137,7 +134,7 @@ internal constructor(
     }
 
     private companion object {
-        const val TAG = "MagicActionHandler"
+        const val TAG = "ChatMagicActionsRequestHandler"
 
         val AMBIENT_CUE_ACTION_INTENT_CLASSIFICATION_TASK_NAME =
             TaskName("AmbientCueActionIntentClassificationTask")

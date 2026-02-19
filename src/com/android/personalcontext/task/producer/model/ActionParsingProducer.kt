@@ -19,6 +19,7 @@ package com.android.personalcontext.task.producer.model
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Trace
+import android.util.Log
 import com.android.personalcontext.common.producer.Producer
 import com.android.personalcontext.common.producer.ProducerErrorCode as IProducerErrorCode
 import com.android.personalcontext.common.producer.ProducerInput
@@ -88,6 +89,7 @@ internal constructor(private val appContext: Context, private val maConfig: Magi
                 emptyList()
             }
         logTraceEnd()
+        Log.i(TAG, "parsedActions=$parsedActions")
         return ActionParsingProducerOutput(parsedActions)
     }
 
