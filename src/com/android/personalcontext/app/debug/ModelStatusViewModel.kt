@@ -16,10 +16,12 @@
 
 package com.android.personalcontext.app.debug
 
+import android.app.ondeviceintelligence.FeatureDetails
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.personalcontext.aicore.ActionClassification
 import com.android.personalcontext.aicore.ApiEndpoint
+import com.android.personalcontext.aicore.InfoExtraction
 import com.android.personalcontext.aicore.IntentClassification
 import com.android.personalcontext.aicore.IntentExtraction
 import com.android.personalcontext.aicore.IntentKeywordExtraction as IntentKeywordExtractionAnnotation
@@ -27,6 +29,8 @@ import com.android.personalcontext.aicore.Status
 import com.android.personalcontext.aicore.TextEmbedding
 import com.android.personalcontext.aicore.contextclassification.ContextClassificationRequest
 import com.android.personalcontext.aicore.contextclassification.ContextClassificationResponse
+import com.android.personalcontext.aicore.infoextraction.InfoExtractionRequest
+import com.android.personalcontext.aicore.infoextraction.InfoExtractionResponse
 import com.android.personalcontext.aicore.intentextraction.IntentExtractionRequest
 import com.android.personalcontext.aicore.intentextraction.IntentExtractionResponse
 import com.android.personalcontext.aicore.keywordextraction.KeywordExtractionRequest
@@ -39,7 +43,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-data class ModelStatus(val name: String, val statusCode: @Status Int)
+data class ModelStatus(
+    val name: String,
+    val statusCode: @Status Int,
+    val isLoading: Boolean = true,
+)
 
 class ModelStatusViewModel
 @Inject
@@ -56,9 +64,26 @@ constructor(
         ApiEndpoint<ContextClassificationRequest, ContextClassificationResponse>,
     @TextEmbedding
     private val textEmbedder: ApiEndpoint<TextEmbeddingRequest, TextEmbeddingResponse>,
+    @InfoExtraction
+    private val memoryGenerationModel: ApiEndpoint<InfoExtractionRequest, InfoExtractionResponse>,
 ) : ViewModel() {
 
-    private val _statuses = MutableStateFlow<List<ModelStatus>>(emptyList())
+    private val modelRegistry =
+        listOf(
+            "Intent Classification" to intentClassifier,
+            "Intent Extraction" to intentExtractor,
+            "Keyword Extraction" to keywordExtractor,
+            "Action Classification" to actionClassifier,
+            "Text Embedding" to textEmbedder,
+            "Memory Generation" to memoryGenerationModel,
+        )
+
+    private val _statuses =
+        MutableStateFlow(
+            modelRegistry.map {
+                ModelStatus(it.first, FeatureDetails.FEATURE_STATUS_UNAVAILABLE, isLoading = true)
+            }
+        )
     val statuses: StateFlow<List<ModelStatus>> = _statuses.asStateFlow()
 
     init {
@@ -66,16 +91,22 @@ constructor(
     }
 
     fun fetchStatus() {
-        viewModelScope.launch {
-            val list =
-                listOf(
-                    ModelStatus("Intent Classification", intentClassifier.checkStatus()),
-                    ModelStatus("Intent Extraction", intentExtractor.checkStatus()),
-                    ModelStatus("Keyword Extraction", keywordExtractor.checkStatus()),
-                    ModelStatus("Action Classification", actionClassifier.checkStatus()),
-                    ModelStatus("Text Embedding", textEmbedder.checkStatus()),
-                )
-            _statuses.value = list
+        modelRegistry.forEach { (name, provider) ->
+            viewModelScope.launch {
+                try {
+                    val status = provider.checkStatus()
+                    updateSingleModelStatus(name, status)
+                } catch (e: Exception) {
+                    updateSingleModelStatus(name, FeatureDetails.FEATURE_STATUS_UNAVAILABLE)
+                }
+            }
         }
+    }
+
+    private fun updateSingleModelStatus(name: String, status: Int) {
+        _statuses.value =
+            _statuses.value.map {
+                if (it.name == name) it.copy(statusCode = status, isLoading = false) else it
+            }
     }
 }
