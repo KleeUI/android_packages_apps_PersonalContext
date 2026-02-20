@@ -65,7 +65,7 @@ internal constructor(
     }
 
     override fun logEvaluationEvent(evaluationEvent: EvaluationEvent) {
-        Log.i(TAG, "logEvaluationEvent {evaluationEvent.type.name}: $evaluationEvent \n")
+        Log.i(TAG, "logEvaluationEvent ${evaluationEvent.type.name}: $evaluationEvent \n")
         val noId = evaluationEvent.getEvaluationId().isEmpty()
         val noCuj = evaluationEvent.getCuj() == EvaluationCuj.CUJ_UNKNOWN
         val isCurrentCujEvent =
@@ -78,7 +78,7 @@ internal constructor(
         if (!isFinishEvent && isCurrentCujEvent && cujRunning.get()) {
             logInBackground(evaluationEvent)
         } else {
-            Log.w(TAG, "The evaluation event is not available for logging! : evaluationEvent")
+            Log.w(TAG, "The evaluation event is not available for logging! : $evaluationEvent")
             return
         }
     }
@@ -113,7 +113,7 @@ internal constructor(
 
     private suspend fun logCujStart() {
         val event = EvaluationEvent.newBuilder().setType(EvaluationEventType.CUJ_START).build()
-        Log.i(TAG, "logEvaluationEvent {event.type.name}: $event \n")
+        Log.i(TAG, "logEvaluationEvent ${event.type.name}: $event \n")
         val unused = evaluationLogEntityDao.insert(toEvaluationLogEntity(event))
     }
 
