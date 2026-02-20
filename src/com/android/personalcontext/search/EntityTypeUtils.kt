@@ -134,4 +134,19 @@ object EntityTypeUtils {
         ENTITY_TYPE_TO_INTENT_DATA_TYPE.filter { intentDataTypes.contains(it.value) }.keys.toSet()
 
     fun allTimeEntityTypes(): Set<EntityType> = getEntityTypesInTypes(ALL_TIME_INTENT_DATA_TYPES)
+
+    /** Get [EntityType] from the string, or null for invalid input. */
+    fun getEntityTypeValue(entityTypeString: String?): EntityType? {
+        if (entityTypeString == null) return null
+        return try {
+            EntityType.valueOf(entityTypeString)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun allLocationEntityTypes(): Set<EntityType> =
+        getEntityTypesInTypes(setOf(IntentDataType.LOCATION_NAME, IntentDataType.ADDRESS))
+
+    fun allUrlEntityTypes(): Set<EntityType> = getEntityTypesInTypes(setOf(IntentDataType.URL))
 }

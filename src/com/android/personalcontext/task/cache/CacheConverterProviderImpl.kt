@@ -16,7 +16,6 @@
 
 package com.android.personalcontext.task.cache
 
-import android.content.Context
 import com.android.personalcontext.common.cache.CacheConverter
 import com.android.personalcontext.common.cache.CacheConverterProvider
 import com.android.personalcontext.common.cache.proto.CacheConverterTypeProto.CacheConverterType
@@ -24,8 +23,7 @@ import com.android.personalcontext.task.processor.chatintentclassification.ChatI
 import javax.inject.Inject
 
 /** The PSI implementation of [CacheConverterProvider]. */
-class CacheConverterProviderImpl @Inject internal constructor(private val appContext: Context) :
-    CacheConverterProvider {
+class CacheConverterProviderImpl @Inject internal constructor() : CacheConverterProvider {
 
     override fun getCacheConverter(cacheConverterType: CacheConverterType): CacheConverter? =
         converterMap[cacheConverterType]

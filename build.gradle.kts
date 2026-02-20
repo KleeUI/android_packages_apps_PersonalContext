@@ -139,6 +139,7 @@ dependencies {
     testImplementation(libs.mockito.kotlin)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.google.truth)
+    testImplementation(libs.kotlin.test)
 }
 
 // Allow references to dagger generated code

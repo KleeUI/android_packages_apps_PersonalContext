@@ -10,8 +10,8 @@ message MgEntityData {
   string entity_value = 2;
   string entity_description = 3;
   string entity_tag = 4;
-  int64 entity_time_ms = 5;
-  bool contains_pii = 6;
+  optional int64 entity_time_ms = 5;
+  optional bool contains_pii = 6;
 }
 
 message MemoryGenerationResponse {

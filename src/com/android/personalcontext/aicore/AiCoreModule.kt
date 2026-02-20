@@ -38,6 +38,7 @@ import com.android.personalcontext.aicore.questiontoanswer.QuestionToAnswerRespo
 import com.android.personalcontext.aicore.textembedding.TextEmbedder
 import com.android.personalcontext.aicore.textembedding.TextEmbeddingRequest
 import com.android.personalcontext.aicore.textembedding.TextEmbeddingResponse
+import com.android.personalcontext.dagger.ApplicationContext
 import dagger.Module
 import dagger.Provides
 import javax.inject.Qualifier
@@ -174,7 +175,9 @@ abstract class AiCoreModule {
 
         @Provides
         @Singleton
-        fun provideOnDeviceIntelligenceManager(context: Context): OnDeviceIntelligenceManager {
+        fun provideOnDeviceIntelligenceManager(
+            @ApplicationContext context: Context
+        ): OnDeviceIntelligenceManager {
             return context.getSystemService(OnDeviceIntelligenceManager::class.java)
         }
     }
