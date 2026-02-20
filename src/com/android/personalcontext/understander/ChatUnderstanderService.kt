@@ -57,7 +57,7 @@ class ChatUnderstanderService : ContextUnderstanderService() {
             .build()
     }
 
-    override fun onUnderstand(hints: List<ContextHintWithSignature>) {
+    override fun onUnderstand(hints: List<ContextHintWithSignature>): List<ContextInsight> {
         Log.i(TAG, "onUnderstand: ${hints.size}")
 
         backgroundScope.launch {
@@ -85,7 +85,6 @@ class ChatUnderstanderService : ContextUnderstanderService() {
                 val deferredMRInsight: Deferred<List<ContextInsight>?> = async {
                     magicRecallHandler.handleRequest(chatMessagesProtoList)?.toDisplayInsights(hint)
                 }
-                Log.i(TAG, "deferredMRInsight: $deferredMRInsight")
                 deferredOutputInsights.add(deferredMRInsight)
 
                 // MA
@@ -94,7 +93,6 @@ class ChatUnderstanderService : ContextUnderstanderService() {
                         .handleRequest(chatMessagesProtoList)
                         ?.toActionableInsights(hint)
                 }
-                Log.i(TAG, "deferredMAInsight: $deferredMAInsight")
                 deferredOutputInsights.add(deferredMAInsight)
             }
 
@@ -107,6 +105,8 @@ class ChatUnderstanderService : ContextUnderstanderService() {
                 understood(outputInsight)
             }
         }
+
+        return emptyList()
     }
 
     private fun toMessage(chatMessageData: ChatMessageData): ChatMessage {

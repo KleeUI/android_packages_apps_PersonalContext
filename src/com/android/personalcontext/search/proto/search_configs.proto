@@ -93,3 +93,7 @@ message RecencyFactorConfig {
   // rules.
   repeated TimeDecayRule updated_time_decay_rules = 6;
 }
+
+message RetrievalFlowConfig {
+  bool use_magic_recall_v2_retrieval_flow = 1;
+}

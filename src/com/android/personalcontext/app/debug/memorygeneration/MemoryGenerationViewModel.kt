@@ -19,57 +19,89 @@ package com.android.personalcontext.app.debug.memorygeneration
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.android.personalcontext.memorygeneration.annotators.AnnotatorStats
+import com.android.personalcontext.dagger.BackgroundContext
+import com.android.personalcontext.memorygeneration.annotators.DocumentSnapshotDiff
 import com.android.personalcontext.memorygeneration.annotators.syncer.DataSyncer
+import com.android.personalcontext.storage.appsearch.L0DataReader
 import com.android.personalcontext.storage.config.DataSource
 import javax.inject.Inject
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
-class MemoryGenerationViewModel @Inject internal constructor(private val dataSyncer: DataSyncer) :
-    ViewModel() {
+class MemoryGenerationViewModel
+@Inject
+internal constructor(
+    @BackgroundContext private val backgroundContext: CoroutineContext,
+    private val dataSyncer: DataSyncer,
+    private val l0DataReader: L0DataReader,
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(MgUiState())
+    val uiState: StateFlow<MgUiState> = _uiState.asStateFlow()
 
-    private val _syncState = MutableStateFlow<SyncState>(SyncState.Idle)
-    val syncState = _syncState.asStateFlow()
+    fun readL0Messages() {
+        viewModelScope.launch(backgroundContext) {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
-    internal fun processL0Data() {
-        viewModelScope.launch {
-            _syncState.value = SyncState.Loading
-            Log.i(TAG, "Starting MG...")
-
-            val result = runCatching {
-                dataSyncer.syncL0Data(listOf(DataSource.MESSAGE, DataSource.EMAIL))
+            try {
+                val l0Data = l0DataReader.getAll(DataSource.MESSAGE)
+                _uiState.update {
+                    it.copy(
+                        l0Messages = l0Data.map { item -> item.doc.toString() },
+                        isLoading = false,
+                    )
+                }
+            } catch (e: Exception) {
+                handleError("L0 Read Failed", e)
             }
+        }
+    }
 
-            result
-                .onSuccess { (_, statsFromSyncer) ->
-                    _syncState.value = SyncState.Success(statsFromSyncer)
+    fun displayDocumentSnapshotDiffs() {
+        viewModelScope.launch(backgroundContext) {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
-                    Log.i(TAG, "Stats from syncer: $statsFromSyncer")
-                    Log.i(TAG, "Finished MG.")
+            try {
+                withTimeout(REFRESH_TIMEOUT) {
+                    val diffs = dataSyncer.computeL0DataDiff()
+                    _uiState.update { it.copy(documentSnapshotDiffs = diffs, isLoading = false) }
                 }
-                .onFailure { exception ->
-                    val errorMessage = exception.message ?: "Unknown Error"
+            } catch (e: Exception) {
+                handleError("Refresh Failed", e)
+            }
+        }
+    }
 
-                    _syncState.value = SyncState.Error(errorMessage)
-
-                    Log.e(TAG, "MG Failed", exception)
-                }
+    private fun handleError(prefix: String, e: Exception) {
+        Log.e(TAG, prefix, e)
+        _uiState.update {
+            it.copy(isLoading = false, errorMessage = "$prefix: ${e.message ?: "Unknown Error"}")
         }
     }
 
     companion object {
         const val TAG = "MemoryGenerationViewModel"
+        const val REFRESH_TIMEOUT = 30 * 1000L
     }
 }
 
-sealed class SyncState {
-    data object Idle : SyncState()
+data class MgUiState(
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null,
+    val l0Messages: List<String> = emptyList(),
+    val documentSnapshotDiffs: List<DocumentSnapshotDiff> = emptyList(),
+) {
+    val isIdle: Boolean = l0Messages.isEmpty() && documentSnapshotDiffs.isEmpty() && !isLoading
+}
 
-    data object Loading : SyncState()
-
-    data class Success(val stats: AnnotatorStats) : SyncState()
-
-    data class Error(val message: String) : SyncState()
+internal fun MgUiState.toDocumentStatsString(): String {
+    return when {
+        isIdle -> "Not yet run"
+        errorMessage != null -> "Error: $errorMessage"
+        else -> "Fetch complete"
+    }
 }

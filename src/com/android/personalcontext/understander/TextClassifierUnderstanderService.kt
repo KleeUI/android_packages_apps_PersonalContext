@@ -48,7 +48,7 @@ class TextClassifierUnderstanderService : ContextUnderstanderService() {
      * [android.view.textclassifier.TextClassification] for rendering so the
      * [android.service.personalcontext.insight.InsightDisplayDetails] is a placeholder.
      */
-    override fun onUnderstand(hints: List<ContextHintWithSignature>) {
+    override fun onUnderstand(hints: List<ContextHintWithSignature>): List<ContextInsight> {
         Log.i(TAG, "onUnderstand: ${hints.size}")
 
         val outputInsights = mutableListOf<ContextInsight>()
@@ -89,9 +89,7 @@ class TextClassifierUnderstanderService : ContextUnderstanderService() {
         }
 
         Log.i(TAG, "Posting ${outputInsights.size} insights to understood")
-        for (outputInsight in outputInsights) {
-            understood(outputInsight)
-        }
+        return outputInsights
     }
 
     override fun onInitializeFilter(): HintFilter {

@@ -123,6 +123,8 @@ internal constructor(
             Log.i(TAG, String.format("appSearchConfig for %s is unsupported", l0DataNamespace))
             return listOf()
         }
+        Log.i(TAG, String.format("appSearchConfig databaseName %s", appSearchConfig.databaseName))
+        Log.i(TAG, String.format("appSearchConfig packageName %s", appSearchConfig.packageName))
         val results =
             if (l0DataNamespace == L0DataNamespace.CONTACT) {
                 emptyList()

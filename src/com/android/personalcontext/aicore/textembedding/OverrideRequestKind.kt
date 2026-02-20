@@ -26,7 +26,7 @@ import kotlin.annotation.Target
     OverrideRequestKind.NON_INTERACTIVE,
     OverrideRequestKind.OPPORTUNISTIC,
 )
-@Target(AnnotationTarget.TYPE_PARAMETER, AnnotationTarget.TYPE)
+@Target(AnnotationTarget.TYPE_PARAMETER, AnnotationTarget.TYPE, AnnotationTarget.VALUE_PARAMETER)
 annotation class OverrideRequestKind {
     companion object {
         const val UNSPECIFIED = 0

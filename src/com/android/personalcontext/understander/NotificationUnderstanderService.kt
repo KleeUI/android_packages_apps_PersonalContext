@@ -52,7 +52,7 @@ class NotificationUnderstanderService : ContextUnderstanderService() {
             .build()
     }
 
-    override fun onUnderstand(hints: List<ContextHintWithSignature>) {
+    override fun onUnderstand(hints: List<ContextHintWithSignature>): List<ContextInsight> {
         Log.i(TAG, "Notification onUnderstand: ${hints.size}")
 
         backgroundScope.launch {
@@ -65,7 +65,6 @@ class NotificationUnderstanderService : ContextUnderstanderService() {
             }
             val notificationHint = hint.contextHint as NotificationHint
             val event = notificationHint.notificationEvent
-            Log.i(TAG, "notification event=$event")
             if (event !is NotificationEnqueuedEvent) {
                 Log.i(TAG, "Unsupported event type")
                 return@launch
@@ -100,6 +99,7 @@ class NotificationUnderstanderService : ContextUnderstanderService() {
                 understood(outputInsight)
             }
         }
+        return emptyList<ContextInsight>()
     }
 
     fun NotificationSuggestionResponse.toContextInsights(

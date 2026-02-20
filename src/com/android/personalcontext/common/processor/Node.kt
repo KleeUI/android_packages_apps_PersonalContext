@@ -16,6 +16,7 @@
 package com.android.personalcontext.common.processor
 
 import com.android.personalcontext.common.producer.ProducerInput
+import com.android.personalcontext.common.task.EmitTaskEventFn
 
 /**
  * The data class that represents a node in the Processor graph.
@@ -58,7 +59,8 @@ data class Node(
     override val requiredSignals: List<ProcessorSignal> = emptyList(),
     override val nullableSignals: List<ProcessorSignal> = emptyList(),
     val buildInput: suspend (ProcessorContext) -> ProducerInput,
-    val onComplete: suspend (ProcessorContext) -> ValidationResult = { _ ->
+    val onComplete: suspend (ProcessorContext, EmitTaskEventFn) -> ValidationResult =
+    { _, _ ->
         ValidationResult(NextStep.CONTINUE)
     },
 ) : BaseNode {

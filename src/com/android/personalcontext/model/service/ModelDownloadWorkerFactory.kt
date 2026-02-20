@@ -21,6 +21,7 @@ import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import com.android.personalcontext.model.inference.actionclassifier.ActionClassifier
 import com.android.personalcontext.model.inference.actionparamextraction.ActionParamExtraction
+import com.android.personalcontext.model.inference.embedding.Embedding
 import com.android.personalcontext.model.inference.intentclassifier.IntentClassifier
 import com.android.personalcontext.model.inference.intentkeywordextraction.IntentKeywordExtraction
 import com.android.personalcontext.model.inference.intentquerygenerator.IntentQueryGenerator
@@ -34,6 +35,7 @@ constructor(
     private val intentKeywordExtraction: IntentKeywordExtraction,
     private val actionClassifier: ActionClassifier,
     private val actionParamExtraction: ActionParamExtraction,
+    private val embedding: Embedding,
 ) : WorkerFactory() {
 
     override fun createWorker(
@@ -51,6 +53,7 @@ constructor(
                     intentKeywordExtraction,
                     actionClassifier,
                     actionParamExtraction,
+                    embedding,
                 )
             }
             else -> null
