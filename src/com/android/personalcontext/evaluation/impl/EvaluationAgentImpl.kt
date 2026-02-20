@@ -1,0 +1,107 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.personalcontext.evaluation.impl
+
+import android.util.Log
+import com.android.personalcontext.evaluation.common.EvaluationLogger
+import com.android.personalcontext.evaluation.proto.EvaluationProto.EvaluationCuj
+import com.android.personalcontext.evaluation.proto.EvaluationProto.EvaluationPayload
+import com.android.personalcontext.requesthandler.ChatMagicRecallRequestHandler
+import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
+import javax.inject.Inject
+
+class EvaluationAgentImpl
+@Inject
+internal constructor(
+    private val evaluationLogger: EvaluationLogger,
+    private var magicRecallHandler: ChatMagicRecallRequestHandler,
+) : EvaluationAgent {
+
+    override suspend fun triggerCuj(
+        evaluationId: String,
+        cujString: String,
+        cujRequestInBase64: String,
+    ) {
+        val cuj = EvaluationCuj.valueOf(cujString)
+
+        // TODO(jiuyu): parse from base64
+        val cujRequest = cujRequestInBase64
+
+        Log.i(TAG, "trigger cuj=${cuj.name}, evaluationId=$evaluationId, cujRequest=$cujRequest")
+
+        val ifRequestNotNull: suspend (block: suspend (cujRequest: String) -> Unit) -> Unit =
+            { block ->
+                if (cujRequest != null) {
+                    block(cujRequest)
+                } else {
+                    if (evaluationLogger.startCuj(evaluationId, cuj)) {
+                        evaluationLogger.endCujWithException("No request for the cuj: ${cuj.name}")
+                    }
+                }
+            }
+
+        when (cuj) {
+            EvaluationCuj.CUJ_MAGIC_RECALL -> ifRequestNotNull { runMagicRecall(evaluationId, it) }
+            else -> {
+                throw IllegalArgumentException("Unsupported cuj: ${cuj.name}")
+            }
+        }
+    }
+
+    private suspend fun runMagicRecall(evaluationId: String, cujRequest: String) =
+        withCujLog(evaluationId, EvaluationCuj.CUJ_MAGIC_RECALL) {
+            val chatMessage =
+                ChatMessage.newBuilder()
+                    .apply {
+                        this.text = cujRequest
+                        this.authorName = "User"
+                        this.isOutgoingMessage = false
+                        this.referenceTimeMillis = System.currentTimeMillis()
+                    }
+                    .build()
+            val response = magicRecallHandler.handleRequest(listOf(chatMessage))
+            // TODO(jiuyu): fill in the real payload
+            EvaluationPayload.newBuilder().build()
+        }
+
+    private suspend fun withCujLog(
+        evaluationId: String,
+        cuj: EvaluationCuj,
+        block: suspend () -> EvaluationPayload?,
+    ) {
+        if (evaluationLogger.startCuj(evaluationId, cuj)) {
+            Log.i(TAG, "Evaluation CUJ started: cuj=$cuj, evaluationId=$evaluationId")
+            try {
+                val payload = block()
+                evaluationLogger.endCuj(payload)
+            } catch (e: Exception) {
+                Log.e(
+                    TAG,
+                    "Evaluation CUJ end with exception!: cuj=${cuj.name}, evaluationId=$evaluationId",
+                    e,
+                )
+                evaluationLogger.endCujWithException(e.message ?: "Unknown exception")
+                throw e
+            }
+            Log.i(TAG, "Evaluation CUJ end: cuj=${cuj.name}, evaluationId=$evaluationId")
+        }
+    }
+
+    companion object {
+        private const val TAG = "EvaluationAgentImpl"
+    }
+}

@@ -30,13 +30,19 @@ import com.android.personalcontext.common.task.TaskEvent
 import com.android.personalcontext.common.task.TaskMetadata
 import com.android.personalcontext.common.task.TaskRequest
 import com.android.personalcontext.common.task.TaskResponse
+import com.android.personalcontext.task.logger.TaskLogDispatcher
 import java.time.Instant
 import javax.inject.Inject
 
 /** The default implementation of [LifecycleObserver]. */
-class LifecycleObserverImpl @Inject internal constructor() : LifecycleObserver {
+class LifecycleObserverImpl
+@Inject
+internal constructor(private val taskLogDispatcher: TaskLogDispatcher) : LifecycleObserver {
+
     override fun onSessionStart(sessionId: Long, sessionMetadata: SessionMetadata) {
         super.onSessionStart(sessionId, sessionMetadata)
+
+        taskLogDispatcher.logSessionStart(sessionId, sessionMetadata)
     }
 
     override fun onSessionComplete(
@@ -55,6 +61,15 @@ class LifecycleObserverImpl @Inject internal constructor() : LifecycleObserver {
             sessionCompleteEvent,
             isFirstSession,
         )
+
+        taskLogDispatcher.logSessionComplete(
+            sessionId,
+            sessionMetadata,
+            sessionStartTime,
+            sessionCompleteTime,
+            sessionCompleteEvent,
+            isFirstSession,
+        )
     }
 
     override fun onTaskStart(
@@ -63,6 +78,8 @@ class LifecycleObserverImpl @Inject internal constructor() : LifecycleObserver {
         processorType: ProcessorType?,
     ) {
         super.onTaskStart(taskRequest, taskMetadata, processorType)
+
+        taskLogDispatcher.logTaskStart(taskRequest, taskMetadata, processorType)
     }
 
     override fun onTaskComplete(
@@ -79,10 +96,20 @@ class LifecycleObserverImpl @Inject internal constructor() : LifecycleObserver {
             taskMetadata,
             processorType,
         )
+
+        taskLogDispatcher.logTaskComplete(
+            taskResponse,
+            responseCode,
+            processorErrorReason,
+            taskMetadata,
+            processorType,
+        )
     }
 
     override fun onTaskEvent(taskEvent: TaskEvent, taskMetadata: TaskMetadata) {
         super.onTaskEvent(taskEvent, taskMetadata)
+
+        taskLogDispatcher.logTaskEvent(taskEvent, taskMetadata)
     }
 
     override fun onNodeStart(
@@ -92,6 +119,8 @@ class LifecycleObserverImpl @Inject internal constructor() : LifecycleObserver {
         processorType: ProcessorType,
     ) {
         super.onNodeStart(nodeName, producerInput, taskMetadata, processorType)
+
+        taskLogDispatcher.logNodeStart(nodeName, producerInput, taskMetadata, processorType)
     }
 
     override fun onNodeComplete(
@@ -108,9 +137,19 @@ class LifecycleObserverImpl @Inject internal constructor() : LifecycleObserver {
             taskMetadata,
             processorType,
         )
+
+        taskLogDispatcher.logNodeComplete(
+            nodeName,
+            producerOutput,
+            producerMetadata,
+            taskMetadata,
+            processorType,
+        )
     }
 
     override fun onExternalEvent(externalEvent: TaskEvent, sessionMetadata: SessionMetadata) {
         super.onExternalEvent(externalEvent, sessionMetadata)
+
+        taskLogDispatcher.logExternalEvent(externalEvent, sessionMetadata.referencedSessionId)
     }
 }

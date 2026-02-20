@@ -30,7 +30,9 @@ import com.android.personalcontext.dagger.PersonalContextModule
 import com.android.personalcontext.eligibility.dagger.EligibilityModule
 import com.android.personalcontext.environment.buildtype.BuildTypeDevModule
 import com.android.personalcontext.evaluation.database.EvaluationDatabaseModule
+import com.android.personalcontext.evaluation.impl.EvaluationAgentModule
 import com.android.personalcontext.evaluation.impl.EvaluationLoggerModule
+import com.android.personalcontext.evaluation.impl.EvaluationReceiver
 import com.android.personalcontext.memorygeneration.annotators.AnnotatorAgentModule
 import com.android.personalcontext.memorygeneration.annotators.syncer.DataSyncerModule
 import com.android.personalcontext.memorygeneration.annotators.syncer.MessageGrouperModule
@@ -70,6 +72,7 @@ import javax.inject.Singleton
             DocumentRetrieverModule::class,
             EligibilityModule::class,
             EventProcessorModule::class,
+            EvaluationAgentModule::class,
             EvaluationDatabaseModule::class,
             EvaluationLoggerModule::class,
             L0DataConfigModule::class,
@@ -101,4 +104,6 @@ interface EvaluationComponent : ApplicationComponent {
     interface Factory {
         fun create(@BindsInstance application: Application): EvaluationComponent
     }
+
+    fun inject(receiver: EvaluationReceiver)
 }
