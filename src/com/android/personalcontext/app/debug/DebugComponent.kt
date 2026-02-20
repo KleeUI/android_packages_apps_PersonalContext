@@ -24,6 +24,7 @@ import com.android.personalcontext.common.rag.agent.DocumentRetrieverModule
 import com.android.personalcontext.common.rag.agent.EventProcessorModule
 import com.android.personalcontext.common.task.TaskManagerModule
 import com.android.personalcontext.common.utils.CommonUtilsModule
+import com.android.personalcontext.common.utils.GenericDatetimeHelperModule
 import com.android.personalcontext.common.uuidgenerator.UuidGeneratorModule
 import com.android.personalcontext.config.OsiConfigModule
 import com.android.personalcontext.dagger.PersonalContextModule
@@ -68,6 +69,7 @@ import javax.inject.Singleton
             DocumentRetrieverModule::class,
             EligibilityModule::class,
             EventProcessorModule::class,
+            GenericDatetimeHelperModule::class,
             L0DataConfigModule::class,
             LifecycleObserverModule::class,
             MagicActionRetrievalAgentModule::class,

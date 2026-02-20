@@ -121,5 +121,5 @@ message GenericDatetime {
   // Timezone name, e.g. "America/Los_Angeles". It could empty if the timezone
   // name in original information is not available. eg. the origin input just
   // provided the timezone offset.
-  string timezone_name = 11;
+  optional string timezone_name = 11;
 }

@@ -19,11 +19,15 @@ package {
 android_robolectric_test {
     name: "PersonalContextTest",
     srcs: ["src/**/*.kt"],
-    java_resource_dirs: ["config"],
+    java_resource_dirs: [
+        "config",
+        "resources",
+    ],
     static_libs: [
         "PersonalContextLib",
         "flag-junit-base",
         "flag-junit",
+
     ],
     libs: [
         "android.test.runner.impl",
@@ -37,6 +41,7 @@ android_robolectric_test {
         "kotlinx_coroutines_test",
         "mockito-kotlin2",
         "kotlin-test",
+        "Robolectric_all-target",
     ],
     kotlincflags: [
         "-Xjvm-default=all",
@@ -46,4 +51,5 @@ android_robolectric_test {
         "PersonalContextLib",
     ],
     instrumentation_for: "PersonalContext",
+    upstream: true,
 }
