@@ -16,6 +16,7 @@
 
 package com.android.personalcontext.task.processor.magicactions
 
+import com.android.personalcontext.common.document.CachedDocumentManager
 import com.android.personalcontext.common.processor.Node
 import com.android.personalcontext.common.processor.ProcessorContext
 import com.android.personalcontext.common.processor.StaticTaskProcessor
@@ -53,6 +54,7 @@ class MagicActionsProcessor(
     override suspend fun onResponse(
         context: ProcessorContext,
         responseCode: ResponseCode,
+        documentManager: CachedDocumentManager,
     ): TaskResponse {
         val parsingOutput =
             TaskUtils.getProducerOutputOrNull<ActionParsingProducerOutput>(
