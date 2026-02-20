@@ -29,21 +29,22 @@ import com.android.personalcontext.dagger.BackgroundExecutor
 import com.android.personalcontext.notification.proto.NotificationSuggestionRequest
 import com.android.personalcontext.requesthandler.NotificationRequestHandler
 import com.android.personalcontext.requesthandler.NotificationRequestHandler.NotificationSuggestionResponse
+import java.util.concurrent.Executor
 import javax.inject.Inject
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 class NotificationUnderstanderService : ContextUnderstanderService() {
 
     @Inject lateinit var notificationHandler: NotificationRequestHandler
-    @Inject @BackgroundExecutor lateinit var backgroundScope: CoroutineScope
+    @Inject @BackgroundExecutor lateinit var bgExecutor: Executor
 
     override fun onCreate() {
         super.onCreate()
         (application as PersonalContextApplication).applicationComponent.inject(this)
+        setExecutor(bgExecutor)
     }
 
     override fun onInitializeFilter(): HintFilter {
@@ -55,19 +56,19 @@ class NotificationUnderstanderService : ContextUnderstanderService() {
     override fun onUnderstand(hints: List<ContextHintWithSignature>): List<ContextInsight> {
         Log.i(TAG, "Notification onUnderstand: ${hints.size}")
 
-        backgroundScope.launch {
+        return runBlocking {
             val deferredOutputInsights: MutableList<Deferred<List<ContextInsight>>> =
                 mutableListOf<Deferred<List<ContextInsight>>>()
             val hint = hints.firstOrNull()
             if (hint == null) {
                 Log.e(TAG, "Empty hints")
-                return@launch
+                return@runBlocking emptyList()
             }
             val notificationHint = hint.contextHint as NotificationHint
             val event = notificationHint.notificationEvent
             if (event !is NotificationEnqueuedEvent) {
                 Log.i(TAG, "Unsupported event type")
-                return@launch
+                return@runBlocking emptyList()
             }
 
             val sbn = event.statusBarNotification
@@ -78,7 +79,7 @@ class NotificationUnderstanderService : ContextUnderstanderService() {
                             TAG,
                             "Failed to convert SBN to ChatNotificationMessages due to: ${it.message}",
                         )
-                        return@launch
+                        return@runBlocking emptyList()
                     }
             Log.i(TAG, "chatNotificationMessages=$chatNotificationMessages")
 
@@ -95,11 +96,8 @@ class NotificationUnderstanderService : ContextUnderstanderService() {
 
             val outputInsights: List<ContextInsight> = deferredOutputInsights.awaitAll().flatten()
             Log.i(TAG, "Posting insights to understood: $outputInsights")
-            for (outputInsight in outputInsights) {
-                understood(outputInsight)
-            }
+            return@runBlocking outputInsights
         }
-        return emptyList<ContextInsight>()
     }
 
     fun NotificationSuggestionResponse.toContextInsights(
