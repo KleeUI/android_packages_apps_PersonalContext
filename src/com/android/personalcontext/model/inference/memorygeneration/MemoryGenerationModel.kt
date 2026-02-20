@@ -118,7 +118,8 @@ internal constructor(
         )
     }
 
-    private fun postprocess(rawModelOutput: List<Info>?): MemoryGenerationResponse {
+    // TODO(samcackett@): Should ideally be private but @VisibleForTesting doesn't work
+    fun postprocess(rawModelOutput: List<Info>?): MemoryGenerationResponse {
         val result = rawModelOutput?.joinToString("\n")?.trim()
         if (result.isNullOrEmpty()) {
             throw LlmException(

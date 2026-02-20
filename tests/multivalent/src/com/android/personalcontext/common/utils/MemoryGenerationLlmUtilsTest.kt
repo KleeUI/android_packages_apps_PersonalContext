@@ -17,7 +17,7 @@
 package com.android.personalcontext.common.utils
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.personalcontext.memorygeneration.annotators.syncer.MessageGrouperImplTest.FakeTimeSource
+import com.android.personalcontext.common.shared.FakeTimeSource
 import com.google.common.truth.Truth.assertThat
 import java.time.Instant
 import java.util.TimeZone
