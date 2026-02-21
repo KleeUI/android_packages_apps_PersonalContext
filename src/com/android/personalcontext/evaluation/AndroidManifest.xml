@@ -25,6 +25,14 @@
         android:name=".evaluation.dagger.EvaluationApplication"
         tools:replace="android:label,android:name">
 
+        <receiver
+            android:name=".evaluation.impl.EvaluationReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.android.personalcontext.evaluation.EVALUATE" />
+            </intent-filter>
+        </receiver>
+
     </application>
 
 </manifest>
