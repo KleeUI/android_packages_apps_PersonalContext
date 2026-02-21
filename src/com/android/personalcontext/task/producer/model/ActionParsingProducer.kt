@@ -28,6 +28,7 @@ import com.android.personalcontext.common.producer.ProducerType as ProducerTypeI
 import com.android.personalcontext.common.task.TaskEvent
 import com.android.personalcontext.common.task.TaskUtils
 import com.android.personalcontext.config.magicactions.MagicActionsConfig
+import com.android.personalcontext.dagger.ApplicationContext
 import com.android.personalcontext.magicactions.actions.Action
 import com.android.personalcontext.magicactions.actions.ActionData
 import com.android.personalcontext.magicactions.actions.CallOrTextAction
@@ -61,8 +62,10 @@ import javax.inject.Singleton
 @Singleton
 class ActionParsingProducer
 @Inject
-internal constructor(private val appContext: Context, private val maConfig: MagicActionsConfig) :
-    Producer {
+internal constructor(
+    @param:ApplicationContext private val appContext: Context,
+    private val maConfig: MagicActionsConfig,
+) : Producer {
     private val packageManager = appContext.packageManager
 
     override suspend fun execute(

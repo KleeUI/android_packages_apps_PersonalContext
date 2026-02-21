@@ -27,7 +27,7 @@ class PreloadModelsRequestsProviderImpl @Inject internal constructor() :
     PreloadModelsRequestsProvider {
 
     override fun getDownloadModelsRequest(): LoadModelsRequest {
-        val allModelTypes =
+        val nonLlmModelTypes =
             setOf(
                 ModelTypeProto.NonLlmModelType.INTENT_CLASSIFICATION,
                 ModelTypeProto.NonLlmModelType.ACTION_CLASSIFICATION,
@@ -42,13 +42,21 @@ class PreloadModelsRequestsProviderImpl @Inject internal constructor() :
                 ModelTypeProto.NonLlmModelType.NON_INTERACTIVE_EMBEDDING,
                 // ModelTypeProto.NonLlmModelType.INTERACTIVE_EMBEDDING,
             )
+        val llmModelTypes = setOf(ModelTypeProto.LlmModelType.MODEL_TYPE_MEMORY_GENERATION)
 
         // Concurrent is set to true by default
         val builder = LoadModelsRequest.newBuilder().setConcurrentLoad(true)
-        for (type in allModelTypes) {
+        for (type in nonLlmModelTypes) {
             builder.addRequests(
                 LoadSingleModelRequest.newBuilder()
                     .setModelType(ModelType.newBuilder().setNonllmModel(type).build())
+                    .build()
+            )
+        }
+        for (type in llmModelTypes) {
+            builder.addRequests(
+                LoadSingleModelRequest.newBuilder()
+                    .setModelType(ModelType.newBuilder().setLlmModel(type).build())
                     .build()
             )
         }

@@ -18,6 +18,7 @@ package com.android.personalcontext.evaluation.database
 
 import android.content.Context
 import androidx.room.Room
+import com.android.personalcontext.dagger.ApplicationContext
 import dagger.Module
 import dagger.Provides
 import javax.inject.Singleton
@@ -28,7 +29,7 @@ internal object EvaluationDatabaseModule {
 
     @Provides
     @Singleton
-    fun provideEvaluationDatabase(context: Context): EvaluationDatabase {
+    fun provideEvaluationDatabase(@ApplicationContext context: Context): EvaluationDatabase {
         return Room.databaseBuilder(context, EvaluationDatabase::class.java, DATABASE_NAME).build()
     }
 

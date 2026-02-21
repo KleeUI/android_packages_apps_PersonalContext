@@ -20,9 +20,9 @@ import android.app.PendingIntent
 import android.app.RemoteAction
 import android.content.Intent
 import android.graphics.drawable.Icon
-import android.service.personalcontext.hint.ContextHintWithSignature
 import android.service.personalcontext.hint.HintFilter
 import android.service.personalcontext.hint.HintFilter.FILTER_TYPE_REQUIRED
+import android.service.personalcontext.hint.PublishedContextHint
 import android.service.personalcontext.hint.TextClassificationHint
 import android.service.personalcontext.insight.ActionableInsight
 import android.service.personalcontext.insight.ContextInsight
@@ -48,7 +48,7 @@ class TextClassifierUnderstanderService : ContextUnderstanderService() {
      * [android.view.textclassifier.TextClassification] for rendering so the
      * [android.service.personalcontext.insight.InsightDisplayDetails] is a placeholder.
      */
-    override fun onUnderstand(hints: List<ContextHintWithSignature>): List<ContextInsight> {
+    override fun onUnderstand(hints: List<PublishedContextHint>): List<ContextInsight> {
         Log.i(TAG, "onUnderstand: ${hints.size}")
 
         val outputInsights = mutableListOf<ContextInsight>()

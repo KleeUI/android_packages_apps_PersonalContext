@@ -25,19 +25,25 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import com.android.personalcontext.aicore.Status
 import com.android.personalcontext.aicore.textembedding.OverrideRequestKind
+import com.android.personalcontext.dagger.ApplicationContext
 import com.android.personalcontext.dagger.BackgroundExecutor
+import com.android.personalcontext.model.inference.GenericModelInferenceRunner
 import com.android.personalcontext.model.inference.actionclassifier.ActionClassifier
 import com.android.personalcontext.model.inference.actionparamextraction.ActionParamExtraction
 import com.android.personalcontext.model.inference.embedding.Embedding
 import com.android.personalcontext.model.inference.intentclassifier.IntentClassifier
 import com.android.personalcontext.model.inference.intentkeywordextraction.IntentKeywordExtraction
 import com.android.personalcontext.model.inference.intentquerygenerator.IntentQueryGenerator
+import com.android.personalcontext.model.inference.memorygeneration.MemoryGenerationModel
+import com.android.personalcontext.model.proto.ModelTypeProto.LlmModelType
 import com.android.personalcontext.model.proto.ModelTypeProto.NonLlmModelType
 import com.android.personalcontext.model.service.proto.ModelRequestProto.InferenceRequest
 import com.android.personalcontext.model.service.proto.ModelRequestProto.LoadModelsRequest
 import com.android.personalcontext.model.service.proto.ModelRequestProto.LoadSingleModelRequest
 import com.android.personalcontext.model.service.proto.ModelResponseProto.InferenceResponse
+import com.android.personalcontext.model.service.proto.ModelResponseProto.LlmModelResponse
 import com.android.personalcontext.model.service.proto.ModelResponseProto.ModelResponse
 import com.android.personalcontext.model.service.proto.ModelResponseProto.NonLlmModelResponse
 import java.util.concurrent.TimeUnit
@@ -52,7 +58,7 @@ import kotlinx.coroutines.launch
 class OsiModelServiceImpl
 @Inject
 internal constructor(
-    private val context: Context,
+    @param:ApplicationContext private val context: Context,
     @BackgroundExecutor private val backgroundScope: CoroutineScope,
     private val intentQueryGenerator: IntentQueryGenerator,
     private val intentClassifier: IntentClassifier,
@@ -60,6 +66,7 @@ internal constructor(
     private val actionClassifier: ActionClassifier,
     private val actionParamExtraction: ActionParamExtraction,
     private val embedding: Embedding,
+    private val memoryGenerationModel: MemoryGenerationModel,
 ) : OsiModelService {
 
     private val workManager by lazy { WorkManager.getInstance(context) }
@@ -210,7 +217,34 @@ internal constructor(
                         InferenceResponse.newBuilder().build()
                     }
                 }
-                // TODO(jiuyu): implement inference to llm model
+                when (request.modelType.llmModel) {
+                    LlmModelType.MODEL_TYPE_MEMORY_GENERATION -> {
+                        val baseModelName = memoryGenerationModel.getBaseModelName()
+                        val modelResponse =
+                            ModelResponse.newBuilder()
+                                .setLlmModelResponse(
+                                    LlmModelResponse.newBuilder()
+                                        .setMemoryGenerationResponse(
+                                            memoryGenerationModel.runInference(
+                                                request.modelRequest.llmModelRequest
+                                                    .memoryGenerationRequest
+                                            )
+                                        )
+                                )
+                                .build()
+                        InferenceResponse.newBuilder()
+                            .setRequestId(request.requestId)
+                            .setModelType(request.modelType)
+                            .setModelVersion(baseModelName)
+                            .setModelResponse(modelResponse)
+                            .build()
+                    }
+                    LlmModelType.MODEL_TYPE_UNKNOWN,
+                    LlmModelType.UNRECOGNIZED -> {
+                        // TODO(samcackett):
+                        InferenceResponse.newBuilder().build()
+                    }
+                }
             } catch (e: Exception) {
                 Log.e(TAG, "Error running inference", e)
                 InferenceResponse.newBuilder().build()
@@ -219,7 +253,17 @@ internal constructor(
     }
 
     override suspend fun downloadModels(request: LoadModelsRequest) {
+        var enqueuedCount = 0
         for (singleModelLoadRequest in request.requestsList) {
+            val runner = getRunner(singleModelLoadRequest.modelType.nonllmModel)
+            if (runner?.checkStatus() == Status.AVAILABLE) {
+                Log.d(
+                    TAG,
+                    "Model ${singleModelLoadRequest.modelType.nonllmModel.name} is already available. Skipping download.",
+                )
+                continue
+            }
+
             val inputData =
                 workDataOf(
                     ModelDownloadWorker.KEY_MODEL_REQUEST to singleModelLoadRequest.toByteArray()
@@ -234,11 +278,33 @@ internal constructor(
                     .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
                     .build()
 
-            val uniqueWorkName = "Download_${singleModelLoadRequest.modelType.nonllmModel.name}"
+            val modelName =
+                when {
+                    singleModelLoadRequest.modelType.hasLlmModel() ->
+                        singleModelLoadRequest.modelType.llmModel.name
+                    singleModelLoadRequest.modelType.hasNonllmModel() ->
+                        singleModelLoadRequest.modelType.nonllmModel.name
+                    else -> "Unknown name"
+                }
+            val uniqueWorkName = "Download_$modelName"
             workManager.enqueueUniqueWork(uniqueWorkName, ExistingWorkPolicy.KEEP, workRequest)
+            enqueuedCount++
         }
 
-        Log.i(TAG, "Enqueued ${request.requestsList.size} model download tasks.")
+        Log.i(TAG, "Enqueued $enqueuedCount model download tasks.")
+    }
+
+    private fun getRunner(nonLlmModelType: NonLlmModelType): GenericModelInferenceRunner? {
+        return when (nonLlmModelType) {
+            NonLlmModelType.INTENT_CLASSIFICATION -> intentClassifier
+            NonLlmModelType.ACTION_CLASSIFICATION -> actionClassifier
+            NonLlmModelType.INTENT_QUERY_GENERATION -> intentQueryGenerator
+            NonLlmModelType.ACTION_PARAM_EXTRACTION -> actionParamExtraction
+            NonLlmModelType.INTENT_KEYWORD_EXTRACTION -> intentKeywordExtraction
+            NonLlmModelType.NON_INTERACTIVE_EMBEDDING,
+            NonLlmModelType.INTERACTIVE_EMBEDDING -> embedding
+            else -> null
+        }
     }
 
     override suspend fun warmupModels(request: LoadModelsRequest) {
@@ -266,30 +332,18 @@ internal constructor(
     }
 
     private suspend fun warmupSingleModel(singleModelLoadRequest: LoadSingleModelRequest) {
-        when (singleModelLoadRequest.modelType.nonllmModel) {
-            NonLlmModelType.INTENT_CLASSIFICATION -> {
-                intentClassifier.warmup()
-            }
-            NonLlmModelType.ACTION_CLASSIFICATION -> {
-                actionClassifier.warmup()
-            }
-            NonLlmModelType.INTENT_QUERY_GENERATION,
-            NonLlmModelType.ACTION_PARAM_EXTRACTION -> {
-                intentQueryGenerator.warmup()
-                // actionParamExtraction.warmup() warms up the same model so no need to call
-            }
-            NonLlmModelType.INTENT_KEYWORD_EXTRACTION -> {
-                intentKeywordExtraction.warmup()
-            }
-            NonLlmModelType.NON_INTERACTIVE_EMBEDDING,
-            NonLlmModelType.INTERACTIVE_EMBEDDING -> {
-                embedding.warmup()
-            }
-            else -> {
-                throw IllegalArgumentException(
-                    "Unsupported non-LLM model type for warmup: ${singleModelLoadRequest.modelType}"
-                )
-            }
+        val runner = getRunner(singleModelLoadRequest.modelType.nonllmModel)
+        if (runner != null) {
+            runner.warmup()
+        } else {
+            throw IllegalArgumentException(
+                "Unsupported non-LLM model type for warmup: ${singleModelLoadRequest.modelType}"
+            )
+        }
+        if (
+            singleModelLoadRequest.modelType.llmModel == LlmModelType.MODEL_TYPE_MEMORY_GENERATION
+        ) {
+            memoryGenerationModel.warmup()
         }
         // TODO(jiuyu): log latency
     }

@@ -19,6 +19,7 @@ package com.android.personalcontext.task.database
 import android.content.Context
 import androidx.room.Room
 import com.android.personalcontext.common.task.TaskDatabaseAgent
+import com.android.personalcontext.dagger.ApplicationContext
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -35,7 +36,7 @@ interface TaskDatabaseModule {
 
         @Provides
         @Singleton
-        fun provideTaskDatabase(context: Context): TaskDatabase {
+        fun provideTaskDatabase(@ApplicationContext context: Context): TaskDatabase {
             return Room.databaseBuilder(context, TaskDatabase::class.java, DATABASE_NAME).build()
         }
 

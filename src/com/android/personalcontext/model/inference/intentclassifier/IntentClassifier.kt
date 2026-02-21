@@ -70,6 +70,10 @@ internal constructor(
         return intentClassifier.getBaseModelName()
     }
 
+    override suspend fun checkStatus(): Int {
+        return intentClassifier.checkStatus()
+    }
+
     suspend fun runInference(request: IntentClassificationRequest): IntentClassificationResponse {
         val featureStatus = intentClassifier.checkStatus()
         Log.d(TAG, "intentClassifier featureStatus=$featureStatus")

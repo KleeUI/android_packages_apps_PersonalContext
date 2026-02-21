@@ -19,24 +19,23 @@ package com.android.personalcontext.understander
 import android.service.personalcontext.hint.ChatMessageData
 import android.service.personalcontext.hint.ContentCaptureConversationEvent
 import android.service.personalcontext.hint.ContentCaptureConversationHint
-import android.service.personalcontext.hint.ContextHintWithSignature
 import android.service.personalcontext.hint.HintFilter
 import android.service.personalcontext.hint.HintFilter.FILTER_TYPE_REQUIRED
+import android.service.personalcontext.hint.PublishedContextHint
 import android.service.personalcontext.insight.ContextInsight
 import android.service.personalcontext.understander.ContextUnderstanderService
 import android.util.Log
 import com.android.personalcontext.PersonalContextApplication
 import com.android.personalcontext.dagger.BackgroundExecutor
-import com.android.personalcontext.magicactions.actions.toActionableInsights
 import com.android.personalcontext.requesthandler.ChatMagicActionsRequestHandler
 import com.android.personalcontext.requesthandler.ChatMagicRecallRequestHandler
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
+import java.util.concurrent.Executor
 import javax.inject.Inject
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 class ChatUnderstanderService : ContextUnderstanderService() {
 
@@ -44,11 +43,12 @@ class ChatUnderstanderService : ContextUnderstanderService() {
 
     @Inject lateinit var magicActionHandler: ChatMagicActionsRequestHandler
 
-    @Inject @BackgroundExecutor lateinit var backgroundScope: CoroutineScope
+    @Inject @BackgroundExecutor lateinit var bgExecutor: Executor
 
     override fun onCreate() {
         super.onCreate()
         (application as PersonalContextApplication).applicationComponent.inject(this)
+        setExecutor(bgExecutor)
     }
 
     override fun onInitializeFilter(): HintFilter {
@@ -57,10 +57,10 @@ class ChatUnderstanderService : ContextUnderstanderService() {
             .build()
     }
 
-    override fun onUnderstand(hints: List<ContextHintWithSignature>): List<ContextInsight> {
+    override fun onUnderstand(hints: List<PublishedContextHint>): List<ContextInsight> {
         Log.i(TAG, "onUnderstand: ${hints.size}")
 
-        backgroundScope.launch {
+        return runBlocking {
             val deferredOutputInsights: MutableList<Deferred<List<ContextInsight>?>> =
                 mutableListOf<Deferred<List<ContextInsight>?>>()
 
@@ -70,7 +70,7 @@ class ChatUnderstanderService : ContextUnderstanderService() {
                 Log.i(TAG, "conversationEvent=$conversationEvent")
                 if (conversationEvent !is ContentCaptureConversationEvent.ConversationUpdateEvent) {
                     Log.i(TAG, "Unsupported event tye")
-                    return@launch
+                    return@runBlocking emptyList()
                 }
 
                 // chatMessages is the only field we handled in a conversationData for now
@@ -91,7 +91,7 @@ class ChatUnderstanderService : ContextUnderstanderService() {
                 val deferredMAInsight: Deferred<List<ContextInsight>?> = async {
                     magicActionHandler
                         .handleRequest(chatMessagesProtoList)
-                        ?.toActionableInsights(hint)
+                        ?.toActionableInsights(this@ChatUnderstanderService, hint)
                 }
                 deferredOutputInsights.add(deferredMAInsight)
             }
@@ -101,12 +101,8 @@ class ChatUnderstanderService : ContextUnderstanderService() {
                 TAG,
                 "Posting insights to understood: ${outputInsights.size}/${deferredOutputInsights.size} $outputInsights",
             )
-            for (outputInsight in outputInsights) {
-                understood(outputInsight)
-            }
+            return@runBlocking outputInsights
         }
-
-        return emptyList()
     }
 
     private fun toMessage(chatMessageData: ChatMessageData): ChatMessage {

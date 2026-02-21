@@ -26,6 +26,8 @@ import "model/service/proto/osi_model_info.proto";
 import "model/proto/model_type.proto";
 import "model/proto/text_classifier.proto";
 import "model/proto/embedding.proto";
+import "model/proto/memory_generation.proto";
+import "model/proto/error.proto";
 
 option java_package = "com.android.personalcontext.model.service.proto";
 option java_outer_classname = "ModelResponseProto";
@@ -43,9 +45,28 @@ message NonLlmModelResponse {
   // TODO(jiuyu): error code
 }
 
+message LlmModelResponse {
+  // The common message of a model inference.
+  string message = 1;
+
+  // Indicates whether there are errors during model inference.
+  repeated model.proto.LlmErrorCode error = 2;
+
+  oneof response {
+    model.proto.MemoryGenerationResponse memory_generation_response = 3;
+//    model.proto.ResponseGenerationModelResponse
+//        response_generation_model_response = 3;
+//    model.proto.MiniResponseGenerationModelResponse
+//        mini_response_generation_model_response = 4;
+//    model.proto.BeaconSearchResponseGenerationResponse
+//        beacon_search_response_generation_response = 5;
+  }
+}
+
 message ModelResponse {
   oneof model_response {
     NonLlmModelResponse non_llm_model_response = 1;
+    LlmModelResponse llm_model_response = 2;
   }
 }
 

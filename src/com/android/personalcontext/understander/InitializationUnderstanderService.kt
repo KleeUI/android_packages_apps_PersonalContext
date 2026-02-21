@@ -16,9 +16,9 @@
 
 package com.android.personalcontext.understander
 
-import android.service.personalcontext.hint.ContextHintWithSignature
 import android.service.personalcontext.hint.HintFilter
 import android.service.personalcontext.hint.HintFilter.FILTER_TYPE_REQUIRED
+import android.service.personalcontext.hint.PublishedContextHint
 import android.service.personalcontext.hint.UserInputHint
 import android.service.personalcontext.insight.ContextInsight
 import android.service.personalcontext.understander.ContextUnderstanderService
@@ -54,7 +54,7 @@ class InitializationUnderstanderService : ContextUnderstanderService() {
             .build()
     }
 
-    override fun onUnderstand(hints: List<ContextHintWithSignature>): List<ContextInsight> {
+    override fun onUnderstand(hints: List<PublishedContextHint>): List<ContextInsight> {
         // do nothing
         return emptyList<ContextInsight>()
     }

@@ -71,6 +71,10 @@ internal constructor(
         return intentExtractor.getBaseModelName()
     }
 
+    override suspend fun checkStatus(): Int {
+        return intentExtractor.checkStatus()
+    }
+
     suspend fun runInference(request: ActionParamExtractionRequest): ActionParamExtractionResponse {
         try {
             val featureStatus = intentExtractor.checkStatus()

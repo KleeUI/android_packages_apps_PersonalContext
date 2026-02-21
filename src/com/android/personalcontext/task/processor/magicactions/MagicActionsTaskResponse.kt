@@ -16,7 +16,8 @@
 
 package com.android.personalcontext.task.processor.magicactions
 
-import android.service.personalcontext.hint.ContextHintWithSignature
+import android.content.Context
+import android.service.personalcontext.hint.PublishedContextHint
 import android.service.personalcontext.insight.ActionableInsight
 import com.android.personalcontext.magicactions.actions.toActionableInsights
 import com.android.personalcontext.task.LoggableTaskResponse
@@ -30,6 +31,11 @@ data class MagicActionsTaskResponse(
     val actionParsingProducerOutput: ActionParsingProducerOutput,
     val actionTaskDetails: ActionTaskDetails? = null,
 ) : LoggableTaskResponse {
-    fun toActionableInsights(hint: ContextHintWithSignature): List<ActionableInsight> =
-        actionParsingProducerOutput.parsedActions.map { it.actionData }.toActionableInsights(hint)
+    fun toActionableInsights(
+        context: Context,
+        hint: PublishedContextHint,
+    ): List<ActionableInsight> =
+        actionParsingProducerOutput.parsedActions
+            .map { it.actionData }
+            .toActionableInsights(context, hint)
 }

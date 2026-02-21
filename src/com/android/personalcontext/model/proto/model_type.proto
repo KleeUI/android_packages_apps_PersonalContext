@@ -41,4 +41,5 @@ enum NonLlmModelType {
 
 enum LlmModelType {
   MODEL_TYPE_UNKNOWN = 0;
+  MODEL_TYPE_MEMORY_GENERATION = 1;
 }
