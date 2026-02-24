@@ -57,7 +57,11 @@ android {
         named("test") {
             java.setSrcDirs(listOf("$projectDir/tests/multivalent/src"))
             resources.setSrcDirs(
-                listOf("$projectDir/tests/config", "$projectDir/tests/multivalent/config")
+                listOf(
+                    "$projectDir/tests/config",
+                    "$projectDir/tests/multivalent/config",
+                    "$projectDir/tests/multivalent/resources",
+                )
             )
             manifest.srcFile("$projectDir/tests/AndroidManifest.xml")
             res.setSrcDirs(listOf("$projectDir/tests/multivalentScreenshotTests/res"))
