@@ -74,182 +74,191 @@ internal constructor(
     override suspend fun runInference(request: InferenceRequest): InferenceResponse {
         val response =
             try {
-                when (request.modelType.nonllmModel) {
-                    NonLlmModelType.INTENT_CLASSIFICATION -> {
-                        val baseModelName = intentClassifier.getBaseModelName()
-                        val modelResponse =
-                            ModelResponse.newBuilder()
-                                .setNonLlmModelResponse(
-                                    NonLlmModelResponse.newBuilder()
-                                        .setIntentClassificationResponse(
-                                            intentClassifier.runInference(
-                                                request.modelRequest.nonLlmModelRequest
-                                                    .intentClassificationRequest
-                                            )
-                                        )
-                                )
-                                .build()
-                        InferenceResponse.newBuilder()
-                            .setRequestId(request.requestId)
-                            .setModelType(request.modelType)
-                            .setModelVersion(baseModelName)
-                            .setModelResponse(modelResponse)
-                            .build()
-                    }
-                    NonLlmModelType.INTENT_QUERY_GENERATION -> {
-                        val baseModelName = intentQueryGenerator.getBaseModelName()
-                        val modelResponse =
-                            ModelResponse.newBuilder()
-                                .setNonLlmModelResponse(
-                                    NonLlmModelResponse.newBuilder()
-                                        .setIntentQueryGenerationResponse(
-                                            intentQueryGenerator.runInference(
-                                                request.modelRequest.nonLlmModelRequest
-                                                    .intentQueryGenerationRequest
-                                            )
-                                        )
-                                )
-                                .build()
-                        InferenceResponse.newBuilder()
-                            .setRequestId(request.requestId)
-                            .setModelType(request.modelType)
-                            .setModelVersion(baseModelName)
-                            .setModelResponse(modelResponse)
-                            .build()
-                    }
-                    NonLlmModelType.INTENT_KEYWORD_EXTRACTION -> {
-                        val baseModelName = intentKeywordExtraction.getBaseModelName()
-                        val modelResponse =
-                            ModelResponse.newBuilder()
-                                .setNonLlmModelResponse(
-                                    NonLlmModelResponse.newBuilder()
-                                        .setIntentKeywordExtractionResponse(
-                                            intentKeywordExtraction.runInference(
-                                                request.modelRequest.nonLlmModelRequest
-                                                    .intentKeywordExtractionRequest
-                                            )
-                                        )
-                                )
-                                .build()
-                        InferenceResponse.newBuilder()
-                            .setRequestId(request.requestId)
-                            .setModelType(request.modelType)
-                            .setModelVersion(baseModelName)
-                            .setModelResponse(modelResponse)
-                            .build()
-                    }
-                    NonLlmModelType.ACTION_CLASSIFICATION -> {
-                        val baseModelName = actionClassifier.getBaseModelName()
-                        val modelResponse =
-                            ModelResponse.newBuilder()
-                                .setNonLlmModelResponse(
-                                    NonLlmModelResponse.newBuilder()
-                                        .setActionClassificationResponse(
-                                            actionClassifier.runInference(
-                                                request.modelRequest.nonLlmModelRequest
-                                                    .actionClassificationRequest
-                                            )
-                                        )
-                                )
-                                .build()
-                        InferenceResponse.newBuilder()
-                            .setRequestId(request.requestId)
-                            .setModelType(request.modelType)
-                            .setModelVersion(baseModelName)
-                            .setModelResponse(modelResponse)
-                            .build()
-                    }
-                    NonLlmModelType.ACTION_PARAM_EXTRACTION -> {
-                        val baseModelName = actionParamExtraction.getBaseModelName()
-                        val modelResponse =
-                            ModelResponse.newBuilder()
-                                .setNonLlmModelResponse(
-                                    NonLlmModelResponse.newBuilder()
-                                        .setActionParamExtractionResponse(
-                                            actionParamExtraction.runInference(
-                                                request.modelRequest.nonLlmModelRequest
-                                                    .actionParamExtractionRequest
-                                            )
-                                        )
-                                )
-                                .build()
-                        InferenceResponse.newBuilder()
-                            .setRequestId(request.requestId)
-                            .setModelType(request.modelType)
-                            .setModelVersion(baseModelName)
-                            .setModelResponse(modelResponse)
-                            .build()
-                    }
-                    NonLlmModelType.NON_INTERACTIVE_EMBEDDING,
-                    NonLlmModelType.INTERACTIVE_EMBEDDING -> {
-                        val requestKind =
-                            if (
-                                request.modelType.nonllmModel ==
-                                    NonLlmModelType.INTERACTIVE_EMBEDDING
-                            ) {
-                                OverrideRequestKind.INTERACTIVE
-                            } else {
-                                OverrideRequestKind.NON_INTERACTIVE
-                            }
-                        val baseModelName = embedding.getBaseModelName()
-                        val modelResponse =
-                            ModelResponse.newBuilder()
-                                .setNonLlmModelResponse(
-                                    NonLlmModelResponse.newBuilder()
-                                        .setEmbeddingResponse(
-                                            embedding.runInference(
-                                                request.modelRequest.nonLlmModelRequest
-                                                    .embeddingRequest,
-                                                requestKind,
-                                            )
-                                        )
-                                )
-                                .build()
-                        InferenceResponse.newBuilder()
-                            .setRequestId(request.requestId)
-                            .setModelType(request.modelType)
-                            .setModelVersion(baseModelName)
-                            .setModelResponse(modelResponse)
-                            .build()
-                    }
-                    else -> {
-                        // TODO(jiuyu): complete other non-llm model types
-                        InferenceResponse.newBuilder().build()
-                    }
-                }
-                when (request.modelType.llmModel) {
-                    LlmModelType.MODEL_TYPE_MEMORY_GENERATION -> {
-                        val baseModelName = memoryGenerationModel.getBaseModelName()
-                        val modelResponse =
-                            ModelResponse.newBuilder()
-                                .setLlmModelResponse(
-                                    LlmModelResponse.newBuilder()
-                                        .setMemoryGenerationResponse(
-                                            memoryGenerationModel.runInference(
-                                                request.modelRequest.llmModelRequest
-                                                    .memoryGenerationRequest
-                                            )
-                                        )
-                                )
-                                .build()
-                        InferenceResponse.newBuilder()
-                            .setRequestId(request.requestId)
-                            .setModelType(request.modelType)
-                            .setModelVersion(baseModelName)
-                            .setModelResponse(modelResponse)
-                            .build()
-                    }
-                    LlmModelType.MODEL_TYPE_UNKNOWN,
-                    LlmModelType.UNRECOGNIZED -> {
-                        // TODO(samcackett):
-                        InferenceResponse.newBuilder().build()
-                    }
+                if (request.modelType.hasNonllmModel()) {
+                    getNonLlmModelResponse(request)
+                } else if (request.modelType.hasLlmModel()) {
+                    getLlmModelResponse(request)
+                } else {
+                    Log.e(TAG, "Unknown model type: ${request.modelType}")
+                    InferenceResponse.newBuilder().build()
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Error running inference", e)
                 InferenceResponse.newBuilder().build()
             }
         return response
+    }
+
+    private suspend fun getNonLlmModelResponse(request: InferenceRequest): InferenceResponse {
+        return when (request.modelType.nonllmModel) {
+            NonLlmModelType.INTENT_CLASSIFICATION -> {
+                val baseModelName = intentClassifier.getBaseModelName()
+                val modelResponse =
+                    ModelResponse.newBuilder()
+                        .setNonLlmModelResponse(
+                            NonLlmModelResponse.newBuilder()
+                                .setIntentClassificationResponse(
+                                    intentClassifier.runInference(
+                                        request.modelRequest.nonLlmModelRequest
+                                            .intentClassificationRequest
+                                    )
+                                )
+                        )
+                        .build()
+                InferenceResponse.newBuilder()
+                    .setRequestId(request.requestId)
+                    .setModelType(request.modelType)
+                    .setModelVersion(baseModelName)
+                    .setModelResponse(modelResponse)
+                    .build()
+            }
+            NonLlmModelType.INTENT_QUERY_GENERATION -> {
+                val baseModelName = intentQueryGenerator.getBaseModelName()
+                val modelResponse =
+                    ModelResponse.newBuilder()
+                        .setNonLlmModelResponse(
+                            NonLlmModelResponse.newBuilder()
+                                .setIntentQueryGenerationResponse(
+                                    intentQueryGenerator.runInference(
+                                        request.modelRequest.nonLlmModelRequest
+                                            .intentQueryGenerationRequest
+                                    )
+                                )
+                        )
+                        .build()
+                InferenceResponse.newBuilder()
+                    .setRequestId(request.requestId)
+                    .setModelType(request.modelType)
+                    .setModelVersion(baseModelName)
+                    .setModelResponse(modelResponse)
+                    .build()
+            }
+            NonLlmModelType.INTENT_KEYWORD_EXTRACTION -> {
+                val baseModelName = intentKeywordExtraction.getBaseModelName()
+                val modelResponse =
+                    ModelResponse.newBuilder()
+                        .setNonLlmModelResponse(
+                            NonLlmModelResponse.newBuilder()
+                                .setIntentKeywordExtractionResponse(
+                                    intentKeywordExtraction.runInference(
+                                        request.modelRequest.nonLlmModelRequest
+                                            .intentKeywordExtractionRequest
+                                    )
+                                )
+                        )
+                        .build()
+                InferenceResponse.newBuilder()
+                    .setRequestId(request.requestId)
+                    .setModelType(request.modelType)
+                    .setModelVersion(baseModelName)
+                    .setModelResponse(modelResponse)
+                    .build()
+            }
+            NonLlmModelType.ACTION_CLASSIFICATION -> {
+                val baseModelName = actionClassifier.getBaseModelName()
+                val modelResponse =
+                    ModelResponse.newBuilder()
+                        .setNonLlmModelResponse(
+                            NonLlmModelResponse.newBuilder()
+                                .setActionClassificationResponse(
+                                    actionClassifier.runInference(
+                                        request.modelRequest.nonLlmModelRequest
+                                            .actionClassificationRequest
+                                    )
+                                )
+                        )
+                        .build()
+                InferenceResponse.newBuilder()
+                    .setRequestId(request.requestId)
+                    .setModelType(request.modelType)
+                    .setModelVersion(baseModelName)
+                    .setModelResponse(modelResponse)
+                    .build()
+            }
+            NonLlmModelType.ACTION_PARAM_EXTRACTION -> {
+                val baseModelName = actionParamExtraction.getBaseModelName()
+                val modelResponse =
+                    ModelResponse.newBuilder()
+                        .setNonLlmModelResponse(
+                            NonLlmModelResponse.newBuilder()
+                                .setActionParamExtractionResponse(
+                                    actionParamExtraction.runInference(
+                                        request.modelRequest.nonLlmModelRequest
+                                            .actionParamExtractionRequest
+                                    )
+                                )
+                        )
+                        .build()
+                InferenceResponse.newBuilder()
+                    .setRequestId(request.requestId)
+                    .setModelType(request.modelType)
+                    .setModelVersion(baseModelName)
+                    .setModelResponse(modelResponse)
+                    .build()
+            }
+            NonLlmModelType.NON_INTERACTIVE_EMBEDDING,
+            NonLlmModelType.INTERACTIVE_EMBEDDING -> {
+                val requestKind =
+                    if (request.modelType.nonllmModel == NonLlmModelType.INTERACTIVE_EMBEDDING) {
+                        OverrideRequestKind.INTERACTIVE
+                    } else {
+                        OverrideRequestKind.NON_INTERACTIVE
+                    }
+                val baseModelName = embedding.getBaseModelName()
+                val modelResponse =
+                    ModelResponse.newBuilder()
+                        .setNonLlmModelResponse(
+                            NonLlmModelResponse.newBuilder()
+                                .setEmbeddingResponse(
+                                    embedding.runInference(
+                                        request.modelRequest.nonLlmModelRequest.embeddingRequest,
+                                        requestKind,
+                                    )
+                                )
+                        )
+                        .build()
+                InferenceResponse.newBuilder()
+                    .setRequestId(request.requestId)
+                    .setModelType(request.modelType)
+                    .setModelVersion(baseModelName)
+                    .setModelResponse(modelResponse)
+                    .build()
+            }
+            else -> {
+                // TODO(jiuyu): complete other non-llm model types
+                InferenceResponse.newBuilder().build()
+            }
+        }
+    }
+
+    private suspend fun getLlmModelResponse(request: InferenceRequest): InferenceResponse {
+        return when (request.modelType.llmModel) {
+            LlmModelType.MODEL_TYPE_MEMORY_GENERATION -> {
+                val baseModelName = memoryGenerationModel.getBaseModelName()
+                val modelResponse =
+                    ModelResponse.newBuilder()
+                        .setLlmModelResponse(
+                            LlmModelResponse.newBuilder()
+                                .setMemoryGenerationResponse(
+                                    memoryGenerationModel.runInference(
+                                        request.modelRequest.llmModelRequest.memoryGenerationRequest
+                                    )
+                                )
+                        )
+                        .build()
+                InferenceResponse.newBuilder()
+                    .setRequestId(request.requestId)
+                    .setModelType(request.modelType)
+                    .setModelVersion(baseModelName)
+                    .setModelResponse(modelResponse)
+                    .build()
+            }
+            LlmModelType.MODEL_TYPE_UNKNOWN,
+            LlmModelType.UNRECOGNIZED -> {
+                // TODO(samcackett):
+                InferenceResponse.newBuilder().build()
+            }
+        }
     }
 
     override suspend fun downloadModels(request: LoadModelsRequest) {
