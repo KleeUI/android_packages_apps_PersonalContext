@@ -18,6 +18,7 @@ package com.android.personalcontext.storage.config
 
 import com.android.personalcontext.common.utils.Constants
 import com.android.personalcontext.storage.appsearch.documents.l0.AccountUserProfileDocument
+import com.android.personalcontext.storage.appsearch.documents.l0.Contact
 import com.android.personalcontext.storage.appsearch.documents.l0.EmailMessage
 import com.android.personalcontext.storage.appsearch.documents.l0.Message
 import javax.inject.Inject
@@ -68,6 +69,14 @@ class L0DataConfigImpl @Inject internal constructor() : L0DataConfig {
                         databaseName = Constants.MESSAGE_DB_NAME,
                         schemaNames = listOf(Constants.MESSAGE_SCHEMA),
                         dataClass = Message::class.java,
+                    ),
+                DataSource.CONTACT to
+                    L0DataReadConfig(
+                        namespace = "",
+                        packageName = Constants.SYSTEM_PACKAGE_NAME,
+                        databaseName = Constants.CONTACTS_DB_NAME,
+                        schemaNames = listOf(Constants.CONTACTS_SCHEMA),
+                        dataClass = Contact::class.java,
                     ),
             )
 

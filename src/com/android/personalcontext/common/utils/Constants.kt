@@ -17,6 +17,8 @@
 package com.android.personalcontext.common.utils
 
 object Constants {
+    /** Package name of the Android system server, e.g. it's where the AppSearch indexer lives. */
+    const val SYSTEM_PACKAGE_NAME = "android"
     const val GMSCORE_PKG_NAME = "com.google.android.gms"
     const val PERSONAL_CONTEXT_PKG_NAME = "com.android.personalcontext"
     const val PERSONAL_CONTEXT_APPSEARCH_DB_NAME = "personal_context_db"
@@ -38,6 +40,10 @@ object Constants {
     const val PARTICIPANT_NAMESPACE = "Participant"
     const val PARTICIPANT_SCHEMA = "Participant"
     const val CONVERSATION_SCHEMA = "Conversation"
+
+    // Contacts
+    const val CONTACTS_DB_NAME = "contacts"
+    const val CONTACTS_SCHEMA = "builtin:Person"
 
     // Constants of AppSearch Legacy Icing data.
     // Shim Legacy Icing data now share the same namespace, but different schema names.

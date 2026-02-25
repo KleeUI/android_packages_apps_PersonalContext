@@ -43,15 +43,15 @@ internal constructor(
     private val _uiState = MutableStateFlow(MgUiState())
     val uiState: StateFlow<MgUiState> = _uiState.asStateFlow()
 
-    fun readL0Messages() {
+    private fun readL0(dataSource: DataSource) {
         viewModelScope.launch(backgroundContext) {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
             try {
-                val l0Data = l0DataReader.getAll(DataSource.MESSAGE)
+                val l0Data = l0DataReader.getAll(dataSource)
                 _uiState.update {
                     it.copy(
-                        l0Messages = l0Data.map { item -> item.doc.toString() },
+                        l0Response = l0Data.map { item -> item.doc.toString() },
                         isLoading = false,
                     )
                 }
@@ -60,6 +60,10 @@ internal constructor(
             }
         }
     }
+
+    fun readL0Messages() = readL0(DataSource.MESSAGE)
+
+    fun readL0Contacts() = readL0(DataSource.CONTACT)
 
     fun displayDocumentSnapshotDiffs() {
         viewModelScope.launch(backgroundContext) {
@@ -92,10 +96,10 @@ internal constructor(
 data class MgUiState(
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
-    val l0Messages: List<String> = emptyList(),
+    val l0Response: List<String> = emptyList(),
     val documentSnapshotDiffs: List<DocumentSnapshotDiff> = emptyList(),
 ) {
-    val isIdle: Boolean = l0Messages.isEmpty() && documentSnapshotDiffs.isEmpty() && !isLoading
+    val isIdle: Boolean = l0Response.isEmpty() && documentSnapshotDiffs.isEmpty() && !isLoading
 }
 
 internal fun MgUiState.toDocumentStatsString(): String {

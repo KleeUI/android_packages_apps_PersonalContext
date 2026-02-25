@@ -46,6 +46,7 @@ class FakeL0DataReader @Inject internal constructor() : L0DataReader {
             DataSource.EMAIL -> l0EmailList
             DataSource.MESSAGE -> l0MessageList
             DataSource.FOUNDATIONAL -> emptyList()
+            DataSource.CONTACT -> TODO()
         }
     }
 
