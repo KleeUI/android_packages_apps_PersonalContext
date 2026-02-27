@@ -16,7 +16,6 @@
 package com.android.personalcontext.storage.appsearch.documents.l1
 
 import android.net.Uri
-import androidx.annotation.StringDef
 import androidx.appsearch.annotation.Document
 import androidx.appsearch.annotation.Document.BooleanProperty
 import androidx.appsearch.annotation.Document.DocumentProperty
@@ -27,27 +26,44 @@ import androidx.appsearch.app.AppSearchSchema.EmbeddingPropertyConfig
 import androidx.appsearch.app.AppSearchSchema.LongPropertyConfig
 import androidx.appsearch.app.AppSearchSchema.StringPropertyConfig
 import androidx.appsearch.app.EmbeddingVector
-import java.util.Arrays
-import java.util.Objects
 
 /** A product entity. */
 @Document
 data class Product(
   @Document.Id val id: String,
   @Document.Namespace val namespace: String,
+
+  /** Identity */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
-  val name: String? = null,
+  val productName: String? = null,
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
   val brand: String? = null,
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
-  val category: String? = null,
-  @DocumentProperty(indexNestedProperties = true) val price: CurrencyUnit? = null,
+  val categoryGcid: String? = null,
+
+  /** Details */
   @StringProperty(
     indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES,
     serializer = UriAsStringSerializer::class,
   )
-  val url: Uri? = null,
-  @BooleanProperty val purchased: Boolean? = null,
+  val productUrl: Uri? = null,
+  @StringProperty(
+    indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES,
+    serializer = UriAsStringSerializer::class,
+  )
+  val imageUrl: Uri? = null,
+
+  /** Commerce */
+  @DocumentProperty(indexNestedProperties = true) val price: CurrencyUnit? = null,
+  @BooleanProperty val purchasedStatus: Boolean? = null,
+
+  /** Specs */
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val color: String? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val size: String? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val modelNumber: String? = null,
 
   /** Summary and context data for the product. */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
@@ -57,12 +73,9 @@ data class Product(
   @StringProperty val contextSnippets: List<String> = emptyList(),
   @EmbeddingProperty(indexingType = EmbeddingPropertyConfig.INDEXING_TYPE_SIMILARITY)
   val contextEmbeddings: List<EmbeddingVector> = emptyList(),
-
-  /** Property metadata for the product. */
-  @DocumentProperty(indexNestedProperties = true) val nameMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val brandMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val categoryMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val priceMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val urlMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val purchasedMetadata: PropertyMetadata? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val tag: String? = null,
+  @StringProperty val deeplinks: List<String> = emptyList(),
+  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE)
+  val lastUpdateTimeMs: Long? = null,
 )

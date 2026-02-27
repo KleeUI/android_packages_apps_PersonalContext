@@ -15,25 +15,34 @@
  */
 package com.android.personalcontext.storage.appsearch.documents.l1
 
-import android.net.Uri
+import androidx.annotation.StringDef
 import androidx.appsearch.annotation.Document
 import androidx.appsearch.annotation.Document.DocumentProperty
 import androidx.appsearch.annotation.Document.EmbeddingProperty
+import androidx.appsearch.annotation.Document.LongProperty
 import androidx.appsearch.annotation.Document.StringProperty
 import androidx.appsearch.app.AppSearchSchema.EmbeddingPropertyConfig
+import androidx.appsearch.app.AppSearchSchema.LongPropertyConfig
 import androidx.appsearch.app.AppSearchSchema.StringPropertyConfig
 import androidx.appsearch.app.EmbeddingVector
-import java.util.Objects
 
-/** A list document. */
+/** A list entity. */
 @Document
 data class ListDocument(
   @Document.Id val id: String,
   @Document.Namespace val namespace: String,
+
+  /** Context */
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val title: String? = null,
+  @ListType
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
   val type: String? = null,
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
-  val items: List<String> = emptyList(),
+  val customType: String? = null,
+
+  /** Content */
+  @DocumentProperty(indexNestedProperties = true) val items: List<ListItem> = emptyList(),
 
   /** Summary and context data for the list. */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
@@ -43,8 +52,21 @@ data class ListDocument(
   @StringProperty val contextSnippets: List<String> = emptyList(),
   @EmbeddingProperty(indexingType = EmbeddingPropertyConfig.INDEXING_TYPE_SIMILARITY)
   val contextEmbeddings: List<EmbeddingVector> = emptyList(),
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val tag: String? = null,
+  @StringProperty val deeplinks: List<String> = emptyList(),
+  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE)
+  val lastUpdateTimeMs: Long? = null,
+) {
 
-  /** Property metadata for the list. */
-  @DocumentProperty(indexNestedProperties = true) val typeMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val itemsMetadata: PropertyMetadata? = null,
-) {}
+  companion object {
+    /** List type enum */
+    const val LIST_TYPE_SHOPPING = "SHOPPING"
+    const val LIST_TYPE_TODO = "TODO"
+    const val LIST_TYPE_CUSTOM = "CUSTOM"
+
+    @Retention(AnnotationRetention.SOURCE)
+    @StringDef(LIST_TYPE_SHOPPING, LIST_TYPE_TODO, LIST_TYPE_CUSTOM)
+    internal annotation class ListType
+  }
+}

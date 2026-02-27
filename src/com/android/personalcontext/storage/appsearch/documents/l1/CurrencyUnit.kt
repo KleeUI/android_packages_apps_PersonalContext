@@ -19,8 +19,9 @@ import androidx.appsearch.annotation.Document
 import androidx.appsearch.annotation.Document.LongProperty
 import androidx.appsearch.annotation.Document.StringProperty
 import androidx.appsearch.app.AppSearchSchema.LongPropertyConfig
+import androidx.appsearch.app.AppSearchSchema.StringPropertyConfig
 
-/** A currency unit entity. */
+/** A currency unit document. */
 @Document
 data class CurrencyUnit(
   @Document.Id val id: String,
@@ -29,6 +30,10 @@ data class CurrencyUnit(
   /** The name of the currency unit. */
   @StringProperty val unit: String? = null,
 
-  /** The symbol of the currency unit. */
+  /** The value of the currency unit. */
   @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE) val value: Long? = null,
+
+  /** A presentational string representation of the currency unit. */
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val displayValue: String? = null,
 )

@@ -17,6 +17,7 @@ package com.android.personalcontext.storage.appsearch.documents.l1
 
 import android.net.Uri
 import androidx.appsearch.annotation.Document
+import androidx.appsearch.annotation.Document.BooleanProperty
 import androidx.appsearch.annotation.Document.DocumentProperty
 import androidx.appsearch.annotation.Document.EmbeddingProperty
 import androidx.appsearch.annotation.Document.LongProperty
@@ -25,53 +26,61 @@ import androidx.appsearch.app.AppSearchSchema.EmbeddingPropertyConfig
 import androidx.appsearch.app.AppSearchSchema.LongPropertyConfig
 import androidx.appsearch.app.AppSearchSchema.StringPropertyConfig
 import androidx.appsearch.app.EmbeddingVector
-import java.util.Arrays
-import java.util.Objects
 
 /** A person entity. */
 @Document
 data class Person(
   @Document.Id val id: String,
   @Document.Namespace val namespace: String,
-  /** The display name of the person. */
+
+  /** Name */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
-  val displayName: String,
-  /** The given name of the person. */
+  val fullName: String? = null,
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
   val givenName: String? = null,
-  /** The middle name of the person. */
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
-  val middleName: String? = null,
-  /** The family name of the person. */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
   val familyName: String? = null,
+
+  /** Email */
+  @DocumentProperty(indexNestedProperties = true) val email: EmailAddress? = null,
+
+  /** Birthday */
+  @DocumentProperty(indexNestedProperties = true) val birthday: DateTime? = null,
+
+  /** Driver's license */
+  @DocumentProperty(indexNestedProperties = true) val driversLicense: IdDocument? = null,
+
+  /** ID Documents */
+  @DocumentProperty(indexNestedProperties = true) val idDocuments: List<IdDocument> = emptyList(),
+
+  /** Passport */
+  @DocumentProperty(indexNestedProperties = true) val passport: Passport? = null,
+
+  /** Phone */
+  @DocumentProperty(indexNestedProperties = true) val phoneNumber: PhoneNumber? = null,
+
+  /** Address */
+  @DocumentProperty(indexNestedProperties = true) val address: List<Address> = emptyList(),
+
+  /** Relationship */
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val relationshipType: String? = null,
+  @DocumentProperty(indexableNestedPropertiesList = ["fullName"])
+  val emergencyContact: Person? = null,
+  @BooleanProperty val isEmergencyContact: Boolean? = null,
+  @BooleanProperty val isDependent: Boolean? = null,
+
   /**
    * An external URI for this [Person]. It should be a
    * [android.provider.ContactsContract.Contacts.CONTENT_LOOKUP_URI].
    */
   @StringProperty(
-    indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES,
+    indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS,
     serializer = UriAsStringSerializer::class,
   )
   val externalUri: Uri? = null,
-  /** The phone numbers of the person. */
-  @DocumentProperty(indexNestedProperties = true) val phoneNumbers: List<PhoneNumber> = emptyList(),
-  /** The email addresses of the person. */
-  @DocumentProperty(indexNestedProperties = true)
-  val emailAddresses: List<EmailAddress> = emptyList(),
-  /** The address of the person. */
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
-  val address: String? = null,
-  /** The birthday of the person. */
-  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE)
-  val birthday: LongArray? = null,
-  /** The drivers license number of the person. */
-  @DocumentProperty(indexNestedProperties = true) val driversLicense: IdDocument? = null,
-  /** The ID number of the person. */
-  @DocumentProperty(indexNestedProperties = true) val otherId: IdDocument? = null,
-  /** The passport number of the person. */
-  @DocumentProperty(indexNestedProperties = true) val passport: IdDocument? = null,
-  /** Summary and context data for the person. */
+
+  /** Summary and context data */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
   val summary: String? = null,
   @EmbeddingProperty(indexingType = EmbeddingPropertyConfig.INDEXING_TYPE_SIMILARITY)
@@ -79,25 +88,9 @@ data class Person(
   @StringProperty val contextSnippets: List<String> = emptyList(),
   @EmbeddingProperty(indexingType = EmbeddingPropertyConfig.INDEXING_TYPE_SIMILARITY)
   val contextEmbeddings: List<EmbeddingVector> = emptyList(),
-  /** Property metadata for the person. */
-  @DocumentProperty(indexNestedProperties = true) val displayNameMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val givenNameMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val middleNameMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val familyNameMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val externalUriMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val birthdayMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val driversLicenseMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val otherIdMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val passportMetadata: PropertyMetadata? = null,
-) {
-  companion object {
-    /**
-     * A type identifier for [AssistContent.structuredData], which expects data in JSON-LD format.
-     * This value should be used for the '@type' property within your JSON-LD structure to indicate
-     * there is a person on the screen.
-     */
-    public const val ASSIST_FOREGROUND_TYPE =
-      "com.google.android.appfunctions.schema.persons.v1.PersonForeground"
-  }
-}
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val tag: String? = null,
+  @StringProperty val deeplinks: List<String> = emptyList(),
+  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE)
+  val lastUpdateTimeMs: Long? = null,
+) {}

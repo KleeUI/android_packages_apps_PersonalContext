@@ -8,6 +8,7 @@ android_library(
     name = "schema",
     srcs = glob(["*.kt"]),
     visibility = [
+        "//experimental/users/tjbarron/ace:__subpackages__",
         "//java/com/google/android/gmscore/integ/modules/autofill:__subpackages__",
         "//javatests/com/google/android/gmscore/integ/modules/autofill:__subpackages__",
     ],

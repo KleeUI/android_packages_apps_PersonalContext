@@ -17,36 +17,17 @@ package com.android.personalcontext.storage.appsearch.documents.l1
 
 import android.net.Uri
 import androidx.appsearch.annotation.Document
-import androidx.appsearch.annotation.Document.DocumentProperty
-import androidx.appsearch.annotation.Document.EmbeddingProperty
 import androidx.appsearch.annotation.Document.StringProperty
-import androidx.appsearch.app.AppSearchSchema.EmbeddingPropertyConfig
 import androidx.appsearch.app.AppSearchSchema.StringPropertyConfig
-import androidx.appsearch.app.EmbeddingVector
-import java.util.Objects
 
-/** A digital pass entity. */
+/** A digital pass document. */
 @Document
 data class DigitalPass(
   @Document.Id val id: String,
   @Document.Namespace val namespace: String,
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
-  val type: String? = null,
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
-  val number: String? = null,
-
-  /** Summary and context data for the digital pass. */
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
-  val summary: String? = null,
-  @EmbeddingProperty(indexingType = EmbeddingPropertyConfig.INDEXING_TYPE_SIMILARITY)
-  val summaryEmbedding: EmbeddingVector? = null,
-  // TODO: Remove this property (or stop populating) once contextEmbeddings are being
-  // generated server-side.
-  @StringProperty val contextSnippets: List<String> = emptyList(),
-  @EmbeddingProperty(indexingType = EmbeddingPropertyConfig.INDEXING_TYPE_SIMILARITY)
-  val contextEmbeddings: List<EmbeddingVector> = emptyList(),
-
-  /** Property metadata for the digital pass. */
-  @DocumentProperty(indexNestedProperties = true) val typeMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val numberMetadata: PropertyMetadata? = null,
+  @StringProperty(
+    indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS,
+    serializer = UriAsStringSerializer::class,
+  )
+  val walletDeepLink: Uri? = null,
 ) {}

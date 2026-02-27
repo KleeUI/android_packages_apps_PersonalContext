@@ -15,10 +15,7 @@
  */
 package com.android.personalcontext.storage.appsearch.documents.l1
 
-import android.net.Uri
-import androidx.annotation.StringDef
 import androidx.appsearch.annotation.Document
-import androidx.appsearch.annotation.Document.BooleanProperty
 import androidx.appsearch.annotation.Document.DocumentProperty
 import androidx.appsearch.annotation.Document.EmbeddingProperty
 import androidx.appsearch.annotation.Document.LongProperty
@@ -27,26 +24,36 @@ import androidx.appsearch.app.AppSearchSchema.EmbeddingPropertyConfig
 import androidx.appsearch.app.AppSearchSchema.LongPropertyConfig
 import androidx.appsearch.app.AppSearchSchema.StringPropertyConfig
 import androidx.appsearch.app.EmbeddingVector
-import java.util.Arrays
-import java.util.Objects
 
-/** A payment entity. */
+/** A vehicle entity. */
 @Document
-data class Payment(
+data class Vehicle(
   @Document.Id val id: String,
   @Document.Namespace val namespace: String,
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
-  val cardNumber: String? = null,
-  @StringProperty val cardCVV: String? = null,
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
-  val cardIssuer: String? = null,
-  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE) val cardExpirationDate: Long,
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
-  val voucherCode: String? = null,
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
-  val voucherIssuer: String? = null,
 
-  /** Summary and context data for the payment. */
+  /** Vehicle info */
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
+  val vin: String? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
+  val licensePlate: String? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val makeModel: String? = null,
+  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE) val year: Long? = null,
+
+  /** Vehicle registration */
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
+  val registrationNumber: String? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val issuingState: String? = null,
+  @DocumentProperty(indexNestedProperties = true)
+  val registrationExpirationDateTime: DateTime? = null,
+  @DocumentProperty(indexNestedProperties = true) val registrationIssueDateTime: DateTime? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val issuerName: String? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val issuingCountry: String? = null,
+
+  /** Summary and context data */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
   val summary: String? = null,
   @EmbeddingProperty(indexingType = EmbeddingPropertyConfig.INDEXING_TYPE_SIMILARITY)
@@ -54,14 +61,9 @@ data class Payment(
   @StringProperty val contextSnippets: List<String> = emptyList(),
   @EmbeddingProperty(indexingType = EmbeddingPropertyConfig.INDEXING_TYPE_SIMILARITY)
   val contextEmbeddings: List<EmbeddingVector> = emptyList(),
-
-  /** Property metadata for the payment. */
-  @DocumentProperty(indexNestedProperties = true) val cardNumberMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val cardCvvMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val cardIssuerMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val cardExpirationDateMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val voucherCodeMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val voucherIssuerMetadata: PropertyMetadata? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val tag: String? = null,
+  @StringProperty val deeplinks: List<String> = emptyList(),
+  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE)
+  val lastUpdateTimeMs: Long? = null,
 ) {}
