@@ -15,6 +15,7 @@
  */
 package com.android.personalcontext.common.processor
 
+import com.android.personalcontext.common.document.CachedDocumentManager
 import com.android.personalcontext.common.producer.ProducerCacheManager
 import com.android.personalcontext.common.task.ResponseCode
 import com.android.personalcontext.common.task.TaskResponse
@@ -39,6 +40,17 @@ interface Processor {
         graph.getExecutableNodes()
 
     /**
+     * Opens the document for the task.
+     *
+     * This method is called before the task is executed. It's only called when the task requires a
+     * document.
+     *
+     * @param context The context data of the Processor.
+     * @param documentManager The [DocumentManager] to access the document.
+     */
+    suspend fun openDocument(context: ProcessorContext, documentManager: CachedDocumentManager) {}
+
+    /**
      * Binds the producer cache tag for the processor.
      *
      * @param context The context data of the Processor, which includes the request and all the
@@ -54,6 +66,12 @@ interface Processor {
      * @param context The context data of the Processor, which includes the request and all the
      *   producer outputs.
      * @param responseCode The response code of the task which is provided by the [TaskRunner].
+     * @param documentManager The [CachedDocumentManager] to access the document. It provides the
+     *   ability to update the document at the end of the task.
      */
-    suspend fun onResponse(context: ProcessorContext, responseCode: ResponseCode): TaskResponse?
+    suspend fun onResponse(
+        context: ProcessorContext,
+        responseCode: ResponseCode,
+        documentManager: CachedDocumentManager,
+    ): TaskResponse?
 }

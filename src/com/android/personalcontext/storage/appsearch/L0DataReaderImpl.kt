@@ -125,23 +125,16 @@ internal constructor(
         }
         Log.i(TAG, String.format("appSearchConfig databaseName %s", appSearchConfig.databaseName))
         Log.i(TAG, String.format("appSearchConfig packageName %s", appSearchConfig.packageName))
-        val results =
-            if (l0DataNamespace == L0DataNamespace.CONTACT) {
-                emptyList()
-            } else {
-                val querySpec =
-                    AppSearchQuerySpec.GlobalGetDocSpec(
-                        namespace = appSearchConfig.namespace,
-                        packageName = appSearchConfig.packageName,
-                        schemaNames = appSearchConfig.schemaNames,
-                        maxResult = mgConfigReader.l0DataReadCap,
-                        // WONDER_CARD data is account scoped.
-                        databaseName =
-                            getDatabaseName(l0DataNamespace, appSearchConfig.databaseName),
-                    )
-
-                getAllFromAppSearch(querySpec)
-            }
+        val querySpec =
+            AppSearchQuerySpec.GlobalGetDocSpec(
+                namespace = appSearchConfig.namespace,
+                packageName = appSearchConfig.packageName,
+                schemaNames = appSearchConfig.schemaNames,
+                maxResult = mgConfigReader.l0DataReadCap,
+                // WONDER_CARD data is account scoped.
+                databaseName = getDatabaseName(l0DataNamespace, appSearchConfig.databaseName),
+            )
+        val results = getAllFromAppSearch(querySpec)
 
         Log.i(
             TAG,

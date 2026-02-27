@@ -19,6 +19,7 @@ package com.android.personalcontext.memorygeneration.annotators
 import android.util.Log
 import com.android.personalcontext.config.memorygeneration.MemoryGenerationConfig
 import com.android.personalcontext.memorygeneration.annotators.MgFilter.MgFilterResult
+import com.android.personalcontext.storage.l0data.ContactL0Data
 import com.android.personalcontext.storage.l0data.EmailL0Data
 import com.android.personalcontext.storage.l0data.L0Data
 import com.android.personalcontext.storage.l0data.MessageL0Data
@@ -53,7 +54,7 @@ class MgFilterImpl @Inject constructor(mgConfigReader: MemoryGenerationConfig) :
             is MessageL0Data -> {
                 shouldFilterMessageL0DataForMg(l0Data, queryTimeMs)
             }
-
+            is ContactL0Data -> MgFilterResult(isExcluded = false)
             is EmailL0Data -> TODO()
         }
     }

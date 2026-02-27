@@ -21,7 +21,6 @@ import android.util.Log
 import com.android.personalcontext.aicore.ApiEndpoint
 import com.android.personalcontext.aicore.DownloadStatus
 import com.android.personalcontext.aicore.InfoExtraction
-import com.android.personalcontext.aicore.PreferredImageSize
 import com.android.personalcontext.aicore.infoextraction.Info
 import com.android.personalcontext.aicore.infoextraction.InfoExtractionInput
 import com.android.personalcontext.aicore.infoextraction.InfoExtractionRequest
@@ -112,9 +111,7 @@ internal constructor(
                     if (input.data.isNotEmpty()) {
                         add(InfoExtractionInput(input.data, null))
                     }
-                },
-            preferredImageHeight = PreferredImageSize.SIZE_768,
-            preferredImageWidth = PreferredImageSize.SIZE_768,
+                }
         )
     }
 

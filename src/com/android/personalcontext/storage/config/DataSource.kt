@@ -33,11 +33,18 @@ enum class DataSource(
 ) {
     // L1 memory of unknown type will be cleared during sync.
     UNKNOWN(0, "", false, false),
-    EMAIL(id = 2, "", isAppDataSource = true, isSupported = true),
+    EMAIL(id = 1, "", isAppDataSource = true, isSupported = true),
     // Android message.
     MESSAGE(
-        id = 3,
+        id = 2,
         packageName = "com.google.android.apps.messaging",
+        isAppDataSource = true,
+        isSupported = true,
+    ),
+    // Contacts.
+    CONTACT(
+        id = 3,
+        packageName = "com.google.android.contacts",
         isAppDataSource = true,
         isSupported = true,
     ),
@@ -86,12 +93,14 @@ object L0DataTypeUtils {
         mapOf(
             DataSource.MESSAGE to L0DataNamespace.MESSAGE,
             DataSource.EMAIL to L0DataNamespace.EMAIL,
+            DataSource.CONTACT to L0DataNamespace.CONTACT,
         )
 
     private val L0_DATA_TYPE_TO_PRELOAD_NAMESPACES: Map<DataSource, L0DataNamespace> =
         mapOf(
             DataSource.MESSAGE to L0DataNamespace.MESSAGE,
             DataSource.EMAIL to L0DataNamespace.EMAIL,
+            DataSource.CONTACT to L0DataNamespace.CONTACT,
         )
 
     fun isPreload(namespace: L0DataNamespace): Boolean =

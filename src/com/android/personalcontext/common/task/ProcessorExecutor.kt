@@ -18,6 +18,7 @@ package com.android.personalcontext.common.task
 
 import android.util.Log
 import com.android.personalcontext.common.cache.Cacheable
+import com.android.personalcontext.common.document.CachedDocumentManager
 import com.android.personalcontext.common.processor.NextStep
 import com.android.personalcontext.common.processor.Node
 import com.android.personalcontext.common.processor.NodeGroup
@@ -65,6 +66,7 @@ import kotlinx.coroutines.launch
 class ProcessorExecutor
 @Inject
 internal constructor(
+    private val documentManager: CachedDocumentManager,
     private val producerCacheManager: ProducerCacheManager,
     private val lifecycleObserver: LifecycleObserver,
     private val producers: Map<Class<*>, @JvmSuppressWildcards Provider<Producer>>,
@@ -113,6 +115,9 @@ internal constructor(
             buildProcessorContext(taskRequest, taskMetadata, producerData, runtimeEventData)
         // The processor error reason from the producer.
         var processorErrorReason: ProcessorErrorReason? = null
+
+        // Open the document for the task if the task requires a document.
+        processor.openDocument(initialProcessorContext, documentManager)
 
         // Bind the producer cache tag for the processor.
         processor.bindProducerCache(initialProcessorContext, producerCacheManager)
@@ -386,6 +391,7 @@ internal constructor(
                                 runtimeEventData,
                             ),
                             responseCode,
+                            documentManager,
                         )
                     }
                     .getOrElse {

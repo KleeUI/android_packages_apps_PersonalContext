@@ -16,6 +16,7 @@
 
 package com.android.personalcontext.task.processor.magicrecall
 
+import com.android.personalcontext.common.document.CachedDocumentManager
 import com.android.personalcontext.common.processor.BaseNode
 import com.android.personalcontext.common.processor.Node
 import com.android.personalcontext.common.processor.NodeName
@@ -173,6 +174,7 @@ class ChatMagicRecallProcessor(
     override suspend fun onResponse(
         context: ProcessorContext,
         responseCode: ResponseCode,
+        documentManager: CachedDocumentManager,
     ): ChatMagicRecallTaskResponse {
         val magicRecallRetrievalResponse = magicRecallRetrievalFlow.getRetrieveResult(context)
         val memoryRetrievalNodeStatus =
