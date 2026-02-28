@@ -37,6 +37,7 @@ import com.android.personalcontext.model.inference.intentclassifier.IntentClassi
 import com.android.personalcontext.model.inference.intentkeywordextraction.IntentKeywordExtraction
 import com.android.personalcontext.model.inference.intentquerygenerator.IntentQueryGenerator
 import com.android.personalcontext.model.inference.memorygeneration.MemoryGenerationModel
+import com.android.personalcontext.model.inference.textclassifier.TextClassifier
 import com.android.personalcontext.model.proto.ModelTypeProto.LlmModelType
 import com.android.personalcontext.model.proto.ModelTypeProto.NonLlmModelType
 import com.android.personalcontext.model.service.proto.ModelRequestProto.InferenceRequest
@@ -65,6 +66,7 @@ internal constructor(
     private val intentKeywordExtraction: IntentKeywordExtraction,
     private val actionClassifier: ActionClassifier,
     private val actionParamExtraction: ActionParamExtraction,
+    private val textClassifier: TextClassifier,
     private val embedding: Embedding,
     private val memoryGenerationModel: MemoryGenerationModel,
 ) : OsiModelService {
@@ -224,6 +226,27 @@ internal constructor(
                     .setModelResponse(modelResponse)
                     .build()
             }
+            NonLlmModelType.TEXT_CLASSIFIER -> {
+                val baseModelName = textClassifier.getBaseModelName()
+                val modelResponse =
+                    ModelResponse.newBuilder()
+                        .setNonLlmModelResponse(
+                            NonLlmModelResponse.newBuilder()
+                                .setTextClassifierResponse(
+                                    textClassifier.runInference(
+                                        request.modelRequest.nonLlmModelRequest
+                                            .textClassifierRequest
+                                    )
+                                )
+                        )
+                        .build()
+                InferenceResponse.newBuilder()
+                    .setRequestId(request.requestId)
+                    .setModelType(request.modelType)
+                    .setModelVersion(baseModelName)
+                    .setModelResponse(modelResponse)
+                    .build()
+            }
             else -> {
                 // TODO(jiuyu): complete other non-llm model types
                 InferenceResponse.newBuilder().build()
@@ -312,6 +335,7 @@ internal constructor(
             NonLlmModelType.INTENT_KEYWORD_EXTRACTION -> intentKeywordExtraction
             NonLlmModelType.NON_INTERACTIVE_EMBEDDING,
             NonLlmModelType.INTERACTIVE_EMBEDDING -> embedding
+            NonLlmModelType.TEXT_CLASSIFIER -> textClassifier
             else -> null
         }
     }
