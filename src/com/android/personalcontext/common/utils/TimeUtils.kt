@@ -16,14 +16,16 @@
 
 package com.android.personalcontext.common.utils
 
-import java.text.SimpleDateFormat
 import java.time.Instant
-import java.util.Date
-import java.util.Locale
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /** Helper functions related to time */
 object TimeUtils {
-    fun formatDateTimeFromMills(instant: Long, format: String = "EEEE, MM/dd/yyyy HH:mm"): String =
-        SimpleDateFormat(format, Locale.getDefault())
-            .format(Date.from(Instant.ofEpochMilli(instant)))
+    fun formatDateTimeFromMills(instant: Long, format: String = "EEEE, MM/dd/yyyy HH:mm"): String {
+        val formatter: DateTimeFormatter =
+            DateTimeFormatter.ofPattern(format).withZone(ZoneId.of("UTC"))
+
+        return formatter.format(Instant.ofEpochMilli(instant))
+    }
 }

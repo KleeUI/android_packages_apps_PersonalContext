@@ -20,8 +20,10 @@ import com.android.personalcontext.common.config.ConfigProvider
 import com.android.personalcontext.common.processor.Processor
 import com.android.personalcontext.common.processor.ProcessorType as IProcessorType
 import com.android.personalcontext.common.task.TaskRequest
+import com.android.personalcontext.common.utils.MemoryGenerationSanitizer
 import com.android.personalcontext.common.utils.TimeSource
 import com.android.personalcontext.common.uuidgenerator.UuidGenerator
+import com.android.personalcontext.config.memorygeneration.MemoryGenerationConfig
 import com.android.personalcontext.search.magicrecall.MagicRecallRetrievalFlow
 import com.android.personalcontext.shared.PreloadModelsRequestsProvider
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationProcessor
@@ -30,6 +32,8 @@ import com.android.personalcontext.task.processor.magicactions.MagicActionsProce
 import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskRequest.MagicActionsE2ETaskRequest
 import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallProcessor
 import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskRequest
+import com.android.personalcontext.task.processor.memorygeneration.ConverterMemoryGenerationProcessor
+import com.android.personalcontext.task.processor.memorygeneration.ConverterMemoryGenerationTaskRequest
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -43,6 +47,7 @@ internal constructor(
     private val configProvider: ConfigProvider,
     private val preloadModelsRequestsProvider: PreloadModelsRequestsProvider,
     private val magicRecallRetrievalFlow: MagicRecallRetrievalFlow,
+    private val memoryGenerationSanitizer: MemoryGenerationSanitizer,
 ) {
 
     private val chatMagicRecallProcessor: ChatMagicRecallProcessor by lazy {
@@ -61,6 +66,15 @@ internal constructor(
         MagicActionsProcessor(preloadModelsRequestsProvider)
     }
 
+    private val converterMemoryGenerationProcessor: ConverterMemoryGenerationProcessor by lazy {
+        ConverterMemoryGenerationProcessor(
+            documentIdGenerator,
+            timeSource,
+            memoryGenerationSanitizer,
+            MemoryGenerationConfig(),
+        )
+    }
+
     fun getProcessor(taskRequest: TaskRequest): Pair<IProcessorType, Processor>? {
         return when (taskRequest) {
             is ChatMagicRecallTaskRequest ->
@@ -68,6 +82,8 @@ internal constructor(
             is ChatIntentClassificationRequest ->
                 ProcessorType.CHAT_INTENT_CLASSIFICATION to chatIntentClassificationProcessor
             is MagicActionsE2ETaskRequest -> ProcessorType.MAGIC_ACTIONS to magicActionsProcessor
+            is ConverterMemoryGenerationTaskRequest ->
+                ProcessorType.CONVERTER_MEMORY_GENERATION to converterMemoryGenerationProcessor
             else -> null
         }
     }
