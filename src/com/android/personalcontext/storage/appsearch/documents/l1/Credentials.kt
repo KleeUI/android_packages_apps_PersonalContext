@@ -15,15 +15,14 @@
  */
 package com.android.personalcontext.storage.appsearch.documents.l1
 
-import android.net.Uri
 import androidx.appsearch.annotation.Document
-import androidx.appsearch.annotation.Document.DocumentProperty
 import androidx.appsearch.annotation.Document.EmbeddingProperty
+import androidx.appsearch.annotation.Document.LongProperty
 import androidx.appsearch.annotation.Document.StringProperty
 import androidx.appsearch.app.AppSearchSchema.EmbeddingPropertyConfig
+import androidx.appsearch.app.AppSearchSchema.LongPropertyConfig
 import androidx.appsearch.app.AppSearchSchema.StringPropertyConfig
 import androidx.appsearch.app.EmbeddingVector
-import java.util.Objects
 
 /** A credentials entity. */
 @Document
@@ -33,8 +32,9 @@ data class Credentials(
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
   val name: String? = null,
   @StringProperty val password: String? = null,
+  @StringProperty val securityType: String? = null,
 
-  /** Summary and context data for the credentials. */
+  /** Summary and context data */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
   val summary: String? = null,
   @EmbeddingProperty(indexingType = EmbeddingPropertyConfig.INDEXING_TYPE_SIMILARITY)
@@ -42,8 +42,9 @@ data class Credentials(
   @StringProperty val contextSnippets: List<String> = emptyList(),
   @EmbeddingProperty(indexingType = EmbeddingPropertyConfig.INDEXING_TYPE_SIMILARITY)
   val contextEmbeddings: List<EmbeddingVector> = emptyList(),
-
-  /** Property metadata for the credentials. */
-  @DocumentProperty(indexNestedProperties = true) val nameMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val passwordMetadata: PropertyMetadata? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val tag: String? = null,
+  @StringProperty val deeplinks: List<String> = emptyList(),
+  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE)
+  val lastUpdateTimeMs: Long? = null,
 ) {}

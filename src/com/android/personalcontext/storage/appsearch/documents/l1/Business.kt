@@ -19,37 +19,44 @@ import android.net.Uri
 import androidx.appsearch.annotation.Document
 import androidx.appsearch.annotation.Document.DocumentProperty
 import androidx.appsearch.annotation.Document.EmbeddingProperty
+import androidx.appsearch.annotation.Document.LongProperty
 import androidx.appsearch.annotation.Document.StringProperty
 import androidx.appsearch.app.AppSearchSchema.EmbeddingPropertyConfig
+import androidx.appsearch.app.AppSearchSchema.LongPropertyConfig
 import androidx.appsearch.app.AppSearchSchema.StringPropertyConfig
 import androidx.appsearch.app.EmbeddingVector
-import java.util.Objects
 
 /** A business entity. */
 @Document
 data class Business(
   @Document.Id val id: String,
   @Document.Namespace val namespace: String,
-  @DocumentProperty(indexableNestedPropertiesList = ["name", "address"])
-  val location: Location? = null,
+
+  /** Name */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
-  val organization: String? = null,
+  val name: String? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val brandName: String? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val alias: List<String> = emptyList(),
+
+  /** Organization */
+  @DocumentProperty(indexNestedProperties = true) val organization: Organization? = null,
+
+  /** Contact Information */
+  @DocumentProperty(indexNestedProperties = true) val phoneNumbers: List<PhoneNumber> = emptyList(),
+  @DocumentProperty(indexNestedProperties = true)
+  val supportEmail: List<EmailAddress> = emptyList(),
   @StringProperty(
     indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES,
     serializer = UriAsStringSerializer::class,
   )
-  val url: Uri? = null,
-  /** The phone numbers of the business. */
-  @DocumentProperty(indexNestedProperties = true) val phoneNumbers: List<PhoneNumber> = emptyList(),
-  /** The email addresses of the business. */
-  @DocumentProperty(indexNestedProperties = true)
-  val emailAddresses: List<EmailAddress> = emptyList(),
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
-  val membershipNumber: String? = null,
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
-  val couponCode: String? = null,
+  val websiteUrl: Uri? = null,
 
-  /** Summary and context data for the business. */
+  /** Location */
+  @DocumentProperty(indexNestedProperties = true) val location: Location? = null,
+
+  /** Summary and context data */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
   val summary: String? = null,
   @EmbeddingProperty(indexingType = EmbeddingPropertyConfig.INDEXING_TYPE_SIMILARITY)
@@ -57,16 +64,9 @@ data class Business(
   @StringProperty val contextSnippets: List<String> = emptyList(),
   @EmbeddingProperty(indexingType = EmbeddingPropertyConfig.INDEXING_TYPE_SIMILARITY)
   val contextEmbeddings: List<EmbeddingVector> = emptyList(),
-
-  /** Property metadata for the business. */
-  @DocumentProperty(indexNestedProperties = true) val locationMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val urlMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val addressMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val phoneNumbersMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val emailAddressesMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val membershipNumberMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val couponCodeMetadata: PropertyMetadata? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val tag: String? = null,
+  @StringProperty val deeplinks: List<String> = emptyList(),
+  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE)
+  val lastUpdateTimeMs: Long? = null,
 ) {}

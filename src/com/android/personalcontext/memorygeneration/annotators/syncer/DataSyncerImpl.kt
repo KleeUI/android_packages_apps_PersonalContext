@@ -261,7 +261,8 @@ constructor(
                 }
                 // Adds L0 data types after MG is ready to generate valid L1 memories.
                 DataSource.EMAIL,
-                DataSource.MESSAGE -> {
+                DataSource.MESSAGE,
+                DataSource.CONTACT -> {
                     diffs.add(getSnapshotDiff(namespaceToL1MetaList, dataSource))
                 }
                 else -> {

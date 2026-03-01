@@ -16,16 +16,18 @@
 package com.android.personalcontext.storage.appsearch.documents.l1
 
 import androidx.appsearch.annotation.Document
+import androidx.appsearch.annotation.Document.BooleanProperty
 import androidx.appsearch.annotation.Document.LongProperty
 import androidx.appsearch.annotation.Document.StringProperty
 import androidx.appsearch.app.AppSearchSchema.StringPropertyConfig
 
-/** An item entity. */
+/** A list item document. */
 @Document
-data class Item(
+data class ListItem(
   @Document.Id val id: String,
   @Document.Namespace val namespace: String,
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
   val name: String? = null,
   @LongProperty val quantity: Long? = null,
+  @BooleanProperty val isChecked: Boolean? = null,
 ) {}

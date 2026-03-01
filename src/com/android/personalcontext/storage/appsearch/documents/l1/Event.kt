@@ -15,6 +15,7 @@
  */
 package com.android.personalcontext.storage.appsearch.documents.l1
 
+import android.net.Uri
 import androidx.annotation.StringDef
 import androidx.appsearch.annotation.Document
 import androidx.appsearch.annotation.Document.DocumentProperty
@@ -32,44 +33,54 @@ data class Event(
   @Document.Id val id: String,
   @Document.Namespace val namespace: String,
 
-  /** The ID of the event (as a property). */
-  @StringProperty(name = "id", indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
-  val eventId: String? = null,
-  /** The title of the event. */
+  /** Event context */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
-  val title: String? = null,
-  /** The type of the event. */
+  val name: String? = null,
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
   val type: String? = null,
-  @EventEnvironment
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
-  val environment: String? = null,
+
+  /** Event timing */
+  @DocumentProperty(indexNestedProperties = true) val startDateTime: DateTime? = null,
+  @DocumentProperty(indexNestedProperties = true) val endDateTime: DateTime? = null,
   @EventStatus
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
   val eventStatus: String? = null,
-  @DocumentProperty(indexableNestedPropertiesList = ["organization"])
-  val business: Business? = null,
-  // just startDate: DateTime serializable in AppFunctions event
-  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE) val startDate: Long,
-  // just endDate: DateTime serializable in AppFunctions event
-  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE) val endDate: Long,
-  // just location: String in AppFunctions event
-  @DocumentProperty(indexableNestedPropertiesList = ["name", "address"])
-  val location: Location? = null,
-  /** attendeeIds in AppFunctions event */
-  @DocumentProperty(indexableNestedPropertiesList = ["displayName"])
-  val participants: List<Person> = emptyList(),
-  /** The number of attendees for the event. */
-  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE)
-  val numberOfParticipants: Long? = null,
-  /** The phone numbers related to the event. */
-  @DocumentProperty(indexNestedProperties = true) val phoneNumbers: List<PhoneNumber> = emptyList(),
-  /** The email addresses related to the event. */
-  @DocumentProperty(indexNestedProperties = true)
-  val emailAddresses: List<EmailAddress> = emptyList(),
-  @DocumentProperty(indexableNestedPropertiesList = ["value"]) val price: CurrencyUnit? = null,
 
-  /** Summary and context data for the event. */
+  /** Event location */
+  @DocumentProperty(indexNestedProperties = true) val location: Location? = null,
+
+  /** Event virtual */
+  @StringProperty() val virtualUrl: String? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val virtualPlatform: String? = null,
+
+  /** Event Access */
+  @StringProperty(
+    indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS,
+    serializer = UriAsStringSerializer::class,
+  )
+  val ticketDeeplink: Uri? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
+  val confirmationNumber: String? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val seatAssignment: String? = null,
+  @DocumentProperty(indexNestedProperties = true) val price: CurrencyUnit? = null,
+
+  /** Event Contact */
+  @DocumentProperty(indexNestedProperties = true) val contactPhone: List<PhoneNumber> = emptyList(),
+  @DocumentProperty(indexNestedProperties = true)
+  val contactEmail: List<EmailAddress> = emptyList(),
+
+  /** Event organizer */
+  @DocumentProperty(indexNestedProperties = true) val organizer: Organization? = null,
+
+  /** Event people */
+  @DocumentProperty(
+    indexableNestedPropertiesList = ["fullName", "email.emailAddress", "phoneNumber.phoneNumber"]
+  )
+  val participantList: List<Person> = emptyList(),
+
+  /** Summary and context data */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
   val summary: String? = null,
   @EmbeddingProperty(indexingType = EmbeddingPropertyConfig.INDEXING_TYPE_SIMILARITY)
@@ -77,47 +88,19 @@ data class Event(
   @StringProperty val contextSnippets: List<String> = emptyList(),
   @EmbeddingProperty(indexingType = EmbeddingPropertyConfig.INDEXING_TYPE_SIMILARITY)
   val contextEmbeddings: List<EmbeddingVector> = emptyList(),
-
-  /** Property metadata for the event. */
-  @DocumentProperty(indexNestedProperties = true) val titleMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val typeMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val environmentMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val eventStatusMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val businessMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val startDateMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val endDateMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val locationMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val participantsMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val phoneNumbersMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val emailAddressesMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val currencyMetadata: PropertyMetadata? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val tag: String? = null,
+  @StringProperty val deeplinks: List<String> = emptyList(),
+  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE)
+  val lastUpdateTimeMs: Long? = null,
 ) {
-  public companion object {
-    /** The event is an outdoor event. */
-    public const val EVENT_ENVIRONMENT_OUTDOOR = "OUTDOOR"
-    /** The event is an indoor event. */
-    public const val EVENT_ENVIRONMENT_INDOOR = "INDOOR"
-    /** The event's environment does not fit into any other predefined categories. */
-    public const val EVENT_ENVIRONMENT_OTHER = "OTHER"
+  companion object {
+    /** Event status enum */
+    const val EVENT_STATUS_CANCELLED = "CANCELLED"
+    const val EVENT_STATUS_RESCHEDULED = "RESCHEDULED"
+    const val EVENT_STATUS_ACTIVE = "ACTIVE"
+    const val EVENT_STATUS_COMPLETED = "COMPLETED"
 
-    /** The environment of an event. */
-    @Retention(AnnotationRetention.SOURCE)
-    @StringDef(EVENT_ENVIRONMENT_OUTDOOR, EVENT_ENVIRONMENT_INDOOR, EVENT_ENVIRONMENT_OTHER)
-    internal annotation class EventEnvironment
-
-    /** The event is cancelled. */
-    public const val EVENT_STATUS_CANCELLED = "CANCELLED"
-    /** The event is rescheduled. */
-    public const val EVENT_STATUS_RESCHEDULED = "RESCHEDULED"
-    /** The event is active. */
-    public const val EVENT_STATUS_ACTIVE = "ACTIVE"
-    /** The event is completed. */
-    public const val EVENT_STATUS_COMPLETED = "COMPLETED"
-
-    /** The status of an event. */
     @Retention(AnnotationRetention.SOURCE)
     @StringDef(
       EVENT_STATUS_CANCELLED,

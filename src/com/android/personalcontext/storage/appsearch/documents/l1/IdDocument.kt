@@ -17,40 +17,46 @@ package com.android.personalcontext.storage.appsearch.documents.l1
 
 import androidx.annotation.StringDef
 import androidx.appsearch.annotation.Document
+import androidx.appsearch.annotation.Document.BooleanProperty
+import androidx.appsearch.annotation.Document.DocumentProperty
 import androidx.appsearch.annotation.Document.StringProperty
 import androidx.appsearch.app.AppSearchSchema.StringPropertyConfig
-import java.util.Objects
 
 /** An identification document. */
 @Document
 data class IdDocument(
   @Document.Id val id: String,
   @Document.Namespace val namespace: String,
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES) val idNumber: String,
-  /** The type of the ID. */
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
+  val idNumber: String,
   @IdDocumentType
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
   val type: String,
   /** The custom type of the ID. Set when [type] is [ID_DOCUMENT_TYPE_CUSTOM]. */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
   val customType: String? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val issuingCountry: String? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val issuingRegion: String? = null,
+  @DocumentProperty(indexNestedProperties = true) val issuingDate: DateTime? = null,
+  @DocumentProperty(indexNestedProperties = true) val expirationDate: DateTime? = null,
+  @BooleanProperty val isSpii: Boolean? = true,
 ) {
-  public companion object {
-    /** The id document is a drivers license. */
-    public const val ID_DOCUMENT_TYPE_DRIVERS_LICENSE = "DRIVERS_LICENSE"
-    /** The id document is a passport. */
-    public const val ID_DOCUMENT_TYPE_PASSPORT = "PASSPORT"
-    /** The id document's type does not fit into any other predefined categories. */
-    public const val ID_DOCUMENT_TYPE_OTHER = "OTHER"
-    /** The id document's type is a custom id type. */
-    public const val ID_DOCUMENT_TYPE_CUSTOM = "CUSTOM"
+  companion object {
+    /** ID document type enum */
+    const val ID_DOCUMENT_TYPE_DRIVERS_LICENSE = "DRIVERS_LICENSE"
+    const val ID_DOCUMENT_TYPE_SSN = "SSN"
+    const val ID_DOCUMENT_TYPE_AADHAAR = "AADHAAR"
+    const val ID_DOCUMENT_TYPE_PAN = "PAN"
+    const val ID_DOCUMENT_TYPE_CUSTOM = "CUSTOM"
 
-    /** The type of an email address. */
     @Retention(AnnotationRetention.SOURCE)
     @StringDef(
       ID_DOCUMENT_TYPE_DRIVERS_LICENSE,
-      ID_DOCUMENT_TYPE_PASSPORT,
-      ID_DOCUMENT_TYPE_OTHER,
+      ID_DOCUMENT_TYPE_SSN,
+      ID_DOCUMENT_TYPE_AADHAAR,
+      ID_DOCUMENT_TYPE_PAN,
       ID_DOCUMENT_TYPE_CUSTOM,
     )
     internal annotation class IdDocumentType

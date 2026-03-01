@@ -16,9 +16,7 @@
 package com.android.personalcontext.storage.appsearch.documents.l1
 
 import android.net.Uri
-import androidx.annotation.StringDef
 import androidx.appsearch.annotation.Document
-import androidx.appsearch.annotation.Document.DocumentProperty
 import androidx.appsearch.annotation.Document.EmbeddingProperty
 import androidx.appsearch.annotation.Document.LongProperty
 import androidx.appsearch.annotation.Document.StringProperty
@@ -26,7 +24,6 @@ import androidx.appsearch.app.AppSearchSchema.EmbeddingPropertyConfig
 import androidx.appsearch.app.AppSearchSchema.LongPropertyConfig
 import androidx.appsearch.app.AppSearchSchema.StringPropertyConfig
 import androidx.appsearch.app.EmbeddingVector
-import java.util.Objects
 
 /** A media entity. */
 @Document
@@ -34,22 +31,37 @@ data class Media(
   @Document.Id val id: String,
   @Document.Namespace val namespace: String,
 
-  /** The title of the media. */
+  /** Content */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
   val title: String? = null,
-  /** The author of the media. */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
-  val author: String? = null,
+  val authorArtistName: String? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val albumName: String? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val type: String? = null,
+  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE)
+  val durationMillis: Long? = null,
+
+  /** Access */
   @StringProperty(
     indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES,
     serializer = UriAsStringSerializer::class,
   )
-  val url: Uri? = null,
+  val contentUrl: Uri? = null,
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
-  val album: String? = null,
-  /** The type of the media. */
+  val serviceName: String? = null,
+  @StringProperty(
+    indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS,
+    serializer = UriAsStringSerializer::class,
+  )
+  val serviceDeepLink: Uri? = null,
+
+  /** Context */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
-  val type: String? = null,
+  val consumptionStatus: String? = null,
+  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE)
+  val timestampMillis: Long? = null,
 
   /** Summary and context data for the media. */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
@@ -59,11 +71,9 @@ data class Media(
   @StringProperty val contextSnippets: List<String> = emptyList(),
   @EmbeddingProperty(indexingType = EmbeddingPropertyConfig.INDEXING_TYPE_SIMILARITY)
   val contextEmbeddings: List<EmbeddingVector> = emptyList(),
-
-  /** Property metadata for the media. */
-  @DocumentProperty(indexNestedProperties = true) val titleMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val authorMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val urlMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val albumMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val typeMetadata: PropertyMetadata? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val tag: String? = null,
+  @StringProperty val deeplinks: List<String> = emptyList(),
+  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE)
+  val lastUpdateTimeMs: Long? = null,
 ) {}

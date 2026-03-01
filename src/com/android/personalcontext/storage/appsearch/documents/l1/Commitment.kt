@@ -16,26 +16,54 @@
 package com.android.personalcontext.storage.appsearch.documents.l1
 
 import android.net.Uri
+import androidx.annotation.StringDef
 import androidx.appsearch.annotation.Document
 import androidx.appsearch.annotation.Document.DocumentProperty
 import androidx.appsearch.annotation.Document.EmbeddingProperty
+import androidx.appsearch.annotation.Document.LongProperty
 import androidx.appsearch.annotation.Document.StringProperty
 import androidx.appsearch.app.AppSearchSchema.EmbeddingPropertyConfig
+import androidx.appsearch.app.AppSearchSchema.LongPropertyConfig
 import androidx.appsearch.app.AppSearchSchema.StringPropertyConfig
 import androidx.appsearch.app.EmbeddingVector
-import java.util.Objects
 
 /** A commitment entity. */
 @Document
 data class Commitment(
   @Document.Id val id: String,
   @Document.Namespace val namespace: String,
+
+  /* Context */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
-  val commitment: String? = null,
-  @DocumentProperty(indexableNestedPropertiesList = ["displayName"])
+  val taskSummary: String? = null,
+  @CaptureType
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
+  val captureType: String? = null,
+  @ActionType
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
+  val actionType: String? = null,
+
+  /* Timing */
+  @DocumentProperty(indexNestedProperties = true) val dateTime: DateTime? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val triggeringCondition: String? = null,
+
+  /* Linked Data */
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
+  val relatedEntityId: String? = null,
+  @StringProperty(
+    indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS,
+    serializer = UriAsStringSerializer::class,
+  )
+  val evidenceDeepLink: Uri? = null,
+
+  /* Social */
+  @DocumentProperty(
+    indexableNestedPropertiesList = ["fullName", "email.emailAddress", "phoneNumber.phoneNumber"]
+  )
   val requesters: List<Person> = emptyList(),
 
-  /** Summary and context data for the commitment. */
+  /** Summary and context data */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
   val summary: String? = null,
   @EmbeddingProperty(indexingType = EmbeddingPropertyConfig.INDEXING_TYPE_SIMILARITY)
@@ -43,8 +71,28 @@ data class Commitment(
   @StringProperty val contextSnippets: List<String> = emptyList(),
   @EmbeddingProperty(indexingType = EmbeddingPropertyConfig.INDEXING_TYPE_SIMILARITY)
   val contextEmbeddings: List<EmbeddingVector> = emptyList(),
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val tag: String? = null,
+  @StringProperty val deeplinks: List<String> = emptyList(),
+  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE)
+  val lastUpdateTimeMs: Long? = null,
+) {
+  companion object {
+    /** Capture type enum. */
+    const val CAPTURE_TYPE_EXPLICIT = "EXPLICIT"
+    const val CAPTURE_TYPE_IMPLICIT = "IMPLICIT"
 
-  /** Property metadata for the commitment. */
-  @DocumentProperty(indexNestedProperties = true) val commitmentMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val requestersMetadata: PropertyMetadata? = null,
-) {}
+    @Retention(AnnotationRetention.SOURCE)
+    @StringDef(CAPTURE_TYPE_EXPLICIT, CAPTURE_TYPE_IMPLICIT)
+    internal annotation class CaptureType
+
+    /** Action type enum. */
+    const val ACTION_TYPE_PAY = "PAY"
+    const val ACTION_TYPE_CALL = "CALL"
+    const val ACTION_TYPE_VIEW = "VIEW"
+
+    @Retention(AnnotationRetention.SOURCE)
+    @StringDef(ACTION_TYPE_PAY, ACTION_TYPE_CALL, ACTION_TYPE_VIEW)
+    internal annotation class ActionType
+  }
+}

@@ -16,27 +16,20 @@
 package com.android.personalcontext.storage.appsearch.documents.l1
 
 import android.net.Uri
-import androidx.annotation.StringDef
 import androidx.appsearch.annotation.Document
-import androidx.appsearch.annotation.Document.BooleanProperty
-import androidx.appsearch.annotation.Document.DocumentProperty
-import androidx.appsearch.annotation.Document.EmbeddingProperty
-import androidx.appsearch.annotation.Document.LongProperty
 import androidx.appsearch.annotation.Document.StringProperty
-import androidx.appsearch.app.AppSearchSchema.EmbeddingPropertyConfig
-import androidx.appsearch.app.AppSearchSchema.LongPropertyConfig
 import androidx.appsearch.app.AppSearchSchema.StringPropertyConfig
-import androidx.appsearch.app.EmbeddingVector
-import java.util.Arrays
-import java.util.Objects
 
-/** An account entity. */
+/** An account document. */
 @Document
 data class Account(
   @Document.Id val id: String,
   @Document.Namespace val namespace: String,
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
-  val name: String? = null,
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
-  val identifier: String? = null,
+  val accountName: String? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val accountHandle: String? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val serviceName: String? = null,
+  @StringProperty(serializer = UriAsStringSerializer::class) val profileUrl: Uri? = null,
 ) {}

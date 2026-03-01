@@ -27,37 +27,72 @@ import androidx.appsearch.app.AppSearchSchema.EmbeddingPropertyConfig
 import androidx.appsearch.app.AppSearchSchema.LongPropertyConfig
 import androidx.appsearch.app.AppSearchSchema.StringPropertyConfig
 import androidx.appsearch.app.EmbeddingVector
-import java.util.Arrays
-import java.util.Objects
 
 /** An order entity. */
 @Document
 data class Order(
   @Document.Id val id: String,
   @Document.Namespace val namespace: String,
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
-  val businessName: String? = null,
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
-  val type: String? = null,
-  @ProductStatus
+
+  /** Context */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
-  val status: String? = null,
-  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE) val orderCreationTime: Long,
-  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE)
-  val orderFulfillmentTime: Long,
-  @DocumentProperty(indexNestedProperties = true) val items: List<Item> = emptyList(),
+  val orderNumber: String? = null,
+  @OrderStatus
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
-  val confirmationNumber: String? = null,
-  @DocumentProperty(indexNestedProperties = true) val price: CurrencyUnit? = null,
+  val orderStatus: String? = null,
+  @DocumentProperty(indexNestedProperties = true) val orderDateTime: DateTime? = null,
+  @DocumentProperty(
+    indexableNestedPropertiesList =
+      [
+        "name",
+        "brandName",
+        "alias",
+        "organization.name",
+        "location.name",
+        "location.alias",
+        "location.placeId.placeId",
+        "location.address",
+        "location.geoCoordinates",
+      ]
+  )
+  val merchantBusiness: Business? = null,
+
+  /** Content */
+  @DocumentProperty(indexNestedProperties = true) val orderedItems: List<Product>? = null,
+  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE) val itemCount: Long? = null,
+
+  /** Logistics */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
   val trackingNumber: String? = null,
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
-  val carrier: String? = null,
-  /** The phone numbers of the order. */
-  @DocumentProperty(indexNestedProperties = true) val phoneNumbers: List<PhoneNumber> = emptyList(),
-  /** The email addresses of the order. */
-  @DocumentProperty(indexNestedProperties = true)
-  val emailAddresses: List<EmailAddress> = emptyList(),
+  @DocumentProperty(
+    indexableNestedPropertiesList =
+      [
+        "name",
+        "brandName",
+        "alias",
+        "organization.name",
+        "location.name",
+        "location.alias",
+        "location.placeId.placeId",
+        "location.address",
+        "location.geoCoordinates",
+      ]
+  )
+  val carrierBusiness: Business? = null,
+  @StringProperty(
+    indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES,
+    serializer = UriAsStringSerializer::class,
+  )
+  val trackingUrl: Uri? = null,
+  @DocumentProperty(indexNestedProperties = true) val deliveryDateTime: DateTime? = null,
+
+  /** Returns */
+  @DocumentProperty(indexNestedProperties = true) val returnDeadline: DateTime? = null,
+  @BooleanProperty val isReturnable: Boolean? = null,
+
+  /** Totals */
+  @DocumentProperty(indexNestedProperties = true) val totalPrice: CurrencyUnit? = null,
+  @DocumentProperty(indexNestedProperties = true) val shippingAddress: Address? = null,
 
   /** Summary and context data for the order. */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
@@ -67,46 +102,30 @@ data class Order(
   @StringProperty val contextSnippets: List<String> = emptyList(),
   @EmbeddingProperty(indexingType = EmbeddingPropertyConfig.INDEXING_TYPE_SIMILARITY)
   val contextEmbeddings: List<EmbeddingVector> = emptyList(),
-
-  /** Property metadata for the order. */
-  @DocumentProperty(indexNestedProperties = true)
-  val businessNameMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val typeMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val eventStatusMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val orderCreationTimeMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val orderFulfillmentTimeMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val itemsMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val confirmationNumberMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val priceMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val trackingNumberMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val carrierMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val phoneNumbersMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val emailAddressesMetadata: PropertyMetadata? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val tag: String? = null,
+  @StringProperty val deeplinks: List<String> = emptyList(),
+  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE)
+  val lastUpdateTimeMs: Long? = null,
 ) {
-  public companion object {
-    /** The event is cancelled. */
-    public const val PRODUCT_STATUS_CANCELLED = "CANCELLED"
-    /** The event is rescheduled. */
-    public const val PRODUCT_STATUS_RESCHEDULED = "RESCHEDULED"
-    /** The event is active. */
-    public const val PRODUCT_STATUS_ACTIVE = "ACTIVE"
-    /** The event is completed. */
-    public const val PRODUCT_STATUS_COMPLETED = "COMPLETED"
+  companion object {
+    /** Order status enum */
+    const val ORDER_STATUS_CANCELLED = "CANCELLED"
+    const val ORDER_STATUS_RESCHEDULED = "RESCHEDULED"
+    const val ORDER_STATUS_RETURNED = "RETURNED"
+    const val ORDER_STATUS_ACTIVE = "ACTIVE"
+    const val ORDER_STATUS_SHIPPED = "SHIPPED"
+    const val ORDER_STATUS_DELIVERED = "DELIVERED"
 
-    /** The status of an event. */
     @Retention(AnnotationRetention.SOURCE)
     @StringDef(
-      PRODUCT_STATUS_CANCELLED,
-      PRODUCT_STATUS_RESCHEDULED,
-      PRODUCT_STATUS_ACTIVE,
-      PRODUCT_STATUS_COMPLETED,
+      ORDER_STATUS_CANCELLED,
+      ORDER_STATUS_RESCHEDULED,
+      ORDER_STATUS_RETURNED,
+      ORDER_STATUS_ACTIVE,
+      ORDER_STATUS_SHIPPED,
+      ORDER_STATUS_DELIVERED,
     )
-    internal annotation class ProductStatus
+    internal annotation class OrderStatus
   }
 }

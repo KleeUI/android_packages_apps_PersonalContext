@@ -17,6 +17,7 @@
 package com.android.personalcontext.task.processor.chatintentclassification
 
 import android.util.Log
+import com.android.personalcontext.common.document.CachedDocumentManager
 import com.android.personalcontext.common.processor.Node
 import com.android.personalcontext.common.processor.NodeName
 import com.android.personalcontext.common.processor.ProcessorContext
@@ -55,6 +56,7 @@ class ChatIntentClassificationProcessor() : StaticTaskProcessor() {
     override suspend fun onResponse(
         context: ProcessorContext,
         responseCode: ResponseCode,
+        documentManager: CachedDocumentManager,
     ): ChatIntentClassificationResponse {
         val classificationResult: List<Classification> =
             TaskUtils.getRequiredProducerOutput<IntentClassificationProducerOutput>(

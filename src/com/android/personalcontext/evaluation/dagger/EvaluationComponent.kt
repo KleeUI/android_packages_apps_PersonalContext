@@ -19,6 +19,7 @@ package com.android.personalcontext.evaluation.dagger
 import android.app.Application
 import com.android.personalcontext.ApplicationComponent
 import com.android.personalcontext.aicore.AiCoreModule
+import com.android.personalcontext.common.document.DocumentManagerModule
 import com.android.personalcontext.common.producer.ProducerCacheManagerModule
 import com.android.personalcontext.common.rag.agent.DocumentRetrieverModule
 import com.android.personalcontext.common.rag.agent.EventProcessorModule
@@ -49,6 +50,7 @@ import com.android.personalcontext.task.cache.CacheConverterProviderModule
 import com.android.personalcontext.task.cache.producercacheprovider.ProducerCacheModule
 import com.android.personalcontext.task.config.SessionConfigModule
 import com.android.personalcontext.task.database.TaskDatabaseModule
+import com.android.personalcontext.task.document.DocumentManagerModule as TaskDocumentManagerModule
 import com.android.personalcontext.task.logger.TaskLogDispatcherModule
 import com.android.personalcontext.task.processor.factory.ProdProcessorFactoryModule
 import com.android.personalcontext.task.producer.magicactions.ProducerModule as MagicActionsProducerModule
@@ -70,6 +72,7 @@ import javax.inject.Singleton
             CommonAppSearchModule::class,
             CommonUtilsModule::class,
             DataSyncerModule::class,
+            DocumentManagerModule::class,
             DocumentRetrieverModule::class,
             EligibilityModule::class,
             EventProcessorModule::class,
@@ -96,6 +99,7 @@ import javax.inject.Singleton
             SearchAgentModule::class,
             SessionConfigModule::class,
             TaskDatabaseModule::class,
+            TaskDocumentManagerModule::class,
             TaskLogDispatcherModule::class,
             TaskManagerModule::class,
             UuidGeneratorModule::class,

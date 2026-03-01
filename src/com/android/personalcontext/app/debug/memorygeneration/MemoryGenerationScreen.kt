@@ -67,21 +67,24 @@ fun MemoryGenerationScreen(viewModel: MemoryGenerationViewModel) {
             Button(onClick = { viewModel.readL0Messages() }, enabled = !state.isLoading) {
                 Text("Read Messages L0")
             }
+            Button(onClick = { viewModel.readL0Contacts() }, enabled = !state.isLoading) {
+                Text("Read Contacts L0")
+            }
         }
 
         if (state.isLoading) {
             CircularProgressIndicator()
         }
 
-        if (state.l0Messages.isNotEmpty()) {
+        if (state.l0Response.isNotEmpty()) {
             Column(horizontalAlignment = Alignment.Start) {
                 Text(
                     modifier = Modifier.padding(bottom = 8.dp),
-                    text = "L0 Read Success. Found ${state.l0Messages.size} messages.",
+                    text = "L0 Read Success. Found ${state.l0Response.size} results.",
                     style = MaterialTheme.typography.titleMedium,
                 )
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    items(items = state.l0Messages, key = { it }) { l0 -> Text(text = l0) }
+                    items(items = state.l0Response, key = { it }) { l0 -> Text(text = l0) }
                 }
             }
         }

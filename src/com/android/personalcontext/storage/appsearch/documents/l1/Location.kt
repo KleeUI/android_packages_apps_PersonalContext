@@ -15,14 +15,16 @@
  */
 package com.android.personalcontext.storage.appsearch.documents.l1
 
+import androidx.annotation.StringDef
 import androidx.appsearch.annotation.Document
 import androidx.appsearch.annotation.Document.DocumentProperty
 import androidx.appsearch.annotation.Document.EmbeddingProperty
+import androidx.appsearch.annotation.Document.LongProperty
 import androidx.appsearch.annotation.Document.StringProperty
 import androidx.appsearch.app.AppSearchSchema.EmbeddingPropertyConfig
+import androidx.appsearch.app.AppSearchSchema.LongPropertyConfig
 import androidx.appsearch.app.AppSearchSchema.StringPropertyConfig
 import androidx.appsearch.app.EmbeddingVector
-import java.util.Objects
 
 /** A location entity. */
 @Document
@@ -30,15 +32,32 @@ data class Location(
   @Document.Id val id: String,
   @Document.Namespace val namespace: String,
 
-  /** The name of the location. */
+  /** Identity */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
   val name: String? = null,
-  /** The address of the location. */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
-  val address: String? = null,
-  /** The name of the location. */
+  val alias: String? = null,
+  @DocumentProperty(indexNestedProperties = true) val placeId: PlaceId? = null,
+
+  /** Semantics */
+  @LabelType
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
+  val labelType: String? = null,
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
-  val region: String? = null,
+  val customLabelType: String? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val listName: String? = null,
+  @Environment
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val environment: String? = null,
+
+  /** Address */
+  @DocumentProperty(indexNestedProperties = true) val address: Address? = null,
+  @DocumentProperty(indexNestedProperties = true) val geoCoordinates: Coordinates? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
+  val plusCode: String? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val port: String? = null,
 
   /** Summary and context data for the location. */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
@@ -48,9 +67,29 @@ data class Location(
   @StringProperty val contextSnippets: List<String> = emptyList(),
   @EmbeddingProperty(indexingType = EmbeddingPropertyConfig.INDEXING_TYPE_SIMILARITY)
   val contextEmbeddings: List<EmbeddingVector> = emptyList(),
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val tag: String? = null,
+  @StringProperty val deeplinks: List<String> = emptyList(),
+  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE)
+  val lastUpdateTimeMs: Long? = null,
+) {
+  companion object {
+    /** Environment enum */
+    const val ENVIRONMENT_OUTDOOR = "OUTDOOR"
+    const val ENVIRONMENT_INDOOR = "INDOOR"
+    const val ENVIRONMENT_OTHER = "OTHER"
 
-  /** Property metadata for the location. */
-  @DocumentProperty(indexNestedProperties = true) val nameMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val addressMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val regionMetadata: PropertyMetadata? = null,
-) {}
+    @Retention(AnnotationRetention.SOURCE)
+    @StringDef(ENVIRONMENT_OUTDOOR, ENVIRONMENT_INDOOR, ENVIRONMENT_OTHER)
+    internal annotation class Environment
+
+    /** Label type enum */
+    const val LABEL_TYPE_HOME = "HOME"
+    const val LABEL_TYPE_WORK = "WORK"
+    const val LABEL_TYPE_OTHER = "OTHER"
+
+    @Retention(AnnotationRetention.SOURCE)
+    @StringDef(LABEL_TYPE_HOME, LABEL_TYPE_WORK, LABEL_TYPE_OTHER)
+    internal annotation class LabelType
+  }
+}

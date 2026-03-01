@@ -19,9 +19,8 @@ import androidx.annotation.StringDef
 import androidx.appsearch.annotation.Document
 import androidx.appsearch.annotation.Document.StringProperty
 import androidx.appsearch.app.AppSearchSchema.StringPropertyConfig
-import java.util.Objects
 
-/** An email address of a person. */
+/** An email address document. */
 @Document
 data class EmailAddress(
   @Document.Id val id: String,
@@ -34,18 +33,18 @@ data class EmailAddress(
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
   val type: String,
   /** The custom type of the email address. Set when [type] is [EMAIL_ADDRESS_TYPE_CUSTOM]. */
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
   val customType: String? = null,
 ) {
-  public companion object {
+  companion object {
     /** The email address is a home email address. */
-    public const val EMAIL_ADDRESS_TYPE_HOME = "HOME"
+    const val EMAIL_ADDRESS_TYPE_HOME = "HOME"
     /** The email address is a work email address. */
-    public const val EMAIL_ADDRESS_TYPE_WORK = "WORK"
+    const val EMAIL_ADDRESS_TYPE_WORK = "WORK"
     /** The email address's type does not fit into any other predefined categories. */
-    public const val EMAIL_ADDRESS_TYPE_OTHER = "OTHER"
+    const val EMAIL_ADDRESS_TYPE_OTHER = "OTHER"
     /** The email address is a custom email address. */
-    public const val EMAIL_ADDRESS_TYPE_CUSTOM = "CUSTOM"
+    const val EMAIL_ADDRESS_TYPE_CUSTOM = "CUSTOM"
 
     /** The type of an email address. */
     @Retention(AnnotationRetention.SOURCE)

@@ -15,6 +15,7 @@
  */
 package com.android.personalcontext.storage.appsearch.documents.l1
 
+import android.net.Uri
 import androidx.annotation.StringDef
 import androidx.appsearch.annotation.Document
 import androidx.appsearch.annotation.Document.DocumentProperty
@@ -25,45 +26,95 @@ import androidx.appsearch.app.AppSearchSchema.EmbeddingPropertyConfig
 import androidx.appsearch.app.AppSearchSchema.LongPropertyConfig
 import androidx.appsearch.app.AppSearchSchema.StringPropertyConfig
 import androidx.appsearch.app.EmbeddingVector
-import java.util.Arrays
-import java.util.Objects
 
 /* A transportation entity. */
 @Document
 class Transportation(
   @Document.Id val id: String,
   @Document.Namespace val namespace: String,
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES) val provider: String,
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS) val type: String,
-  @TransportationStatus
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
-  val status: String,
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
-  val flightNumber: String,
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
-  val seatNumber: String,
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
-  val confirmationNumber: String,
-  @DocumentProperty(indexableNestedPropertiesList = ["displayName"])
-  val travelers: List<Person> = emptyList(),
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
-  val vehicleLicensePlate: String? = null,
+
+  /** Context */
+  @DocumentProperty(
+    indexableNestedPropertiesList =
+      [
+        "name",
+        "brandName",
+        "alias",
+        "organization.name",
+        "location.name",
+        "location.alias",
+        "location.placeId.placeId",
+        "location.address",
+        "location.geoCoordinates",
+      ]
+  )
+  val provider: Business,
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
-  val departure: String? = null,
+  val type: String? = null,
+  @TransportationStatus
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val status: String? = null,
+
+  /** Identifiers */
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
+  val confirmationNumber: String? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
+  val transportationNumber: String? = null,
+  @DocumentProperty(indexNestedProperties = true) val vehicle: Vehicle? = null,
+
+  /** Departure */
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val departureLocationCode: String? = null,
+  @DocumentProperty(
+    indexableNestedPropertiesList =
+      ["name", "alias", "placeId.placeId", "address", "geoCoordinates"]
+  )
+  val departureLocation: Location? = null,
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
   val departureTerminal: String? = null,
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
-  val departureGate: String? = null,
-  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE) val departureTime: Long,
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
-  val arrival: String? = null,
+  val departureGatePlatform: String? = null,
+  @DocumentProperty(indexNestedProperties = true) val departureDateTime: DateTime? = null,
+
+  /** Arrival */
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val arrivalLocationCode: String? = null,
+  @DocumentProperty(
+    indexableNestedPropertiesList =
+      ["name", "alias", "placeId.placeId", "address", "geoCoordinates"]
+  )
+  val arrivalLocation: Location? = null,
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
   val arrivalTerminal: String? = null,
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
-  val arrivalGate: String? = null,
-  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE) val arrivalTime: Long,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val arrivalGatePlatform: String? = null,
+  @DocumentProperty(indexNestedProperties = true) val arrivalDateTime: DateTime? = null,
 
-  /** Summary and context data for the transportation. */
+  /** Seat Assignment */
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val seatNumber: List<String> = emptyList(),
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val boardingGroup: List<String> = emptyList(),
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val seatClass: List<String> = emptyList(),
+
+  /** Ticket */
+  @StringProperty(
+    indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS,
+    serializer = UriAsStringSerializer::class,
+  )
+  val ticketDeeplink: List<Uri> = emptyList(),
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
+  val ticketNumber: List<String> = emptyList(),
+
+  /** Travelers */
+  // CHANGE NEEDED HERE
+  @DocumentProperty(
+    indexableNestedPropertiesList = ["fullName", "email.emailAddress", "phoneNumber.phoneNumber"]
+  )
+  val travelers: List<Person> = emptyList(),
+
+  /** Summary and context data */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
   val summary: String? = null,
   @EmbeddingProperty(indexingType = EmbeddingPropertyConfig.INDEXING_TYPE_SIMILARITY)
@@ -71,44 +122,23 @@ class Transportation(
   @StringProperty val contextSnippets: List<String> = emptyList(),
   @EmbeddingProperty(indexingType = EmbeddingPropertyConfig.INDEXING_TYPE_SIMILARITY)
   val contextEmbeddings: List<EmbeddingVector> = emptyList(),
-
-  /** Property metadata for the transportation. */
-  @DocumentProperty(indexNestedProperties = true) val providerMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val typeMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val transportationStatusMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val flightNumberMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val seatNumberMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val confirmationNumberMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val travelersMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val vehicleLicensePlateMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val departureMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val departureTerminalMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val departureGateMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val departureTimeMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val arrivalMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val arrivalTerminalMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val arrivalGateMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val arrivalTimeMetadata: PropertyMetadata? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val tag: String? = null,
+  @StringProperty val deeplinks: List<String> = emptyList(),
+  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE)
+  val lastUpdateTimeMs: Long? = null,
 ) {
-  public companion object {
+  companion object {
     /** The event is cancelled. */
-    public const val TRANSPORTATION_STATUS_CANCELLED = "CANCELLED"
+    const val TRANSPORTATION_STATUS_CANCELLED = "CANCELLED"
     /** The event is rescheduled. */
-    public const val TRANSPORTATION_STATUS_RESCHEDULED = "RESCHEDULED"
+    const val TRANSPORTATION_STATUS_RESCHEDULED = "RESCHEDULED"
     /** The event is active. */
-    public const val TRANSPORTATION_STATUS_ACTIVE = "ACTIVE"
+    const val TRANSPORTATION_STATUS_ACTIVE = "ACTIVE"
     /** The event is completed. */
-    public const val TRANSPORTATION_STATUS_COMPLETED = "COMPLETED"
+    const val TRANSPORTATION_STATUS_COMPLETED = "COMPLETED"
     /** The event is travel for someone other than the user. */
-    public const val TRANSPORTATION_STATUS_NON_USER_TRAVEL = "NON_USER_TRAVEL"
+    const val TRANSPORTATION_STATUS_NON_USER_TRAVEL = "NON_USER_TRAVEL"
 
     /** The status of an event. */
     @Retention(AnnotationRetention.SOURCE)

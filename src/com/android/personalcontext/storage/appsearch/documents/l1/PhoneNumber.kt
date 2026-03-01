@@ -19,9 +19,8 @@ import androidx.annotation.StringDef
 import androidx.appsearch.annotation.Document
 import androidx.appsearch.annotation.Document.StringProperty
 import androidx.appsearch.app.AppSearchSchema.StringPropertyConfig
-import java.util.Objects
 
-/** A phone number of a person. */
+/** A phone number document. */
 @Document
 data class PhoneNumber(
   @Document.Id val id: String,
@@ -34,7 +33,7 @@ data class PhoneNumber(
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
   val type: String,
   /** The custom type of the phone number. Set when [type] is [PHONE_NUMBER_TYPE_CUSTOM]. */
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
   val customType: String? = null,
 ) {
   public companion object {

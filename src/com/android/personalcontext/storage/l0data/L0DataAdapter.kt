@@ -17,6 +17,7 @@
 package com.android.personalcontext.storage.l0data
 
 import com.android.personalcontext.storage.appsearch.L0GenericDocument
+import com.android.personalcontext.storage.appsearch.documents.l0.Contact
 import com.android.personalcontext.storage.appsearch.documents.l0.EmailMessage
 import com.android.personalcontext.storage.appsearch.documents.l0.Message
 import com.android.personalcontext.storage.config.DataSource
@@ -32,6 +33,8 @@ object L0DataAdapter {
                     EmailL0Data(doc.toDocumentClass(EmailMessage::class.java), isPreloaded)
                 DataSource.MESSAGE ->
                     MessageL0Data(doc.toDocumentClass(Message::class.java), isPreloaded)
+                DataSource.CONTACT ->
+                    ContactL0Data(doc.toDocumentClass(Contact::class.java), isPreloaded)
                 else -> null
             }
         }

@@ -25,8 +25,6 @@ import androidx.appsearch.app.AppSearchSchema.EmbeddingPropertyConfig
 import androidx.appsearch.app.AppSearchSchema.LongPropertyConfig
 import androidx.appsearch.app.AppSearchSchema.StringPropertyConfig
 import androidx.appsearch.app.EmbeddingVector
-import java.util.Arrays
-import java.util.Objects
 
 /** A reservation entity. */
 @Document
@@ -34,41 +32,46 @@ data class Reservation(
   @Document.Id val id: String,
   @Document.Namespace val namespace: String,
 
-  /** The display name of the reservation. */
+  /** Context */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES) val name: String,
-  /** The display name of the reservation. */
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS) val type: String,
-  @DocumentProperty(indexableNestedPropertiesList = ["organization"])
-  val business: Business? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES) val type: String,
   @ReservationStatus
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
   val reservationStatus: String? = null,
-  @ReservationEnvironment
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
-  val environment: String? = null,
-  @StringProperty val seatNumber: String? = null,
-  @StringProperty val confirmationNumber: String? = null,
+
+  /** Provider */
+  @DocumentProperty(indexableNestedPropertiesList = ["name", "phoneNumbers"])
+  val business: Business? = null,
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
   val platform: String? = null,
-  // just startDate: DateTime serializable in AppFunctions event
-  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE) val startDate: Long,
-  // just endDate: DateTime serializable in AppFunctions event
-  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE) val endDate: Long,
-  @DocumentProperty(indexableNestedPropertiesList = ["name", "address"])
-  val startLocation: Location? = null,
-  @DocumentProperty(indexableNestedPropertiesList = ["name", "address"])
-  val endLocation: Location? = null,
-  /** The phone numbers of the reservation. */
-  @DocumentProperty(indexNestedProperties = true) val phoneNumbers: List<PhoneNumber> = emptyList(),
-  /** The email addresses of the reservation. */
-  @DocumentProperty(indexNestedProperties = true)
-  val emailAddresses: List<EmailAddress> = emptyList(),
-  @DocumentProperty(indexableNestedPropertiesList = ["displayName"])
-  val reservationHolder: Person? = null,
-  @DocumentProperty(indexableNestedPropertiesList = ["value"]) val price: CurrencyUnit? = null,
-  @LongProperty val groupSize: Long? = null,
 
-  /** Summary and context data for the reservation. */
+  /** Timing */
+  @DocumentProperty(indexNestedProperties = true) val startDateTime: DateTime? = null,
+  @DocumentProperty(indexNestedProperties = true) val endDateTime: DateTime? = null,
+
+  /** Details */
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS)
+  val confirmationNumber: String? = null,
+  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE) val groupSize: Long? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val roomAssignment: String? = null,
+  @DocumentProperty() val price: CurrencyUnit? = null,
+  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE)
+  val hotelNights: Long? = null,
+
+  /** Location */
+  @DocumentProperty(indexableNestedPropertiesList = ["name", "alias"]) val venue: Location? = null,
+
+  /** Contact */
+  @DocumentProperty(indexNestedProperties = true) val contactPhone: PhoneNumber? = null,
+  @DocumentProperty(indexNestedProperties = true) val contactEmail: EmailAddress? = null,
+
+  /** Guest */
+  @DocumentProperty() val holder: Person? = null,
+  @DocumentProperty(indexableNestedPropertiesList = ["fullName", "phoneNumber", "email"])
+  val participantList: List<Person> = emptyList(),
+
+  /** Summary and context data */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
   val summary: String? = null,
   @EmbeddingProperty(indexingType = EmbeddingPropertyConfig.INDEXING_TYPE_SIMILARITY)
@@ -76,59 +79,20 @@ data class Reservation(
   @StringProperty val contextSnippets: List<String> = emptyList(),
   @EmbeddingProperty(indexingType = EmbeddingPropertyConfig.INDEXING_TYPE_SIMILARITY)
   val contextEmbeddings: List<EmbeddingVector> = emptyList(),
-
-  /** Property metadata for the reservation. */
-  @DocumentProperty(indexNestedProperties = true) val nameMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val typeMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val businessMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val reservationStatusMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val environmentMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val seatNumberMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val confirmationNumberMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val platformMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val startDateMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val endDateMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val startLocationMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val endLocationMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val phoneNumbersMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val emailAddressesMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true)
-  val reservationHolderMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val priceMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val groupSizeMetadata: PropertyMetadata? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val tag: String? = null,
+  @StringProperty val deeplinks: List<String> = emptyList(),
+  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE)
+  val lastUpdateTimeMs: Long? = null,
 ) {
   public companion object {
-    /** The event is an outdoor event. */
-    public const val RESERVATION_ENVIRONMENT_OUTDOOR = "OUTDOOR"
-    /** The event is an indoor event. */
-    public const val RESERVATION_ENVIRONMENT_INDOOR = "INDOOR"
-    /** The event's environment does not fit into any other predefined categories. */
-    public const val RESERVATION_ENVIRONMENT_OTHER = "OTHER"
 
-    /** The environment of an event. */
-    @Retention(AnnotationRetention.SOURCE)
-    @StringDef(
-      RESERVATION_ENVIRONMENT_OUTDOOR,
-      RESERVATION_ENVIRONMENT_INDOOR,
-      RESERVATION_ENVIRONMENT_OTHER,
-    )
-    internal annotation class ReservationEnvironment
-
-    /** The event is cancelled. */
+    /** Reservation status enum */
     public const val RESERVATION_STATUS_CANCELLED = "CANCELLED"
-    /** The event is rescheduled. */
     public const val RESERVATION_STATUS_RESCHEDULED = "RESCHEDULED"
-    /** The event is active. */
     public const val RESERVATION_STATUS_ACTIVE = "ACTIVE"
-    /** The event is completed. */
     public const val RESERVATION_STATUS_COMPLETED = "COMPLETED"
 
-    /** The status of an event. */
     @Retention(AnnotationRetention.SOURCE)
     @StringDef(
       RESERVATION_STATUS_CANCELLED,

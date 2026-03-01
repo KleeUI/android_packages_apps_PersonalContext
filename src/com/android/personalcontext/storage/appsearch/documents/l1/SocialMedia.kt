@@ -15,10 +15,7 @@
  */
 package com.android.personalcontext.storage.appsearch.documents.l1
 
-import android.net.Uri
-import androidx.annotation.StringDef
 import androidx.appsearch.annotation.Document
-import androidx.appsearch.annotation.Document.BooleanProperty
 import androidx.appsearch.annotation.Document.DocumentProperty
 import androidx.appsearch.annotation.Document.EmbeddingProperty
 import androidx.appsearch.annotation.Document.LongProperty
@@ -27,18 +24,15 @@ import androidx.appsearch.app.AppSearchSchema.EmbeddingPropertyConfig
 import androidx.appsearch.app.AppSearchSchema.LongPropertyConfig
 import androidx.appsearch.app.AppSearchSchema.StringPropertyConfig
 import androidx.appsearch.app.EmbeddingVector
-import java.util.Arrays
-import java.util.Objects
 
 /** A social media entity. */
 @Document
 data class SocialMedia(
   @Document.Id val id: String,
   @Document.Namespace val namespace: String,
-  @DocumentProperty(indexNestedProperties = true) val accounts: List<Account> = emptyList(),
-  /** The name of the service providing this social media service. */
-  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
-  val service: String? = null,
+
+  /** Account */
+  @DocumentProperty(indexNestedProperties = true) val account: Account? = null,
 
   /** Summary and context data for the social media. */
   @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
@@ -48,8 +42,9 @@ data class SocialMedia(
   @StringProperty val contextSnippets: List<String> = emptyList(),
   @EmbeddingProperty(indexingType = EmbeddingPropertyConfig.INDEXING_TYPE_SIMILARITY)
   val contextEmbeddings: List<EmbeddingVector> = emptyList(),
-
-  /** Property metadata for the social media. */
-  @DocumentProperty(indexNestedProperties = true) val accountsMetadata: PropertyMetadata? = null,
-  @DocumentProperty(indexNestedProperties = true) val serviceMetadata: PropertyMetadata? = null,
+  @StringProperty(indexingType = StringPropertyConfig.INDEXING_TYPE_PREFIXES)
+  val tag: String? = null,
+  @StringProperty val deeplinks: List<String> = emptyList(),
+  @LongProperty(indexingType = LongPropertyConfig.INDEXING_TYPE_RANGE)
+  val lastUpdateTimeMs: Long? = null,
 ) {}
