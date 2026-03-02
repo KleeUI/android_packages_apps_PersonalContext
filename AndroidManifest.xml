@@ -64,16 +64,6 @@
             </intent-filter>
         </service>
 
-        <service
-            android:name=".understander.InitializationUnderstanderService"
-            android:enabled="true"
-            android:exported="true"
-            android:permission="android.permission.BIND_CONTEXT_COMPONENT_SERVICE">
-            <intent-filter>
-                <action android:name="android.service.personalcontext.UnderstanderService" />
-            </intent-filter>
-        </service>
-
         <!-- Don't initialise WorkManager by default at startup -->
         <provider
             android:name="androidx.startup.InitializationProvider"

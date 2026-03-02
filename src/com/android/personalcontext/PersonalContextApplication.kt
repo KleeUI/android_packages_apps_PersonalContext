@@ -17,20 +17,25 @@
 package com.android.personalcontext
 
 import android.app.Application
+import android.util.Log
 import androidx.work.Configuration
 import com.android.personalcontext.app.receiver.InitializationReceiver
+import com.android.personalcontext.dagger.BackgroundExecutor
 import com.android.personalcontext.model.service.ModelDownloadWorkerFactory
+import com.android.personalcontext.model.service.OsiModelService
+import com.android.personalcontext.shared.PreloadModelsRequestsProvider
 import com.android.personalcontext.understander.ChatUnderstanderService
 import com.android.personalcontext.understander.ContextMenuUnderstanderService
-import com.android.personalcontext.understander.InitializationUnderstanderService
 import com.android.personalcontext.understander.NotificationUnderstanderService
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 /** Interface for the application components that support injection of services. */
 interface ApplicationComponent {
-    fun inject(service: ChatUnderstanderService)
+    fun inject(application: PersonalContextApplication)
 
-    fun inject(service: InitializationUnderstanderService)
+    fun inject(service: ChatUnderstanderService)
 
     fun inject(service: NotificationUnderstanderService)
 
@@ -45,9 +50,22 @@ interface ApplicationComponent {
 open class PersonalContextApplication : Application(), Configuration.Provider {
 
     @Inject lateinit var workerFactory: ModelDownloadWorkerFactory
+    @Inject lateinit var modelService: OsiModelService
+    @Inject lateinit var preloadModelsRequestsProvider: PreloadModelsRequestsProvider
+    @Inject @BackgroundExecutor lateinit var backgroundScope: CoroutineScope
 
     open val applicationComponent: ApplicationComponent by lazy {
         DaggerPersonalContextApplicationComponent.factory().create(this)
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        applicationComponent.inject(this)
+
+        Log.i(TAG, "Triggering model download.")
+        backgroundScope.launch {
+            modelService.downloadModels(preloadModelsRequestsProvider.getDownloadModelsRequest())
+        }
     }
 
     override val workManagerConfiguration: Configuration
@@ -55,4 +73,8 @@ open class PersonalContextApplication : Application(), Configuration.Provider {
             Configuration.Builder()
                 .setWorkerFactory(applicationComponent.getWorkerFactory())
                 .build()
+
+    private companion object {
+        const val TAG = "PersonalContextApplication"
+    }
 }
