@@ -120,8 +120,8 @@ internal constructor(
             NOTIFICATIONS_MAGIC_ACTIONS_TASK_NAME,
             requiredEvents =
                 setOf(
-                    INTENT_CLASSIFICATION_TASK_COMPLETE_EVENT_KEY,
-                    MAGIC_RECALL_TASK_RETRIEVAL_EVENT_KEY, // TODO: debug this event emit
+                    INTENT_CLASSIFICATION_TASK_COMPLETE_EVENT_KEY
+                    // MAGIC_RECALL_TASK_RETRIEVAL_EVENT_KEY, // TODO(jiuyu): b/489183285
                 ),
             onTaskCreate = { sessionResults ->
                 val intentClassificationResult =
@@ -261,8 +261,8 @@ internal constructor(
             SessionEventKey.SessionTaskCompleteEventKey(
                 taskName = NOTIFICATIONS_INTENT_CLASSIFICATION_TASK_NAME
             )
-        val MAGIC_RECALL_TASK_RETRIEVAL_EVENT_KEY =
-            SessionEventKey.SessionExternalEventKey(MemoryRetrievalTaskEvent::class.java)
+        //  val MAGIC_RECALL_TASK_RETRIEVAL_EVENT_KEY =
+        //      SessionEventKey.SessionExternalEventKey(MemoryRetrievalTaskEvent::class.java)
 
         const val ANDROID_MESSAGES_PACKAGE_NAME = "com.google.android.apps.messaging"
     }
