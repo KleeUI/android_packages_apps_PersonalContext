@@ -20,9 +20,9 @@ import android.app.Application
 import androidx.work.Configuration
 import com.android.personalcontext.model.service.ModelDownloadWorkerFactory
 import com.android.personalcontext.understander.ChatUnderstanderService
+import com.android.personalcontext.understander.ContextMenuUnderstanderService
 import com.android.personalcontext.understander.InitializationUnderstanderService
 import com.android.personalcontext.understander.NotificationUnderstanderService
-import com.android.personalcontext.understander.TextClassifierUnderstanderService
 import javax.inject.Inject
 
 /** Interface for the application components that support injection of services. */
@@ -33,7 +33,7 @@ interface ApplicationComponent {
 
     fun inject(service: NotificationUnderstanderService)
 
-    fun inject(service: TextClassifierUnderstanderService)
+    fun inject(service: ContextMenuUnderstanderService)
 
     fun getWorkerFactory(): ModelDownloadWorkerFactory
 }
