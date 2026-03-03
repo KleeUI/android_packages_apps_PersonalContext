@@ -40,6 +40,8 @@ java_defaults {
     optimize: {
         enabled: true,
         optimize: true,
+        proguard_flags_files: ["proguard.flags"],
+        ignore_warnings: false,
     },
     kotlincflags: ["-Xjvm-default=all"],
     plugins: ["dagger2-compiler"],
