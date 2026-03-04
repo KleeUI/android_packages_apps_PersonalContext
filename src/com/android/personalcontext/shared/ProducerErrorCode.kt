@@ -27,6 +27,7 @@ enum class ProducerErrorCode(override val message: String) : IProducerErrorCode 
     CANCELED("Canceled"),
     FAILED("Failed"),
     INVALID("Invalid"),
+    UNHANDLED_CONVERTER("Converter for namespace not implemented"),
     FAILED_TO_RUN_SAFETY_CHECK("Failed to run safety check"),
     OUT_OF_BUDGET("travel plan is too expensive"),
     INVALID_FLIGHT_PRICE("Flight price is invalid"),
