@@ -23,7 +23,7 @@ import com.android.personalcontext.search.MemorySearchResult
 import com.android.personalcontext.search.magicrecall.MagicRecallRetrievalNodesStatus
 import com.android.personalcontext.search.magicrecall.MagicRecallRetrievalResponse
 import com.android.personalcontext.shared.ProducerType
-import com.android.personalcontext.storage.common.MemoryData
+import com.android.personalcontext.storage.L1Data
 import com.android.personalcontext.storage.common.MemoryEntityData
 import com.android.personalcontext.task.LoggableProducerInput
 import com.android.personalcontext.task.LoggableProducerOutput
@@ -31,7 +31,7 @@ import javax.inject.Inject
 
 data class MagicRecallResponseConverterProducerInput(
   val magicRecallResults: List<MemorySearchResult>,
-  val memoryDataList: List<ScoredDocument<MemoryData>>,
+  val l1DataList: List<ScoredDocument<L1Data>>,
   val memoryEntityDataList: List<ScoredDocument<MemoryEntityData>>,
   val skipEntityRetrieval: Boolean,
   val nodeStatus: MagicRecallRetrievalNodesStatus,

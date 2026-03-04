@@ -34,7 +34,6 @@ import com.android.personalcontext.storage.appsearch.documents.MemoryEntityDocum
 import com.android.personalcontext.storage.appsearch.documents.MemoryMetadata
 import com.android.personalcontext.storage.appsearch.documents.MemoryWrapperDocument
 import com.android.personalcontext.storage.common.MemoryConverter.toWrapperDocument
-import com.android.personalcontext.storage.common.MemoryData
 import com.android.personalcontext.storage.common.MemoryEntityData
 import com.android.personalcontext.storage.config.DataSource
 import com.android.personalcontext.systrace.SysTraceConstants
@@ -304,12 +303,7 @@ internal constructor(
             memoryResults.take(querySpec.maxMemoryNumber).map {
                 Log.d(TAG, "matchInfos: ${it.matchInfos}")
                 MemoryResult(
-                    memoryData =
-                        MemoryData(
-                            id = it.getGenericDocument().getId(),
-                            sourceDataType = DataSource.UNKNOWN,
-                            memoryContent = L1AppSearchData(it.getGenericDocument()),
-                        ),
+                    l1Data = L1AppSearchData(it.getGenericDocument()),
                     // TODO: fillEmbeddings
                     score = it.rankingSignal,
                     textMatchScore = it.informationalRankingSignals[0],
