@@ -18,6 +18,7 @@ package com.android.personalcontext
 
 import android.app.Application
 import androidx.work.Configuration
+import com.android.personalcontext.app.receiver.InitializationReceiver
 import com.android.personalcontext.model.service.ModelDownloadWorkerFactory
 import com.android.personalcontext.understander.ChatUnderstanderService
 import com.android.personalcontext.understander.InitializationUnderstanderService
@@ -34,6 +35,8 @@ interface ApplicationComponent {
     fun inject(service: NotificationUnderstanderService)
 
     fun inject(service: TextClassifierUnderstanderService)
+
+    fun inject(receiver: InitializationReceiver)
 
     fun getWorkerFactory(): ModelDownloadWorkerFactory
 }
