@@ -23,6 +23,7 @@ import android.app.usage.UsageStats
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.graphics.drawable.Icon
@@ -32,6 +33,7 @@ import android.service.personalcontext.insight.ActionableInsight
 import android.service.personalcontext.insight.InsightActionDetails
 import android.service.personalcontext.insight.InsightDisplayDetails
 import android.util.Log
+import com.android.personalcontext.R
 import com.android.personalcontext.attribution.proto.AttributionChipData
 import com.android.personalcontext.attribution.proto.AttributionDialogData
 import com.android.personalcontext.common.proto.SessionResultsProto.SuggestionMetadata
@@ -350,11 +352,26 @@ private fun ActionData.toActionableInsight(
     }
 }
 
-internal fun iconFromResolveInfo(resolveInfo: ResolveInfo): Icon =
-    Icon.createWithResource(
+internal fun iconFromResolveInfo(resolveInfo: ResolveInfo, ctx: Context): Icon {
+    // Use a default label for the action chip when the resolve info isn't finalized.
+    if (
+        resolveInfo.isCrossProfileIntentForwarderActivity ||
+            resolveInfo.activityInfo.isResolverActivity()
+    ) {
+        Icon.createWithResource(ctx, R.drawable.magic_cue_icon)
+    }
+
+    return Icon.createWithResource(
         resolveInfo.activityInfo.packageName,
         resolveInfo.activityInfo.iconResource,
     )
+}
+
+private fun ActivityInfo.isResolverActivity(): Boolean {
+    // This happens when the default app is not set and the intent is resolved to the
+    // ResolverActivity which lets the user choose the app.
+    return packageName == "android" && name == "com.android.internal.app.ResolverActivity"
+}
 
 /**
  * Wrapper data class for the parameters required to execute an [Action]. This enforces uses of the

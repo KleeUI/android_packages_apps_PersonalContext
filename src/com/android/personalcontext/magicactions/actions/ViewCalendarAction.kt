@@ -73,7 +73,7 @@ class ViewCalendarAction(
             Log.d(TAG, "No matching Calendar app found")
             return null
         }
-        val icon = iconFromResolveInfo(bestMatchResolveInfo)
+        val icon = iconFromResolveInfo(bestMatchResolveInfo, appContext)
 
         if (
             checkAppUsage &&

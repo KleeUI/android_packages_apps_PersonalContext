@@ -101,7 +101,7 @@ class CreateCalendarEventAction(
             Log.d(TAG, "Unable to find matching app to handle Calendar action")
             return null
         }
-        val icon = iconFromResolveInfo(bestMatchResolveInfo)
+        val icon = iconFromResolveInfo(bestMatchResolveInfo, appContext)
 
         if (
             checkAppUsage &&

@@ -57,7 +57,7 @@ class SharePhotoAction(override val appContext: Context) : Action() {
             Log.d(TAG, "Matching Photos app not found")
             return null
         }
-        val icon = iconFromResolveInfo(bestMatchResolveInfo)
+        val icon = iconFromResolveInfo(bestMatchResolveInfo, appContext)
 
         val title = appContext.getString(R.string.share_photo_title)
         val sharePhotosAppName =
