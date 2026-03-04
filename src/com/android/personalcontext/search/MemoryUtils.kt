@@ -24,9 +24,7 @@ import com.android.personalcontext.shared.proto.EntityCategoryProto.MemoryEntity
 import com.android.personalcontext.shared.proto.EntityTypeProto.EntityTypeFilter
 import com.android.personalcontext.shared.proto.EntityTypeProto.MemoryEntityType.EntityType
 import com.android.personalcontext.shared.proto.IntentDataTypeProto.IntentDataTypeMessage.IntentDataType
-import com.android.personalcontext.storage.common.MemoryData
 import com.android.personalcontext.storage.common.MemoryEntityData
-import com.android.personalcontext.storage.common.MemoryWrapperData
 import com.android.personalcontext.storage.proto.GenericDatetimeProto.GenericDatetimeGranularity
 import com.android.personalcontext.storage.proto.MemoryProto.TimeRange
 import java.util.Collections.emptyList

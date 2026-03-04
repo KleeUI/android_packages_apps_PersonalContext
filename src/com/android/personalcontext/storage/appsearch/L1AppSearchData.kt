@@ -22,6 +22,11 @@ import androidx.appsearch.app.GenericDocument
 import android.util.Log
 
 class L1AppSearchData(private val genericDocument: GenericDocument) : L1Data {
+  override val id: String = genericDocument.getId()
+  override val sourceNamespace: String? = genericDocument.getNamespace()
+  override val memoryTimeMs: Long? = genericDocument.getPropertyLong("lastUpdateTimeMs")
+  override val summary: String? = genericDocument.getPropertyString("summary")
+
   override fun getField(fieldName: String): String? {
     return genericDocument.getPropertyString(fieldName)
   }
