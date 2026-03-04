@@ -46,6 +46,8 @@ import java.time.Instant
 import java.util.Date
 import kotlinx.coroutines.withTimeoutOrNull
 
+private const val TAG = "OSIAction"
+
 /** Represents a specific Android [Intent] required to execute an action. */
 sealed class Action {
     protected abstract val appContext: Context
@@ -163,7 +165,6 @@ sealed class Action {
             "com.android.personalcontext.magicactions.MagicActionsTrampolineActivity"
         val DEFAULT_APP_USAGE_DURATION: Duration = Duration.ofDays(14)
         private const val QUERY_USAGE_STATS_MANAGER_TIMEOUT_MILLIS = 50L
-        const val TAG = "Action"
     }
 }
 
@@ -320,13 +321,19 @@ private fun ActionData.toActionableInsight(
     context: Context,
     hint: PublishedContextHint,
 ): ActionableInsight {
+    Log.i(TAG, "text=$text")
+    Log.i(TAG, "actionType=$actionType")
     val insightActionDetails =
         with(InsightActionDetails.Builder()) {
-            if (remoteAction != null) setRemoteAction(remoteAction)
-            else
+            if (remoteAction != null) {
+                Log.i(TAG, "remoteAction=$remoteAction")
+                setRemoteAction(remoteAction)
+            } else {
+                Log.i(TAG, "intent=$intent")
                 setPendingIntent(
                     PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
                 )
+            }
             build()
         }
 
