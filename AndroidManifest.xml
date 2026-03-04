@@ -24,6 +24,7 @@
     <uses-permission android:name="android.permission.USE_ON_DEVICE_INTELLIGENCE"/>
     <!-- TODO(b/487602794): Pre-grant this as part of system image -->
     <uses-permission android:name="android.permission.READ_CONTACTS"/>
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
 
     <application
         android:label="Personal Context"
