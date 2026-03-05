@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -40,11 +42,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 fun ChatCujScreen(viewModel: ChatCujViewModel = viewModel()) {
 
     var inputText by remember { mutableStateOf("") }
-    val magicRecallResult by viewModel.magicRecallResult.collectAsState()
+    val chatMRResult by viewModel.chatMRResult.collectAsState()
+    val chatMAResult by viewModel.chatMAResult.collectAsState()
     val notificationResult by viewModel.notificationResult.collectAsState()
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
+        modifier = Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.Start,
     ) {
         OutlinedTextField(
@@ -56,18 +59,22 @@ fun ChatCujScreen(viewModel: ChatCujViewModel = viewModel()) {
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Button(onClick = { viewModel.onMagicRecallClicked(inputText) }) {
+        Button(onClick = { viewModel.onChatMRClicked(inputText) }) {
             Text("Trigger Magic Recall from Chat")
         }
-        magicRecallResult?.let { result ->
+        chatMRResult?.let { result ->
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = "MR result=${result.response.temp}")
+            Text(text = "MR result=$result")
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Button(onClick = { viewModel.onMagicActionClicked() }) {
+        Button(onClick = { viewModel.onChatMAClicked(inputText) }) {
             Text("Trigger Magic Action from Chat")
+        }
+        chatMAResult?.let { result ->
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(text = "MA result=$result")
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -78,12 +85,12 @@ fun ChatCujScreen(viewModel: ChatCujViewModel = viewModel()) {
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Button(onClick = { viewModel.onNotificationMAClicked() }) {
+        Button(onClick = { viewModel.onNotificationMAClicked(inputText) }) {
             Text("Trigger Magic Action from Notification")
         }
         notificationResult?.let { result ->
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = "Notification result=${result.toString()}")
+            Text(text = "Notification result=$result")
         }
     }
 }
