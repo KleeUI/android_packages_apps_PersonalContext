@@ -50,6 +50,7 @@ import com.android.personalcontext.task.document.DocumentManagerModule as TaskDo
 import com.android.personalcontext.task.logger.TaskLogDispatcherModule
 import com.android.personalcontext.task.processor.factory.ProdProcessorFactoryModule
 import com.android.personalcontext.task.producer.magicactions.ProducerModule as MagicActionsProducerModule
+import com.android.personalcontext.task.producer.memorygeneration.ProducerModule as MemoryGenerationProducerModule
 import com.android.personalcontext.task.producer.model.ProducerModule as ModelProducerModule
 import com.android.personalcontext.task.producer.rag.ProducerModule as RagProducerModule
 import com.android.personalcontext.task.producer.retrieval.ProducerModule as RetrievalProducerModule
@@ -87,6 +88,7 @@ import javax.inject.Singleton
             ProdProcessorFactoryModule::class,
             ProducerCacheManagerModule::class,
             ProducerCacheModule::class,
+            MemoryGenerationProducerModule::class,
             RagProducerModule::class,
             RetrievalProducerModule::class,
             SearchAgentModule::class,

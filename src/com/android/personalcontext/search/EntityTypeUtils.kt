@@ -149,4 +149,28 @@ object EntityTypeUtils {
         getEntityTypesInTypes(setOf(IntentDataType.LOCATION_NAME, IntentDataType.ADDRESS))
 
     fun allUrlEntityTypes(): Set<EntityType> = getEntityTypesInTypes(setOf(IntentDataType.URL))
+
+    /** Get [EntityType] from the string, or [EntityType.ENTITY_TYPE_UNKNOWN] for invalid input. */
+    fun getNonNullEntityType(entityTypeString: String?): EntityType =
+        getEntityTypeValue(entityTypeString) ?: EntityType.ENTITY_TYPE_UNKNOWN
+
+    /**
+     * The list of entity types set to containsPii if the L1 memory is identified as contains PII.
+     */
+    val CONTAINS_PII_ENTITY_TYPES: Set<EntityType> =
+        setOf(
+            EntityType.PERSON_NAME,
+            EntityType.PERSON_ADDRESS,
+            EntityType.PAYMENT_CARD_NUMBER,
+            EntityType.PERSON_PHONE,
+            EntityType.PERSON_BIRTHDAY,
+            EntityType.LOCATION_NAME,
+            EntityType.PERSON_EMAIL,
+            EntityType.PERSON_ID_NUMBER,
+            EntityType.PERSON_DRIVERS_LICENSE_NUMBER,
+            EntityType.PAYMENT_CARD_CVV,
+            EntityType.SOCIAL_MEDIA_ACCOUNT_NAME,
+            EntityType.EVENT_NAME,
+            EntityType.EVENT_LOCATION,
+        )
 }

@@ -23,9 +23,12 @@ import com.android.personalcontext.search.proto.SearchConfigsProto.SemanticSearc
 import com.android.personalcontext.shared.proto.DateTimeProto.DateTime
 import com.android.personalcontext.shared.proto.EntityTypeProto.EntityTypeFilter
 import com.android.personalcontext.storage.L1Data
+import com.android.personalcontext.storage.appsearch.documents.l0.Message
 import com.android.personalcontext.storage.common.MemoryEntityData
 import com.android.personalcontext.storage.common.MemoryWrapperData
 import com.android.personalcontext.storage.config.DataSource
+import com.android.personalcontext.storage.l0data.L0Data
+import com.android.personalcontext.storage.l0data.MessageL0Data
 import com.android.personalcontext.storage.proto.GenericDatetimeProto.GenericDatetime
 import com.android.personalcontext.storage.proto.UserInteractionKtProto.SourceData
 
@@ -147,7 +150,10 @@ data class PostProcessMemoryResultsRequest(
 )
 
 // The source L0 data for the memory. Only one of the fields will be set.
-data class SourceL0Data(val unused: String? = null) {
+data class SourceL0Data(val l0Data: L0Data? = null) {
+    val message: Message?
+        get() = (l0Data as? MessageL0Data)?.document
+
     // TODO: Implement
     /** Returns the source data for logging. */
     fun getCandidateSourceData(): SourceData = SourceData.getDefaultInstance()

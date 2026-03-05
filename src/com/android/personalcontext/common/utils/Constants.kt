@@ -49,4 +49,14 @@ object Constants {
     // Shim Legacy Icing data now share the same namespace, but different schema names.
     const val LEGACY_ICING_NAMESPACE = "legacy_icing"
     const val LEGACY_ICING_DB_NAME = "legacyIcingGlobalDb"
+
+    /**
+     * Returns whether an L1 memory is preloaded with specified L0 data. These preloaded L1 memory
+     * will not be dropped during memory sync. These L1 memory's source ids should be prefixed with
+     * PRELOAD_L0_ID_, and should also have their linked L0 data preloaded with the corresponding id
+     * and source type.
+     *
+     * This is a workaround to test retrieval CUJs without running MG.
+     */
+    fun isPreloadWithL0(sourceDataId: String): Boolean = sourceDataId.startsWith("PRELOAD_L0_ID_")
 }

@@ -78,5 +78,5 @@ data class MemoryGenerationConfig(
 object MemoryGenerationFlags {
     // Enabled data sources for OSI syncer.
     val DEFAULT_ENABLED_DATA_SOURCES: Set<DataSource> =
-        setOf(DataSource.UNKNOWN, DataSource.EMAIL, DataSource.MESSAGE, DataSource.CONTACT)
+        setOf(DataSource.MESSAGE, DataSource.CONTACT)
 }

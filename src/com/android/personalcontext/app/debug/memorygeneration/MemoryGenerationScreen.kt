@@ -36,6 +36,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -47,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.android.personalcontext.memorygeneration.annotators.DocumentSnapshotDiff
 import com.android.personalcontext.memorygeneration.annotators.L0DocAndL1Metadata
+import com.android.personalcontext.storage.config.DataSource
 
 @Composable
 fun MemoryGenerationScreen(viewModel: MemoryGenerationViewModel) {
@@ -109,16 +111,15 @@ fun AnnotatorOverallUi(state: MgUiState, viewModel: MemoryGenerationViewModel) {
                 isLoading = state.isLoading,
             )
         }
-        // TODO: Add functionality
-        //        Column(modifier = Modifier.weight(1f)) {
-        //            OutlinedButton(
-        //                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-        //                colors = ButtonDefaults.buttonColors(),
-        //                onClick = { viewModel.processAll() },
-        //            ) {
-        //                Text(text = state.value.getButtonTextForProcessAll(allDataSources = true))
-        //            }
-        //        }
+        Column(modifier = Modifier.weight(1f)) {
+            OutlinedButton(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                colors = ButtonDefaults.buttonColors(),
+                onClick = { viewModel.processAll(listOf(DataSource.CONTACT)) },
+            ) {
+                Text(text = "Process contacts")
+            }
+        }
     }
     Spacer(modifier = Modifier.height(8.dp))
 

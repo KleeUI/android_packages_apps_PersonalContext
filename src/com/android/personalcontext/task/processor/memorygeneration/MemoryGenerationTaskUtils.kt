@@ -18,6 +18,7 @@ package com.android.personalcontext.task.processor.memorygeneration
 
 import android.util.Log
 import com.android.personalcontext.common.task.SessionType
+import com.android.personalcontext.common.utils.Constants
 import com.android.personalcontext.common.utils.MgEntityData
 import com.android.personalcontext.common.utils.MgResultData
 import com.android.personalcontext.common.utils.TimeUtils
@@ -48,6 +49,9 @@ object MemoryGenerationTaskUtils {
                 is GenericMemoryGenerationTaskRequest -> {
                     SessionType.MEMORY_GENERATION_TEXT_MANUAL
                 }
+                is ConverterMemoryGenerationTaskRequest -> {
+                    SessionType.MEMORY_GENERATION_CONVERTER_MANUAL
+                }
                 else -> SessionType.UNKNOWN
             }
         } else {
@@ -56,6 +60,13 @@ object MemoryGenerationTaskUtils {
                     val l0DataKeys = taskRequest.l0DataKeys
                     when (l0DataKeys.first().dataSource()) {
                         DataSource.MESSAGE -> SessionType.MEMORY_GENERATION_TEXT_MESSAGE
+                        else -> SessionType.UNKNOWN
+                    }
+                }
+                is ConverterMemoryGenerationTaskRequest -> {
+                    val l0DataKeys = taskRequest.l0DataKeys
+                    when (l0DataKeys.first().dataSource()) {
+                        DataSource.CONTACT -> SessionType.MEMORY_GENERATION_CONVERTER_CONTACT
                         else -> SessionType.UNKNOWN
                     }
                 }
@@ -115,14 +126,24 @@ object MemoryGenerationTaskUtils {
      */
     fun buildMgTaskRequest(
         l0DataKey: L0DataKey,
+        l0Data: L0Data? = null,
         memoryId: String? = null,
         messageGroupIsOpening: Boolean = false,
     ): LoggableTaskRequest =
-        GenericMemoryGenerationTaskRequest(
-            listOf(l0DataKey),
-            memoryId = memoryId,
-            messageGroupIsOpening = messageGroupIsOpening,
-        )
+        when (l0DataKey.dataSource()) {
+            DataSource.CONTACT ->
+                ConverterMemoryGenerationTaskRequest(
+                    l0DataList = l0Data?.let { listOf(l0Data) } ?: listOf(),
+                    l0DataKeys = listOf(l0DataKey),
+                    memoryId = memoryId,
+                )
+            else ->
+                GenericMemoryGenerationTaskRequest(
+                    listOf(l0DataKey),
+                    memoryId = memoryId,
+                    messageGroupIsOpening = messageGroupIsOpening,
+                )
+        }
 
     /** Builds MG Task Request from given L0 data ID. Used only for debugging and evaluation. */
     fun buildMgTaskRequest(id: String, namespace: L0DataNamespace): LoggableTaskRequest? {
@@ -290,9 +311,9 @@ object MemoryGenerationTaskUtils {
         var multiRoundMg = false
         if (l0Docs.isEmpty()) return L1UpdateSignal(false, multiRoundMg)
         // Skip preloaded L1 memory, which is not expected to be updated.
-        //        if (Constants.isPreloadWithL0(l1Meta.getSourceDataId())) {
-        //            return L1UpdateSignal(false, multiRoundMg)
-        //        }
+        if (Constants.isPreloadWithL0(l1Meta.getSourceDataId())) {
+            return L1UpdateSignal(false, multiRoundMg)
+        }
         // If L0 data is changed, then L1 memory needs to be updated.
         if (isL0DataChanged(l0Docs, l1Meta)) {
             Log.i(TAG, String.format("L1 data changed: %s", l1Meta))

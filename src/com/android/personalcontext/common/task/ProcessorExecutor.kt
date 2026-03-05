@@ -558,6 +558,7 @@ internal constructor(
                                 validationResult =
                                     node.onComplete(
                                         processorContext + (node.nodeName to producerOutput),
+                                        documentManager,
                                         emitEventFn,
                                     ),
                                 recoveredFromCache = true,
@@ -605,6 +606,7 @@ internal constructor(
                                 validationResult =
                                     node.onComplete(
                                         processorContext + (node.nodeName to producerOutput),
+                                        documentManager,
                                         emitEventFn,
                                     ),
                                 recoveredFromCache = false,
