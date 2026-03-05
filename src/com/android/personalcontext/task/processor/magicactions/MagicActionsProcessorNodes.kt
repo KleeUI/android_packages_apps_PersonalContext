@@ -48,7 +48,9 @@ import com.android.personalcontext.task.producer.model.IntentKeywordExtractionPr
 import com.android.personalcontext.task.producer.model.IntentKeywordExtractionProducerOutputWrapper
 import com.android.personalcontext.task.producer.model.ModelWarmupProducerInput
 import com.android.personalcontext.task.producer.model.ResolutionRequest
+import com.android.personalcontext.task.producer.model.TextClassifierOutput
 import com.android.personalcontext.task.producer.model.TextClassifierProducerInput
+import com.android.personalcontext.task.producer.model.TextClassifierProducerOutput
 
 /** Object containing utility functions for processing magic action classification results. */
 internal object MagicActionsProcessorNodes {
@@ -676,9 +678,14 @@ internal object MagicActionsProcessorNodes {
     private fun ProcessorContext.toPersonalContextResponse():
         List<ActionParamExtractionProto.ActionParamExtractionResponse>? = null
 
-    // TODO(b/476271157): return actual TextClassifier response once the node is implemented.
     private fun ProcessorContext.toTextClassifierResponse():
-        List<ActionParamExtractionProto.ActionParamExtractionResponse>? = null
+        List<ActionParamExtractionProto.ActionParamExtractionResponse>? =
+        (TaskUtils.getProducerOutputOrNull<TextClassifierProducerOutput>(
+                    MAGIC_ACTIONS_TEXT_CLASSIFIER_PROCESSOR_NODE_NAME,
+                    this,
+                )
+                ?.output as? TextClassifierOutput.ActionParamExtractionResponse)
+            ?.responses
 
     private fun ProcessorContext.toParamExtractResponse() =
         TaskUtils.getRequiredProducerOutput<ActionParamExtractionProducerOutput>(
