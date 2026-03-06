@@ -28,4 +28,9 @@ interface ProducerModule {
     @IntoMap
     @LazyClassKey(LoadL0DataProducerInput::class)
     fun bindLoadL0DataProducer(producer: LoadL0DataProducer): Producer
+
+    @Binds
+    @IntoMap
+    @LazyClassKey(GenericConverterProducerInput::class)
+    fun bindGenericConverterProducer(producer: GenericConverterProducer): Producer
 }

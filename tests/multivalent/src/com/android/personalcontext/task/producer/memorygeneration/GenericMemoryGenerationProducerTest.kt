@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.task.producer
+package com.android.personalcontext.task.producer.memorygeneration
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry

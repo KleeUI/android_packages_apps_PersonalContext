@@ -15,6 +15,7 @@
  */
 package com.android.personalcontext.common.processor
 
+import com.android.personalcontext.common.document.CachedDocumentManager
 import com.android.personalcontext.common.producer.ProducerInput
 import com.android.personalcontext.common.task.EmitTaskEventFn
 
@@ -59,10 +60,11 @@ data class Node(
     override val requiredSignals: List<ProcessorSignal> = emptyList(),
     override val nullableSignals: List<ProcessorSignal> = emptyList(),
     val buildInput: suspend (ProcessorContext) -> ProducerInput,
-    val onComplete: suspend (ProcessorContext, EmitTaskEventFn) -> ValidationResult =
-    { _, _ ->
-        ValidationResult(NextStep.CONTINUE)
-    },
+    val onComplete:
+        suspend (ProcessorContext, CachedDocumentManager, EmitTaskEventFn) -> ValidationResult =
+        { _, _, _ ->
+            ValidationResult(NextStep.CONTINUE)
+        },
 ) : BaseNode {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true

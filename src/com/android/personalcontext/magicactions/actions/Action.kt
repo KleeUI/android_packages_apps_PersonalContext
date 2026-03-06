@@ -23,6 +23,7 @@ import android.app.usage.UsageStats
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.graphics.drawable.Icon
@@ -32,6 +33,7 @@ import android.service.personalcontext.insight.ActionableInsight
 import android.service.personalcontext.insight.InsightActionDetails
 import android.service.personalcontext.insight.InsightDisplayDetails
 import android.util.Log
+import com.android.personalcontext.R
 import com.android.personalcontext.attribution.proto.AttributionChipData
 import com.android.personalcontext.attribution.proto.AttributionDialogData
 import com.android.personalcontext.common.proto.SessionResultsProto.SuggestionMetadata
@@ -45,6 +47,8 @@ import java.time.Duration
 import java.time.Instant
 import java.util.Date
 import kotlinx.coroutines.withTimeoutOrNull
+
+private const val TAG = "OSIAction"
 
 /** Represents a specific Android [Intent] required to execute an action. */
 sealed class Action {
@@ -163,7 +167,6 @@ sealed class Action {
             "com.android.personalcontext.magicactions.MagicActionsTrampolineActivity"
         val DEFAULT_APP_USAGE_DURATION: Duration = Duration.ofDays(14)
         private const val QUERY_USAGE_STATS_MANAGER_TIMEOUT_MILLIS = 50L
-        const val TAG = "Action"
     }
 }
 
@@ -320,13 +323,19 @@ private fun ActionData.toActionableInsight(
     context: Context,
     hint: PublishedContextHint,
 ): ActionableInsight {
+    Log.i(TAG, "text=$text")
+    Log.i(TAG, "actionType=$actionType")
     val insightActionDetails =
         with(InsightActionDetails.Builder()) {
-            if (remoteAction != null) setRemoteAction(remoteAction)
-            else
+            if (remoteAction != null) {
+                Log.i(TAG, "remoteAction=$remoteAction")
+                setRemoteAction(remoteAction)
+            } else {
+                Log.i(TAG, "intent=$intent")
                 setPendingIntent(
                     PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
                 )
+            }
             build()
         }
 
@@ -343,11 +352,26 @@ private fun ActionData.toActionableInsight(
     }
 }
 
-internal fun iconFromResolveInfo(resolveInfo: ResolveInfo): Icon =
-    Icon.createWithResource(
+internal fun iconFromResolveInfo(resolveInfo: ResolveInfo, ctx: Context): Icon {
+    // Use a default label for the action chip when the resolve info isn't finalized.
+    if (
+        resolveInfo.isCrossProfileIntentForwarderActivity ||
+            resolveInfo.activityInfo.isResolverActivity()
+    ) {
+        Icon.createWithResource(ctx, R.drawable.magic_cue_icon)
+    }
+
+    return Icon.createWithResource(
         resolveInfo.activityInfo.packageName,
         resolveInfo.activityInfo.iconResource,
     )
+}
+
+private fun ActivityInfo.isResolverActivity(): Boolean {
+    // This happens when the default app is not set and the intent is resolved to the
+    // ResolverActivity which lets the user choose the app.
+    return packageName == "android" && name == "com.android.internal.app.ResolverActivity"
+}
 
 /**
  * Wrapper data class for the parameters required to execute an [Action]. This enforces uses of the

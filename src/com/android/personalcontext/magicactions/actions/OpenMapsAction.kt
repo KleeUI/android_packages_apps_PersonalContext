@@ -71,7 +71,7 @@ data class OpenMapsAction(
         if (bestMatchResolveInfo == null) {
             return null
         }
-        val icon = iconFromResolveInfo(bestMatchResolveInfo)
+        val icon = iconFromResolveInfo(bestMatchResolveInfo, appContext)
         val bestMatchAppName = bestMatchResolveInfo.loadLabel(appContext.packageManager).toString()
 
         val description = appContext.getString(R.string.open_map_description, bestMatchAppName)

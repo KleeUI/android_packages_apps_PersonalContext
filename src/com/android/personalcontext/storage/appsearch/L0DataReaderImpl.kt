@@ -74,17 +74,12 @@ internal constructor(
         }
 
         val results =
-            if (l0DataNamespace == L0DataNamespace.CONTACT) {
-                //                getPWMContactsByIds(ids)
-                emptyList()
-            } else {
-                getByIDsFromAppSearch(
-                    ids = ids,
-                    namespace = appSearchConfig.namespace,
-                    packageName = appSearchConfig.packageName,
-                    databaseName = getDatabaseName(l0DataNamespace, appSearchConfig.databaseName),
-                )
-            }
+            getByIDsFromAppSearch(
+                ids = ids,
+                namespace = appSearchConfig.namespace,
+                packageName = appSearchConfig.packageName,
+                databaseName = getDatabaseName(l0DataNamespace, appSearchConfig.databaseName),
+            )
 
         val joinedResults =
             if (l0DataNamespace == L0DataNamespace.MESSAGE) {

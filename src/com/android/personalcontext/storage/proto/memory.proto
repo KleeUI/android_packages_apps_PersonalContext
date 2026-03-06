@@ -116,7 +116,7 @@ message MemoryEntity {
   // build date object. The actual date time info of the entity is stored in
   // entity_info.generic_datetime.
   int64 entity_time_ms = 6;
-  bool contains_pii = 7;
+  optional bool contains_pii = 7;
 
   MemoryEntityInfo entity_info = 8;
 

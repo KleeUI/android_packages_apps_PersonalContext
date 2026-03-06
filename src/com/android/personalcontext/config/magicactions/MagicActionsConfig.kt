@@ -16,7 +16,6 @@
 
 package com.android.personalcontext.config.magicactions
 
-import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionType
 import java.time.Duration
 
 data class MagicActionsConfig(
@@ -61,29 +60,13 @@ data class MagicActionsConfig(
     val contextMenuGeminiActionsTextQueryAutoSubmitEnabled: Boolean = false,
     val bugleGeminiActionsTextQueryAutoSubmitEnabled: Boolean = false,
     val ambientCueGeminiActionsTextQueryAutoSubmitEnabled: Boolean = false,
-    val ambientCueExcludedMagicActionTypesFor1P: List<String> =
-        listOf(ActionType.ACTION_TYPE_SHARE_PHOTO.name),
-    val ambientCueExcludedMagicActionTypesFor3P: List<String> =
-        listOf(
-            ActionType.ACTION_TYPE_CALL.name,
-            ActionType.ACTION_TYPE_TEXT.name,
-            ActionType.ACTION_TYPE_SHARE_PHOTO.name,
-        ),
+    // Example: listOf(ActionType.ACTION_TYPE_SHARE_PHOTO.name)
+    val ambientCueExcludedMagicActionTypesFor1P: List<String> = emptyList(),
+    val ambientCueExcludedMagicActionTypesFor3P: List<String> = emptyList(),
     val bugleExcludedMagicActionTypes: List<String> = emptyList(),
-    val contextMenuExcludedMagicActionTypes: List<String> =
-        listOf(
-            ActionType.ACTION_TYPE_PLACE_RECOMMENDATION.name,
-            ActionType.ACTION_TYPE_SHARE_PHOTO.name,
-            ActionType.ACTION_TYPE_SEARCH_EMAIL.name,
-        ),
-    val notificationExcludedMagicActionTypesFor1P: List<String> =
-        listOf(ActionType.ACTION_TYPE_SHARE_PHOTO.name),
-    val notificationExcludedMagicActionTypesFor3P: List<String> =
-        listOf(
-            ActionType.ACTION_TYPE_SHARE_PHOTO.name,
-            ActionType.ACTION_TYPE_CALL.name,
-            ActionType.ACTION_TYPE_TEXT.name,
-        ),
+    val contextMenuExcludedMagicActionTypes: List<String> = emptyList(),
+    val notificationExcludedMagicActionTypesFor1P: List<String> = emptyList(),
+    val notificationExcludedMagicActionTypesFor3P: List<String> = emptyList(),
     val actionsSupportedLanguagesThreshold: List<String> = emptyList(),
     val enableMagicActionsChatFa: Boolean = false,
     /** If true, check app usage before showing magic actions. */

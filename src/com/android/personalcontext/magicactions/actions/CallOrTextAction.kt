@@ -95,7 +95,7 @@ class CallOrTextAction(
         if (bestMatchResolveInfo == null) {
             return null
         }
-        val icon = iconFromResolveInfo(bestMatchResolveInfo)
+        val icon = iconFromResolveInfo(bestMatchResolveInfo, appContext)
 
         // Set trampoline activity intent for PipelineType.TOKEN_INTENT.
         if (pipelineType == PipelineType.TOKEN_INTENT) {

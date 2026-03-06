@@ -76,7 +76,7 @@ data class OpenEmailAction(override val appContext: Context) : Action() {
             Log.d(TAG, "Matching email app with required information not found")
             return null
         }
-        val icon = iconFromResolveInfo(bestMatchResolveInfo)
+        val icon = iconFromResolveInfo(bestMatchResolveInfo, appContext)
 
         val chipTitle = appContext.getString(R.string.open_email_title)
         val emailTitle = parameters.emailTitle

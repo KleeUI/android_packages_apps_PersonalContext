@@ -147,7 +147,7 @@ internal constructor(
             memoryResults.flatMap { memory ->
                 intentDataTypes
                     .map { intentDataType ->
-                        memory.memoryData.memoryContent?.getFieldFromIntentDataType(intentDataType)
+                        memory.l1Data?.getFieldFromIntentDataType(intentDataType)
                     }
                     .filterNotNull()
             }

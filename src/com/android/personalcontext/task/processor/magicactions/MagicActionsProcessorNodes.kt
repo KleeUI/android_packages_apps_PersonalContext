@@ -144,7 +144,7 @@ internal object MagicActionsProcessorNodes {
                         )
                     }
                 },
-            onComplete = { processorContext, _ ->
+            onComplete = { processorContext, _, _ ->
                 val producerOutput =
                     TaskUtils.getRequiredProducerOutput<ValidateClassificationProducerOutput>(
                         MAGIC_ACTIONS_VALIDATE_CLASSIFICATION_PROCESSOR_NODE_NAME,

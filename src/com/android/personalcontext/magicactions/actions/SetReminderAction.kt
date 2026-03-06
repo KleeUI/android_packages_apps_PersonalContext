@@ -87,7 +87,7 @@ data class SetReminderAction(
             Log.d(TAG, "No Reminder app found")
             return null
         }
-        val icon = iconFromResolveInfo(bestMatchResolveInfo)
+        val icon = iconFromResolveInfo(bestMatchResolveInfo, appContext)
 
         if (
             checkAppUsage &&

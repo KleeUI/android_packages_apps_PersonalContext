@@ -21,6 +21,8 @@ import com.android.personalcontext.common.rag.document.DocumentType
 import com.android.personalcontext.common.rag.shared.EmbeddingData
 import com.android.personalcontext.shared.proto.EntityTypeProto.MemoryEntityType.EntityType
 import com.android.personalcontext.storage.L1Data
+import com.android.personalcontext.storage.appsearch.documents.MemoryMetadata
+import com.android.personalcontext.storage.appsearch.documents.MessageGroupMetadata
 import com.android.personalcontext.storage.config.DataSource
 import com.android.personalcontext.storage.config.L0DataNamespace
 import com.android.personalcontext.storage.proto.GenericDatetimeProto.GenericDatetime
@@ -35,20 +37,20 @@ import com.android.personalcontext.storage.proto.MemoryProto.MemoryInfo
  * @property embedding the embedding of the chunk.
  */
 data class MemoryChunk(val text: String, val embedding: EmbeddingData) {
-  fun toDebugString(): String =
-    """
+    fun toDebugString(): String =
+        """
     MemoryChunk:
-      text: ${text},
+      text: $text,
     """
-      .trimIndent()
+            .trimIndent()
 
-  fun toNonPiiDebugString(): String =
-    """
-    MemoryChunk:
-    """
-      .trimIndent()
+    fun toNonPiiDebugString(): String =
+        """
+        MemoryChunk:
+        """
+            .trimIndent()
 
-  override fun toString(): String = toDebugString()
+    override fun toString(): String = toDebugString()
 }
 
 /**
@@ -57,69 +59,94 @@ data class MemoryChunk(val text: String, val embedding: EmbeddingData) {
  * [com.android.personalcontext.preload.proto.MemoryWrapper].
  */
 data class MemoryData(
-  val id: String,
-  val sourceDataType: DataSource = DataSource.UNKNOWN,
-  val sourceNamespace: String? = null,
-  val sourceDataIds: List<String>? = null,
-  val sourceDataHashes: List<Long>? = null,
-  // The time representing the source data creation time or last update time.
-  // Set to 0 or null if the source data time is not available (CALENDAR, CONTACT).
-  val memoryTimeMs: Long? = null,
-  val title: String? = null,
-  val summary: String? = null,
-  val rawText: List<String>? = null,
-  val entityIds: List<String>? = null,
-  val servingState: List<MemoryProto.ServingState>? = null,
-  val memoryInfo: MemoryInfo? = null,
-  val memoryContent: L1Data? = null,
-
-  // Embeddings fields are not always filled. Only fill when necessary, e.g. build search results
-  // for full RG, or get full data to dump.
-  val contentEmbeddings: List<EmbeddingData>? = null,
-  val chunkEmbeddings: List<EmbeddingData>? = null,
+    val id: String,
+    val sourceDataType: DataSource = DataSource.UNKNOWN,
+    val sourceNamespace: L0DataNamespace = L0DataNamespace.UNKNOWN,
+    val sourceDataIds: List<String>? = null,
+    val sourceDataHashes: List<Long>? = null,
+    // The time representing the source data creation time or last update time.
+    // Set to 0 or null if the source data time is not available (CALENDAR, CONTACT).
+    val memoryTimeMs: Long? = null,
+    val title: String? = null,
+    val summary: String? = null,
+    val rawText: List<String>? = null,
+    val entityIds: List<String>? = null,
+    val servingState: List<MemoryProto.ServingState>? = null,
+    val memoryInfo: MemoryInfo? = null,
+    val memoryContent: L1Data? = null,
+    // Embeddings fields are not always filled. Only fill when necessary, e.g. build search results
+    // for full RG, or get full data to dump.
+    val contentEmbeddings: List<EmbeddingData>? = null,
+    val chunkEmbeddings: List<EmbeddingData>? = null,
 ) : Document<MemoryData> {
-  companion object {
-    val TYPE: DocumentType<MemoryData> =
-      object : DocumentType<MemoryData>("MemoryData", MemoryData::class) {}
-  }
-  override val documentId: DocumentId<MemoryData>
-    get() = TYPE.createId(id)
+    companion object {
+        val TYPE: DocumentType<MemoryData> =
+            object : DocumentType<MemoryData>("MemoryData", MemoryData::class) {}
+    }
 
-  val modelVersion: String?
-    get() = memoryInfo?.modelVersion
+    override val documentId: DocumentId<MemoryData>
+        get() = TYPE.createId(id)
 
-  val sourceL0Namespace: L0DataNamespace
-    get() = L0DataNamespace.safeValueOf(sourceNamespace ?: "")
+    val modelVersion: String?
+        get() = memoryInfo?.modelVersion
 
-  fun toDebugString(): String =
-    """
+    val sourceL0Namespace: L0DataNamespace
+        get() = sourceNamespace
+
+    fun getMemoryMetadata(): MemoryMetadata {
+        return MemoryMetadata(
+            id = id,
+            sourceNamespace = sourceNamespace,
+            dataSource = sourceDataType,
+            sourceDataIds = sourceDataIds ?: emptyList(),
+            sourceDataHashes = sourceDataHashes ?: emptyList(),
+            // Annotation state default to COMPLETE if not existing
+            annotationState =
+                memoryInfo?.annotationState ?: MemoryProto.AnnotationState.ANNOTATION_COMPLETE,
+            annotationErrorCount = memoryInfo?.annotationErrorCount ?: 0,
+            annotationFatalErrorCount = memoryInfo?.annotationFatalErrorCount ?: 0,
+            stateReasons = memoryInfo?.stateReasonsList ?: emptyList(),
+            servingState = servingState ?: listOf(),
+            useLegion = memoryInfo?.useLegion ?: false,
+            groupingKey = memoryInfo?.groupingKey ?: "",
+            messageGroup =
+                if (memoryInfo != null && memoryInfo.hasMessageGroup()) {
+                    MessageGroupMetadata.fromProto(memoryInfo.messageGroup!!)
+                } else {
+                    null
+                },
+        )
+    }
+
+    fun toDebugString(): String =
+        """
       MemoryData:
-      id: ${id},
-      sourceNamespace: ${sourceNamespace},
-      sourceDataIds: ${sourceDataIds},
-      title: ${title},
-      summary: ${summary},
-      memoryTimeMs: ${memoryTimeMs},
-      rawText: ${rawText?.joinToString(separator = "\n")?.take(30)},
-      entityIds: ${entityIds},
+      id: $id,
+      sourceNamespace: $sourceNamespace,
+      sourceDataIds: $sourceDataIds,
+      title: $title,
+      summary: $summary,
+      memoryTimeMs: $memoryTimeMs,
+      rawText: ${rawText?.joinToString(separator = "\n")?.take(3)},
+      entityIds: $entityIds,
       entities: ${memoryContent?.toString()},
-      modelVersion: ${modelVersion},
+      modelVersion: $modelVersion,
       contextSnippets: ${memoryContent?.getContextSnippets()?.map { it.take(30) }},
       """
-      .trimIndent()
+            .trimIndent()
 
-  fun toNonPiiDebugString(): String =
-    """
+    fun toNonPiiDebugString(): String =
+        """
       MemoryData:
-      id: ${id},
-      sourceNamespace: ${sourceNamespace},
-      memoryTimeMs: ${memoryTimeMs},
-      entityIds: ${entityIds},
-      modelVersion: ${modelVersion},
-      servingState: ${servingState},
+      id: $id,
+      sourceNamespace: $sourceNamespace,
+      memoryTimeMs: $memoryTimeMs,
+      entityIds: $entityIds,
+      modelVersion: $modelVersion,
+      servingState: $servingState,
       contextSnippets size: ${memoryContent?.getContextSnippets()?.size},
       """
-      .trimIndent()
+            .trimIndent()
 }
 
 /**
@@ -128,56 +155,56 @@ data class MemoryData(
  * [com.android.personalcontext.storage.proto.MemoryProto.MemoryEntity]
  */
 data class MemoryEntityData(
-  val id: String,
-  val parentMemoryId: String = "",
-  val sourceDataType: DataSource = DataSource.UNKNOWN,
-  val sourceNamespace: String? = null,
-  val entityType: EntityType = EntityType.ENTITY_TYPE_UNKNOWN,
-  val entityText: String? = null,
-  val entityDescription: String? = null,
-  val entityTag: String? = null,
-  val entityTimeMs: Long? = null,
-  val containsPii: Boolean? = null,
-  val entityInfo: MemoryEntityInfo? = null,
-  val contentEmbeddings: List<EmbeddingData>? = null,
+    val id: String,
+    val parentMemoryId: String = "",
+    val sourceDataType: DataSource = DataSource.UNKNOWN,
+    val sourceNamespace: String? = null,
+    val entityType: EntityType = EntityType.ENTITY_TYPE_UNKNOWN,
+    val entityText: String? = null,
+    val entityDescription: String? = null,
+    val entityTag: String? = null,
+    val entityTimeMs: Long? = null,
+    val containsPii: Boolean? = null,
+    val entityInfo: MemoryEntityInfo? = null,
+    val contentEmbeddings: List<EmbeddingData>? = null,
 ) : Document<MemoryEntityData> {
-  companion object {
-    val TYPE: DocumentType<MemoryEntityData> =
-      object : DocumentType<MemoryEntityData>("MemoryEntityData", MemoryEntityData::class) {}
-  }
+    companion object {
+        val TYPE: DocumentType<MemoryEntityData> =
+            object : DocumentType<MemoryEntityData>("MemoryEntityData", MemoryEntityData::class) {}
+    }
 
-  override val documentId: DocumentId<MemoryEntityData>
-    get() = TYPE.createId(id)
+    override val documentId: DocumentId<MemoryEntityData>
+        get() = TYPE.createId(id)
 
-  fun toDebugString(): String =
-    """
+    fun toDebugString(): String =
+        """
     MemoryEntityData:
-    id: ${id},
-    parentMemoryId: ${parentMemoryId},
-    entityType: ${entityType},
-    entityText: ${entityText},
-    entityDescription: ${entityDescription},
-    entityTag: ${entityTag},
-    sourceDataType: ${sourceDataType}
-    entityTimeMs: ${entityTimeMs}
-    containsPii: ${containsPii}
+    id: $id,
+    parentMemoryId: $parentMemoryId,
+    entityType: $entityType,
+    entityText: $entityText,
+    entityDescription: $entityDescription,
+    entityTag: $entityTag,
+    sourceDataType: $sourceDataType
+    entityTimeMs: $entityTimeMs
+    containsPii: $containsPii
     """
-      .trimIndent()
+            .trimIndent()
 
-  fun toNonPiiDebugString(): String =
-    """
+    fun toNonPiiDebugString(): String =
+        """
     MemoryEntityData:
-    id: ${id},
-    parentMemoryId: ${parentMemoryId},
-    entityType: ${entityType},
-    sourceDataType: ${sourceDataType}
-    entityTimeMs: ${entityTimeMs}
-    containsPii: ${containsPii}
+    id: $id,
+    parentMemoryId: $parentMemoryId,
+    entityType: $entityType,
+    sourceDataType: $sourceDataType
+    entityTimeMs: $entityTimeMs
+    containsPii: $containsPii
     """
-      .trimIndent()
+            .trimIndent()
 
-  val genericDatetime: GenericDatetime?
-    get() = entityInfo?.genericDatetime
+    val genericDatetime: GenericDatetime?
+        get() = entityInfo?.genericDatetime
 }
 
 /**
@@ -185,44 +212,45 @@ data class MemoryEntityData(
  * [com.android.personalcontext.storage.appsearch.documents.MemoryWrapperDocument].
  */
 data class MemoryWrapperData(
-  val memoryData: MemoryData,
-  val memoryEntityDataList: List<MemoryEntityData> = listOf(),
-  override val documentId: DocumentId<MemoryWrapperData> = TYPE.createId(memoryData.id),
+    val memoryData: MemoryData,
+    val memoryEntityDataList: List<MemoryEntityData> = listOf(),
+    override val documentId: DocumentId<MemoryWrapperData> = TYPE.createId(memoryData.id),
 ) : Document<MemoryWrapperData> {
-  override fun toString(): String = toDebugString()
+    override fun toString(): String = toDebugString()
 
-  fun toDebugString(): String =
-    """
+    fun toDebugString(): String =
+        """
     MemoryWrapperData:
     memoryData: ${memoryData.toDebugString()}.
     memoryEntityData: ${memoryEntityDataList.map { it.toDebugString() }}.
     """
-      .trimIndent()
+            .trimIndent()
 
-  fun toNonPiiDebugString(): String =
-    """
+    fun toNonPiiDebugString(): String =
+        """
     MemoryWrapperData:
     memoryData: ${memoryData.toNonPiiDebugString()}.
     memoryEntityData: ${memoryEntityDataList.map { it.toNonPiiDebugString() }}.
     """
-      .trimIndent()
+            .trimIndent()
 
-  /**
-   * Returns a copy of the MemoryWrapperData with the memory entity documents' IDs sorted by the
-   * order of entity IDs in the memory data.
-   */
-  fun withSortedEntities(): MemoryWrapperData {
-    val orderedEntityIds = this.memoryData.entityIds
-    if (orderedEntityIds.isNullOrEmpty()) {
-      return this
+    /**
+     * Returns a copy of the MemoryWrapperData with the memory entity documents' IDs sorted by the
+     * order of entity IDs in the memory data.
+     */
+    fun withSortedEntities(): MemoryWrapperData {
+        val orderedEntityIds = this.memoryData.entityIds
+        if (orderedEntityIds.isNullOrEmpty()) {
+            return this
+        }
+        val entityMap = this.memoryEntityDataList.associateBy { it.id }
+        val reorderedEntities = orderedEntityIds.mapNotNull { id -> entityMap[id] }
+        return this.copy(memoryEntityDataList = reorderedEntities)
     }
-    val entityMap = this.memoryEntityDataList.associateBy { it.id }
-    val reorderedEntities = orderedEntityIds.mapNotNull { id -> entityMap[id] }
-    return this.copy(memoryEntityDataList = reorderedEntities)
-  }
 
-  companion object {
-    val TYPE: DocumentType<MemoryWrapperData> =
-      object : DocumentType<MemoryWrapperData>("MemoryWrapperData", MemoryWrapperData::class) {}
-  }
+    companion object {
+        val TYPE: DocumentType<MemoryWrapperData> =
+            object :
+                DocumentType<MemoryWrapperData>("MemoryWrapperData", MemoryWrapperData::class) {}
+    }
 }

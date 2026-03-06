@@ -22,10 +22,13 @@ import com.android.personalcontext.model.proto.common.NamedEntityProto.NamedEnti
 import com.android.personalcontext.search.proto.SearchConfigsProto.SemanticSearchConfigs
 import com.android.personalcontext.shared.proto.DateTimeProto.DateTime
 import com.android.personalcontext.shared.proto.EntityTypeProto.EntityTypeFilter
-import com.android.personalcontext.storage.common.MemoryData
+import com.android.personalcontext.storage.L1Data
+import com.android.personalcontext.storage.appsearch.documents.l0.Message
 import com.android.personalcontext.storage.common.MemoryEntityData
 import com.android.personalcontext.storage.common.MemoryWrapperData
 import com.android.personalcontext.storage.config.DataSource
+import com.android.personalcontext.storage.l0data.L0Data
+import com.android.personalcontext.storage.l0data.MessageL0Data
 import com.android.personalcontext.storage.proto.GenericDatetimeProto.GenericDatetime
 import com.android.personalcontext.storage.proto.UserInteractionKtProto.SourceData
 
@@ -147,7 +150,10 @@ data class PostProcessMemoryResultsRequest(
 )
 
 // The source L0 data for the memory. Only one of the fields will be set.
-data class SourceL0Data(val unused: String? = null) {
+data class SourceL0Data(val l0Data: L0Data? = null) {
+    val message: Message?
+        get() = (l0Data as? MessageL0Data)?.document
+
     // TODO: Implement
     /** Returns the source data for logging. */
     fun getCandidateSourceData(): SourceData = SourceData.getDefaultInstance()
@@ -306,7 +312,7 @@ data class AttributionInfo(
 )
 
 data class MemoryResult(
-    val memoryData: MemoryData,
+    val l1Data: L1Data,
     val score: Double,
     val textMatchScore: Double,
     val embeddingMatchScore: Double,
@@ -314,7 +320,7 @@ data class MemoryResult(
     fun toDebugString(): String =
         """
     MemoryResult:
-    memoryDocument: ${memoryData.toDebugString()}.
+    memoryDocument: ${l1Data.toDebugString()}.
     score: $score. textScore: $textMatchScore. embeddingScore: $embeddingMatchScore.
     """
             .trimIndent()
@@ -322,7 +328,7 @@ data class MemoryResult(
     fun toNonPiiDebugString(): String =
         """
     MemoryResult:
-    memoryDocument: ${memoryData.toNonPiiDebugString()}.
+    memoryDocument: ${l1Data.toNonPiiDebugString()}.
     score: $score. textScore: $textMatchScore. embeddingScore: $embeddingMatchScore.
     """
             .trimIndent()
@@ -426,14 +432,14 @@ sealed interface EphemeralMemory {
  *
  * @param memoryId The memory id.
  * @param memoryResult The memory result.
- * @param memoryData The memory wrapper document.
+ * @param l1Data The memory wrapper document.
  * @param genericL0Documents The generic L0 documents.
  * @param memoryDecayRate The memory decay rate.
  */
 data class MemoryRelatedInfo(
     val memoryId: String,
     var memoryResult: MemoryResult,
-    var memoryData: MemoryData? = null,
+    var l1Data: L1Data? = null,
     var genericL0Documents: List<GenericDocument> = emptyList(),
     var memoryDecayRate: Double = 0.0,
 ) {

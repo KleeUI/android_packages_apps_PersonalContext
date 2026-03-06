@@ -31,7 +31,7 @@ class MemoryWrapperDataAccessor @Inject internal constructor() :
         documentId: DocumentId<MemoryWrapperData>
     ): MemoryWrapperData? {
         Log.i(TAG, String.format("getDocument: %s", documentId))
-        return TODO()
+        return MemoryWrapperData(MemoryData(""))
     }
 
     override suspend fun getDocuments(
@@ -53,7 +53,8 @@ class MemoryWrapperDataAccessor @Inject internal constructor() :
         fieldsToUpdate: Set<String>,
     ): MemoryWrapperData {
         Log.i(TAG, String.format("updateDocument: %s, %s", sourceDocument, partialUpdate))
-        return TODO()
+        require(partialUpdate is MemoryWrapperData) { "Document must be a MemoryWrapperData." }
+        return partialUpdate
     }
 
     override suspend fun commit(document: MemoryWrapperData, documentView: DocumentView) {
