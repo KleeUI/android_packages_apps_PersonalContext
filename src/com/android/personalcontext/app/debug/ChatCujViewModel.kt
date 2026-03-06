@@ -25,6 +25,7 @@ import com.android.personalcontext.requesthandler.ChatMagicRecallRequestHandler
 import com.android.personalcontext.requesthandler.NotificationRequestHandler
 import com.android.personalcontext.requesthandler.NotificationRequestHandler.NotificationSuggestionResponse
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
+import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskResponse
 import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskResponse
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -41,14 +42,15 @@ constructor(
     private val notificationHandler: NotificationRequestHandler,
 ) : ViewModel() {
 
-    private val _magicRecallResult = MutableStateFlow<ChatMagicRecallTaskResponse?>(null)
-    val magicRecallResult: StateFlow<ChatMagicRecallTaskResponse?> =
-        _magicRecallResult.asStateFlow()
+    private val _chatMRResult = MutableStateFlow<ChatMagicRecallTaskResponse?>(null)
+    val chatMRResult: StateFlow<ChatMagicRecallTaskResponse?> = _chatMRResult.asStateFlow()
+    private val _chatMAResult = MutableStateFlow<MagicActionsTaskResponse?>(null)
+    val chatMAResult: StateFlow<MagicActionsTaskResponse?> = _chatMAResult.asStateFlow()
     private val _notificationResult = MutableStateFlow<NotificationSuggestionResponse?>(null)
     val notificationResult: StateFlow<NotificationSuggestionResponse?> =
         _notificationResult.asStateFlow()
 
-    fun onMagicRecallClicked(query: String) {
+    fun onChatMRClicked(query: String) {
         viewModelScope.launch(Dispatchers.IO) {
             val messages =
                 if (query.isNotBlank()) {
@@ -56,13 +58,19 @@ constructor(
                 } else {
                     buildSampleMRChatMessages()
                 }
-            _magicRecallResult.value = magicRecallHandler.handleRequest(messages)
+            _chatMRResult.value = magicRecallHandler.handleRequest(messages)
         }
     }
 
-    fun onMagicActionClicked() {
+    fun onChatMAClicked(query: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            magicActionHandler.handleRequest(buildSampleMAChatMessages())
+            val messages =
+                if (query.isNotBlank()) {
+                    buildCustomChatMessages(query)
+                } else {
+                    buildSampleMAChatMessages()
+                }
+            _chatMAResult.value = magicActionHandler.handleRequest(messages)
         }
     }
 
@@ -78,9 +86,15 @@ constructor(
         }
     }
 
-    fun onNotificationMAClicked() {
+    fun onNotificationMAClicked(query: String) {
         viewModelScope.launch(Dispatchers.IO) {
-            notificationHandler.handleRequest(buildSampleMANotificationRequest())
+            val notification =
+                if (query.isNotBlank()) {
+                    buildCustomNotificationRequest(query)
+                } else {
+                    buildSampleMANotificationRequest()
+                }
+            _notificationResult.value = notificationHandler.handleRequest(notification)
         }
     }
 

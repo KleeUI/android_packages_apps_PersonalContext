@@ -209,6 +209,6 @@ fun DebugDrawerContent(
 enum class DebugScreen(val label: String) {
     ModelStatus("Model Status"),
     Entity("Entity Debug"),
-    ChatCuj("Chat CUJ"),
+    ChatCuj("CUJs"),
     MemoryGeneration("Memory Generation"),
 }
