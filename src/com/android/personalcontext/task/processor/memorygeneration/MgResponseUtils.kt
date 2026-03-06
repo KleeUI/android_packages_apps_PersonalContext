@@ -16,10 +16,12 @@
 package com.android.personalcontext.task.processor.memorygeneration
 
 import android.util.Log
+import androidx.appsearch.app.GenericDocument
 import com.android.personalcontext.common.document.CachedDocumentManager
 import com.android.personalcontext.common.processor.ProcessorContext
 import com.android.personalcontext.common.task.ResponseCode
 import com.android.personalcontext.common.task.TaskUtils
+import com.android.personalcontext.common.utils.AceMgEntityWrapper
 import com.android.personalcontext.common.utils.MgEntityData
 import com.android.personalcontext.common.utils.MgResultData
 import com.android.personalcontext.common.utils.TimeSource
@@ -39,6 +41,7 @@ import com.android.personalcontext.storage.proto.MemoryProto.MessageGroupInfo
 import com.android.personalcontext.storage.proto.MemoryProto.ServingState
 import com.android.personalcontext.task.processor.ProcessorErrorReason
 import com.android.personalcontext.task.producer.memorygeneration.LoadL0DataProducerOutput
+import java.util.UUID
 
 /**
  * Utils to handle MG responses and update L1 memory accordingly. Put utils relying on processor
@@ -165,22 +168,38 @@ object MgResponseUtils {
         Log.i(TAG, "L1 memory info: $memoryInfo")
         Log.i(TAG, "L1 memory servingState: $servingState")
 
-        maybeUpdateEntityAsContainsPii(finalMgResultData)
-
         val memoryDocId =
             documentManager.getMutatingDocument<MemoryWrapperData>()?.documentId?.id ?: return
-        val memoryData = documentManager.getMutatingDocument<MemoryWrapperData>()?.memoryData
-        val mgEntities = finalMgResultData.entities ?: emptyList()
-        val memoryEntityDataList =
-            mgEntities.mapIndexed { index, entity ->
-                entity.toMemoryEntityData(entityId = "${memoryDocId}_$index")
-            }
+
+        // 1. Map legacy entities to MemoryEntityData
+        val legacyEntityDataList =
+            finalMgResultData.entities?.map { it.toMemoryEntityData(UUID.randomUUID().toString()) }
+                ?: emptyList()
+
+        // 2. Map ACE schemas (Person, etc.) to GenericDocument
+        val aceGenericDocs =
+            finalMgResultData.aceEntities?.mapNotNull { entity ->
+                val aceEntity =
+                    when (entity) {
+                        is AceMgEntityWrapper.PersonEntity -> entity.person
+                    }
+                try {
+                    GenericDocument.fromDocumentClass(aceEntity)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to convert ACE entity to GenericDocument", e)
+                    null
+                }
+            } ?: emptyList()
+
+        // 3. Extract all IDs to act as the bridge inside MemoryData
+        val allEntityIds = legacyEntityDataList.map { it.id } + aceGenericDocs.map { it.id }
 
         val l1ToUpdate =
             MemoryWrapperData(
                 memoryData =
                     MemoryData(
                         id = memoryDocId,
+                        entityIds = allEntityIds.ifEmpty { null },
                         sourceDataType = l0DataList.first().dataSource(),
                         sourceNamespace = l0DataList.first().l0DataNamespace,
                         sourceDataIds = l0DataList.map { it.id },
@@ -190,12 +209,12 @@ object MgResponseUtils {
                         summary = finalMgResultData.summary,
                         rawText = rawText,
                         memoryInfo = memoryInfo,
-                        memoryContent = memoryData?.memoryContent,
                         servingState = servingState,
                     ),
-                memoryEntityDataList = memoryEntityDataList,
+                memoryEntityDataList = legacyEntityDataList,
+                aceEntities = aceGenericDocs,
             )
-        documentManager.updateDocument<MemoryWrapperData>(documentWithUpdates = l1ToUpdate)
+        documentManager.updateDocument(documentWithUpdates = l1ToUpdate)
     }
 
     /**

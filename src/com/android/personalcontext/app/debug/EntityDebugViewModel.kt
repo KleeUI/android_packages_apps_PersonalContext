@@ -34,6 +34,7 @@ import com.android.personalcontext.search.MemorySearchRequest
 import com.android.personalcontext.search.QuerySearchInfo
 import com.android.personalcontext.storage.L1Data
 import com.android.personalcontext.storage.appsearch.AppSearchSessionProvider
+import com.android.personalcontext.storage.appsearch.documents.MemoryDocument
 import com.google.common.util.concurrent.MoreExecutors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,6 +56,10 @@ internal constructor(
 
     fun readEntities(query: String = "") {
         viewModelScope.launch { readEntitiesFromAppSearch(query) }
+    }
+
+    fun readMemoryGeneratedEntities(query: String = "") {
+        viewModelScope.launch { readEntitiesFromAppSearch(query, listOf(MemoryDocument.NAMESPACE)) }
     }
 
     fun searchEmbeddings(query: String = "") {
@@ -106,13 +111,14 @@ internal constructor(
         viewModelScope.launch { publishEntitiesToAppSearch(entities) }
     }
 
-    private suspend fun readEntitiesFromAppSearch(query: String) {
+    private suspend fun readEntitiesFromAppSearch(query: String, namespaces: List<String> = emptyList()) {
+        val namespaceList = namespaces + listOf("ANDROID_CONTEXT_ENGINE")
         val globalSearchSession = appSearchSessionProvider.getGlobalSearchSession()
         val searchSpec =
             SearchSpec.Builder()
                 .setRankingStrategy(SearchSpec.RANKING_STRATEGY_RELEVANCE_SCORE)
                 .setResultCountPerPage(100)
-                .addFilterNamespaces("ANDROID_CONTEXT_ENGINE")
+                .addFilterNamespaces(namespaceList)
                 .build()
         val searchResults = globalSearchSession.search(query, searchSpec)
         val results = searchResults.nextPageAsync.await()

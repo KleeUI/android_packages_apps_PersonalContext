@@ -36,8 +36,8 @@ import com.android.personalcontext.storage.l0data.ContactL0Data
 import com.android.personalcontext.storage.l0data.L0Data
 import com.android.personalcontext.storage.l0data.L0DataKey
 import com.android.personalcontext.storage.l0data.MessageL0Data
-import com.android.personalcontext.storage.proto.MemoryProto
 import com.android.personalcontext.storage.proto.MemoryProto.AnnotationState
+import com.android.personalcontext.storage.proto.MemoryProto.MemoryEntityInfo
 import com.android.personalcontext.storage.proto.MemoryProto.MemoryInfo
 import com.android.personalcontext.storage.proto.MemoryProto.MemoryInfo.StateReason
 import com.android.personalcontext.storage.proto.MemoryProto.MessageGroupInfo
@@ -198,14 +198,14 @@ class MgResponseUtilsTest {
     }
 
     @Test
-    fun updateL1Memory_success_updateDocument() = runTest {
+    fun updateL1Memory_contact_success_updateDocument() = runTest {
         whenever(documentManager.getMutatingDocument<MemoryWrapperData>())
             .thenReturn(
                 MemoryWrapperData(
                     memoryData =
                         MemoryData(
                             id = "memory_id",
-                            rawText = listOf("contacts"), // todo
+                            rawText = listOf("contacts"),
                             memoryTimeMs = DEFAULT_TIMEMS,
                             memoryInfo =
                                 MemoryInfo.newBuilder().apply { annotationErrorCount = 1 }.build(),
@@ -218,7 +218,6 @@ class MgResponseUtilsTest {
                     id = "contact_id",
                     givenName = "given_name",
                     familyName = "family_name",
-                    creationTimestampMillis = DEFAULT_TIMEMS + 1000L,
                 )
             )
         val processorContext =
@@ -261,16 +260,35 @@ class MgResponseUtilsTest {
                 mgConfigReader = mgConfigReader,
             )
 
+        // Capture the actual update payload so we can extract the dynamically generated UUID
+        val memoryWrapperDataCaptor = argumentCaptor<MemoryWrapperData>()
+        verify(documentManager, times(1)).updateDocument(memoryWrapperDataCaptor.capture())
+
+        val actualMemoryWrapper = memoryWrapperDataCaptor.firstValue
+        val generatedEntityId = actualMemoryWrapper.memoryEntityDataList.firstOrNull()?.id ?: ""
+
         // Verify updated memory.
         val expectedMemoryInfo =
             MemoryInfo.newBuilder()
                 .setModelVersion("model_version")
-                .setAnnotationState(MemoryProto.AnnotationState.ANNOTATION_COMPLETE)
+                .setAnnotationState(AnnotationState.ANNOTATION_COMPLETE)
                 .addStateReasons(StateReason.STATE_REASON_LLM_MG_DONE)
                 .setUseLegion(false)
                 .setAnnotationErrorCount(0)
                 .setAnnotationFatalErrorCount(0)
                 .build()
+
+        val expectedEntityData =
+            MemoryEntityData(
+                id = generatedEntityId, // Use the dynamically generated UUID
+                entityType = EntityType.PERSON_PHONE,
+                entityText = "1234567890",
+                entityDescription = "person phone",
+                entityTag = "sender_name",
+                entityTimeMs = DEFAULT_TIMEMS,
+                entityInfo = MemoryEntityInfo.newBuilder().build(),
+            )
+
         val expectedUpdatedMemory =
             MemoryWrapperData(
                 memoryData =
@@ -287,24 +305,12 @@ class MgResponseUtilsTest {
                         memoryContent = null,
                         memoryInfo = expectedMemoryInfo,
                         servingState = listOf(ServingState.STATE_MR_OK),
+                        entityIds = listOf(generatedEntityId),
                     ),
-                memoryEntityDataList =
-                    listOf(
-                        MemoryEntityData(
-                            id = "memory_id_0",
-                            entityType = EntityType.PERSON_PHONE,
-                            entityText = "1234567890",
-                            entityDescription = "person phone",
-                            entityTag = "sender_name",
-                            entityTimeMs = DEFAULT_TIMEMS,
-                            containsPii = true,
-                            entityInfo = MemoryProto.MemoryEntityInfo.newBuilder().build(),
-                        )
-                    ),
+                memoryEntityDataList = listOf(expectedEntityData),
             )
-        val memoryWrapperDataCaptor = argumentCaptor<MemoryWrapperData>()
-        verify(documentManager, times(1)).updateDocument(memoryWrapperDataCaptor.capture())
-        assertThat(memoryWrapperDataCaptor.firstValue).isEqualTo(expectedUpdatedMemory)
+
+        assertThat(actualMemoryWrapper).isEqualTo(expectedUpdatedMemory)
     }
 
     @Test

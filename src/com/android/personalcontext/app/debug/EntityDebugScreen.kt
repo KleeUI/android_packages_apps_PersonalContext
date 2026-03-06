@@ -57,6 +57,9 @@ fun EntityDebugScreen(viewModel: EntityDebugViewModel = viewModel()) {
         Button(onClick = { viewModel.readEntities(query.text.toString()) }) {
             Text(text = "Substring Search")
         }
+        Button(onClick = { viewModel.readMemoryGeneratedEntities(query.text.toString()) }) {
+            Text(text = "MG Search")
+        }
         Button(onClick = { viewModel.loadAppSearchData(context) }) {
             Text(text = "Load AppSearch Schema+Data")
         }

@@ -28,8 +28,5 @@ data class SyncerConfig(
 
 data class L1UpdateSignal(
     // True if the L1 memory needs to be updated.
-    val needToUpdate: Boolean,
-    // True if the updates is 2nd round MG in a multi-round MG.
-    // Only valid if needToUpdate is true.
-    val multiRoundMg: Boolean,
+    val needToUpdate: Boolean
 )

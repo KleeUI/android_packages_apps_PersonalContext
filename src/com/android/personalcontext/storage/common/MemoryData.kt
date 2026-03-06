@@ -15,6 +15,7 @@
  */
 package com.android.personalcontext.storage.common
 
+import androidx.appsearch.app.GenericDocument
 import com.android.personalcontext.common.rag.document.Document
 import com.android.personalcontext.common.rag.document.DocumentId
 import com.android.personalcontext.common.rag.document.DocumentType
@@ -213,7 +214,10 @@ data class MemoryEntityData(
  */
 data class MemoryWrapperData(
     val memoryData: MemoryData,
+    // Holds the legacy generic entities
     val memoryEntityDataList: List<MemoryEntityData> = listOf(),
+    // Holds the specific AppSearch schemas (Person, Reservation, etc.)
+    val aceEntities: List<GenericDocument> = listOf(),
     override val documentId: DocumentId<MemoryWrapperData> = TYPE.createId(memoryData.id),
 ) : Document<MemoryWrapperData> {
     override fun toString(): String = toDebugString()

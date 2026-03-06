@@ -36,7 +36,7 @@ import com.android.personalcontext.storage.l0data.L0DataAdapter
 import com.android.personalcontext.storage.l0data.MessageL0Data
 import com.android.personalcontext.storage.proto.MemoryProto.AnnotationState
 import com.android.personalcontext.systrace.SysTraceConstants
-import com.android.personalcontext.task.processor.memorygeneration.MemoryGenerationUtils.doesL1NeedToBeUpdated
+import com.android.personalcontext.task.processor.memorygeneration.MemoryGenerationTaskUtils.doesL1NeedToBeUpdated
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.sync.Mutex
@@ -336,11 +336,7 @@ constructor(
                     memoryMetadataList.filter { isGroupedl1Metadata(it) }.map { it.id }
                 return snapshotDiff
             }
-        } /*else if (
-              dataSource == DataSource.WONDER_CARD && mgConfigReader.config.enableGroupingForWonderCard
-          ) {
-              return getSnapshotDiffForWonderCardGroupL0(l0DataNamespace, memoryMetadataList, syncerConfig)
-          }*/ else {
+        } else {
             return getSnapshotDiffForNonGroupL0(l0DataNamespace, memoryMetadataList, syncerConfig)
         }
     }
@@ -462,22 +458,16 @@ constructor(
         val l0IdsToDelete = l0IdToL1Meta.keys - l0IdToL0Data.keys
         val l0IdsExisting = l0IdToL0Data.keys.intersect(l0IdToL1Meta.keys)
         val l0IdsToUpdate = mutableSetOf<String>()
-        val l0IdsToRunMultiRoundMg = mutableSetOf<String>()
 
         for (l0Id in l0IdsExisting) {
             val l0Data = l0IdToL0Data[l0Id]!!
             val l1Meta = l0IdToL1Meta[l0Id]!!
-            val results = L1UpdateSignal(needToUpdate = true, multiRoundMg = false)
-            doesL1NeedToBeUpdated(listOf(l0Data), l1Meta, syncerConfig)
+            val results = doesL1NeedToBeUpdated(listOf(l0Data), l1Meta, syncerConfig)
             if (results.needToUpdate) {
-                if (results.multiRoundMg) {
-                    l0IdsToRunMultiRoundMg.add(l0Id)
-                } else {
-                    l0IdsToUpdate.add(l0Id)
-                }
+                l0IdsToUpdate.add(l0Id)
             }
         }
-        val l0IdsToKeep = l0IdsExisting - l0IdsToUpdate - l0IdsToRunMultiRoundMg
+        val l0IdsToKeep = l0IdsExisting - l0IdsToUpdate
 
         // Build the snapshot diff.
         return DocumentSnapshotDiff(
@@ -486,14 +476,7 @@ constructor(
             toUpdate =
                 l0IdsToUpdate.map {
                     L0DocAndL1Metadata(listOf(l0IdToL0Data[it]!!), l0IdToL1Meta[it]!!)
-                } +
-                    l0IdsToRunMultiRoundMg.map {
-                        L0DocAndL1Metadata(
-                            listOf(l0IdToL0Data[it]!!),
-                            l0IdToL1Meta[it]!!,
-                            multiRoundMg = true,
-                        )
-                    },
+                },
             toDelete = l0IdsToDelete.map { l0IdToL1Meta[it]!!.id },
             toKeep = l0IdsToKeep.size,
             filtered = l0DataList.size - l0DataListFiltered.size,

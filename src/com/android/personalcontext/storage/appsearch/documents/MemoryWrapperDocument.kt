@@ -16,30 +16,32 @@
 
 package com.android.personalcontext.storage.appsearch.documents
 
+import androidx.appsearch.app.GenericDocument
 import com.android.personalcontext.common.document.Document
 import com.android.personalcontext.common.document.DocumentId
 import com.android.personalcontext.common.document.DocumentType
 
-/** MemoryItem that contains MemoryDocument and list of MemoryEntityDocument */
+/** MemoryItem that contains MemoryDocument and a list of associated AppSearch entity documents */
 data class MemoryWrapperDocument(
     val memoryDocument: MemoryDocument,
-    val memoryEntityDocuments: List<MemoryEntityDocument> = listOf(),
+    // Contains all pure entities (Person, Reservation) as GenericDocuments
+    val memoryEntityDocuments: List<GenericDocument>,
     override val documentId: DocumentId<MemoryWrapperDocument> = TYPE.createId(memoryDocument.id),
 ) : Document<MemoryWrapperDocument> {
     fun toDebugString(): String =
         """
-    MemoryWrapperDocument:
-    memoryDocument: ${memoryDocument.toDebugString()}.
-    memoryEntityDocuments: ${memoryEntityDocuments.map { it.toDebugString() }}.
-    """
+        MemoryWrapperDocument:
+        memoryDocument: ${memoryDocument.toDebugString()}.
+        entities: ${memoryEntityDocuments.map { "{Schema: ${it.schemaType}, Id: ${it.id}}" }}.
+        """
             .trimIndent()
 
     fun toNonPiiDebugString(): String =
         """
-    MemoryWrapperDocument:
-    memoryDocument: ${memoryDocument.toNonPiiDebugString()}.
-    memoryEntityDocuments: ${memoryEntityDocuments.map { it.toNonPiiDebugString() }}.
-    """
+        MemoryWrapperDocument:
+        memoryDocument: ${memoryDocument.toNonPiiDebugString()}.
+        entities: ${memoryEntityDocuments.map { "{Schema: ${it.schemaType}, Id: ${it.id}}" }}.
+        """
             .trimIndent()
 
     /**
