@@ -17,59 +17,89 @@
 package com.android.personalcontext.task.producer.memorygeneration
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.personalcontext.common.utils.MgEntityData
+import com.android.personalcontext.common.utils.L1Document
 import com.android.personalcontext.common.utils.MgResultData
+import com.android.personalcontext.memorygeneration.annotators.syncer.FakeTimeSource
 import com.android.personalcontext.shared.ProducerErrorCode
 import com.android.personalcontext.storage.appsearch.documents.l0.Contact
+import com.android.personalcontext.storage.appsearch.documents.l0.Message
+import com.android.personalcontext.storage.appsearch.documents.l1.EmailAddress
+import com.android.personalcontext.storage.appsearch.documents.l1.Person
+import com.android.personalcontext.storage.appsearch.documents.l1.PhoneNumber
 import com.android.personalcontext.storage.l0data.ContactL0Data
+import com.android.personalcontext.storage.l0data.MessageL0Data
 import com.google.common.truth.Truth.assertThat
+import java.time.Instant
 import kotlinx.coroutines.test.runTest
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class ContactConverterTest {
+
+    private lateinit var timeSource: FakeTimeSource
+    private lateinit var contactConverter: ContactConverter
+
+    @Before
+    fun setUp() = runTest {
+        timeSource = FakeTimeSource()
+        timeSource.setNow(Instant.ofEpochMilli(CREATION_TIMESTAMP))
+        contactConverter = ContactConverter(timeSource)
+    }
+
     @Test
     fun convert_returnsMgResultData() = runTest {
-        val output = ContactConverter.convert(CONTACT_L0_DATA)
+        val output = contactConverter.convert(CONTACT_L0_DATA)
 
         assertThat(output.mgResultData)
             .isEqualTo(
                 MgResultData(
-                    title = "Contact Information for John Doe",
-                    summary =
-                        "The contact's full name is John Doe. There is 1 phone number(s) listed: 123-456-7890 (Mobile phone). There is 1 email address(es) listed: john.doe@android.com (Work email). The contact's birthday is recorded as 01/01/1990. This contact is noted as their 'Friend.' This contact is marked as a favorite/starred.",
-                    entities =
-                        listOf(
-                            MgEntityData(
-                                entityType = "PERSON_NAME",
-                                entityValue = "John Doe",
-                                entityDescription = "John Doe's full name.",
-                                entityTag = "John Doe",
-                                entityTimeMs = null,
-                            ),
-                            MgEntityData(
-                                entityType = "PERSON_PHONE",
-                                entityValue = "123-456-7890",
-                                entityDescription = "John Doe's Mobile phone number.",
-                                entityTag = "John Doe",
-                                entityTimeMs = null,
-                            ),
-                            MgEntityData(
-                                entityType = "PERSON_EMAIL",
-                                entityValue = "john.doe@android.com",
-                                entityDescription = "John Doe's Work email address.",
-                                entityTag = "John Doe",
-                                entityTimeMs = null,
-                            ),
-                            MgEntityData(
-                                entityType = "PERSON_BIRTHDAY",
-                                entityValue = "01/01/1990",
-                                entityDescription = "John Doe's date of birth.",
-                                entityTag = "John Doe",
-                                entityTimeMs = null,
-                            ),
-                        ),
+                    l1Document =
+                        L1Document.PersonDoc(
+                            person =
+                                Person(
+                                    id = CONTACT_ID,
+                                    namespace = ANDROID_CONTEXT_ENGINE,
+                                    fullName = "John Doe",
+                                    givenName = "John",
+                                    familyName = "Doe",
+                                    email =
+                                        EmailAddress(
+                                            id = "john.doe@android.com",
+                                            namespace = "ANDROID_CONTEXT_ENGINE",
+                                            emailAddress = "john.doe@android.com",
+                                            type = EmailAddress.EMAIL_ADDRESS_TYPE_WORK,
+                                            customType = null,
+                                        ),
+                                    birthday = null,
+                                    driversLicense = null,
+                                    idDocuments = emptyList(),
+                                    passport = null,
+                                    phoneNumber =
+                                        PhoneNumber(
+                                            id = "123-456-7890",
+                                            namespace = "ANDROID_CONTEXT_ENGINE",
+                                            phoneNumber = "123-456-7890",
+                                            type = PhoneNumber.PHONE_NUMBER_TYPE_MOBILE,
+                                            customType = null,
+                                        ),
+                                    address = emptyList(),
+                                    relationshipType = "Friend",
+                                    emergencyContact = null,
+                                    isEmergencyContact = null,
+                                    isDependent = null,
+                                    externalUri = null,
+                                    summary =
+                                        "The contact's full name is John Doe. There is 1 phone number(s) listed: 123-456-7890 (Mobile phone). There is 1 email address(es) listed: john.doe@android.com (Work email). The contact's birthday is recorded as 01/01/1990. This contact is noted as their 'Friend.' This contact is marked as a favorite/starred.",
+                                    summaryEmbedding = null,
+                                    contextSnippets = emptyList(),
+                                    contextEmbeddings = emptyList(),
+                                    tag = "John Doe",
+                                    deeplinks = emptyList(),
+                                    lastUpdateTimeMs = CREATION_TIMESTAMP,
+                                )
+                        )
                 )
             )
         assertThat(output.errorCode).isNull()
@@ -78,17 +108,28 @@ class ContactConverterTest {
     @Test
     fun convert_phoneSizeMismatch_returnsErrorCode() = runTest {
         val l0Data = ContactL0Data(CONTACT_L0_DOC.copy(phoneLabels = listOf("Mobile", "Work")))
-        val output = ContactConverter.convert(l0Data)
+        val output = contactConverter.convert(l0Data)
 
         assertThat(output.mgResultData).isNull()
         assertThat(output.errorCode).isEqualTo(ProducerErrorCode.LABELS_SIZE_MISMATCH)
     }
 
-    private companion object {
-        const val TASK_ID = "test_task_id"
+    @Test
+    fun convert_unhandledType_returnsErrorCode() = runTest {
+        val l0Data = MessageL0Data(Message(id = "Hey"))
+        val output = contactConverter.convert(l0Data)
+
+        assertThat(output.mgResultData).isNull()
+        assertThat(output.errorCode).isEqualTo(ProducerErrorCode.UNHANDLED_CONVERTER)
+    }
+
+    companion object {
+        const val CONTACT_ID = "contact_id_1"
+        const val ANDROID_CONTEXT_ENGINE = "ANDROID_CONTEXT_ENGINE"
+        const val CREATION_TIMESTAMP = 1732000000000
         val CONTACT_L0_DOC =
             Contact(
-                id = "contact_id_1",
+                id = CONTACT_ID,
                 contactUri = "contact_uri_1",
                 givenName = "John",
                 familyName = "Doe",
@@ -105,7 +146,7 @@ class ContactConverterTest {
                 phoneLabels = listOf("Mobile"),
                 sourceAccountNames = listOf("android"),
                 sourceAccountTypes = listOf("com.google"),
-                creationTimestampMillis = 123L,
+                creationTimestampMillis = CREATION_TIMESTAMP,
             )
         val CONTACT_L0_DATA = ContactL0Data(CONTACT_L0_DOC)
     }

@@ -18,6 +18,7 @@ package com.android.personalcontext.common.utils
 
 import com.android.personalcontext.model.proto.MemoryGenerationProto
 import com.android.personalcontext.model.proto.MemoryGenerationProto.MemoryGenerationResponse
+import com.android.personalcontext.storage.appsearch.documents.l1.Person
 import com.android.personalcontext.storage.proto.GenericDatetimeProto.GenericDatetime
 
 /** Data wrapper for MG result data. */
@@ -26,6 +27,7 @@ data class MgResultData(
     var title: String? = null,
     var summary: String? = null,
     var entities: List<MgEntityData>? = null,
+    var l1Document: L1Document? = null,
 ) {
     fun toDebugString(): String =
         """
@@ -87,4 +89,9 @@ data class MgEntityData(
                 containsPii = if (proto.hasContainsPii()) proto.containsPii else null,
             )
     }
+}
+
+/** A sealed class to wrap the various L1 Document types. Should ultimately replace MgResultData. */
+sealed class L1Document {
+    data class PersonDoc(val person: Person) : L1Document()
 }
