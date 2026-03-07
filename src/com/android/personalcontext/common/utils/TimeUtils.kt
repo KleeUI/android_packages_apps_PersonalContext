@@ -16,9 +16,15 @@
 
 package com.android.personalcontext.common.utils
 
+import android.util.Log
+import com.android.personalcontext.storage.appsearch.documents.l1.DateTime
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeFormatterBuilder
+import java.time.temporal.ChronoField
+import java.util.Locale
 
 /** Helper functions related to time */
 object TimeUtils {
@@ -27,5 +33,47 @@ object TimeUtils {
             DateTimeFormatter.ofPattern(format).withZone(ZoneId.of("UTC"))
 
         return formatter.format(Instant.ofEpochMilli(instant))
+    }
+
+    /**
+     * Takes a birthday for a contact and converts it to a DateTime object. Format for a birthday is
+     * either yyyy-MM-dd or --MM-dd e.g. 1990-03-01 or 03-01.
+     */
+    private val BIRTHDAY_FORMATTER =
+        DateTimeFormatterBuilder()
+            .appendOptional(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+            .appendOptional(DateTimeFormatter.ofPattern("--MM-dd"))
+            .toFormatter()
+
+    fun parseBirthdayToDateTime(birthday: String?): DateTime? {
+        if (birthday.isNullOrBlank()) return null
+
+        return runCatching {
+                val currentLocale = Locale.getDefault()
+
+                val localizedFormatter = BIRTHDAY_FORMATTER.withLocale(currentLocale)
+                val parsed = localizedFormatter.parse(birthday)
+
+                val isYearMissing = !parsed.isSupported(ChronoField.YEAR)
+                val year = if (isYearMissing) 2000 else parsed.get(ChronoField.YEAR)
+                val month = parsed.get(ChronoField.MONTH_OF_YEAR)
+                val day = parsed.get(ChronoField.DAY_OF_MONTH)
+
+                val localDate = LocalDate.of(year, month, day)
+
+                val pattern = if (isYearMissing) "d MMMM" else "d MMMM yyyy"
+                val displayTime =
+                    localDate.format(DateTimeFormatter.ofPattern(pattern, currentLocale))
+
+                DateTime(
+                    id = birthday,
+                    namespace = Constants.PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME,
+                    timestamp =
+                        localDate.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+                    displayTime = displayTime,
+                )
+            }
+            .onFailure { Log.w("DateTimeUtils", "Failed to parse birthday string: $birthday", it) }
+            .getOrNull()
     }
 }

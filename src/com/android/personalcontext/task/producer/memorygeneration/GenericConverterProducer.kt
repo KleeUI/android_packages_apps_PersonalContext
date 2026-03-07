@@ -34,7 +34,9 @@ import com.android.personalcontext.task.LoggableProducerOutput
 import javax.inject.Inject
 
 /** A producer that converts L0 data to L1 Memory for L0 data fits into simple converter. */
-class GenericConverterProducer @Inject internal constructor() : Producer {
+class GenericConverterProducer
+@Inject
+internal constructor(private val contactConverter: ContactConverter) : Producer {
 
     override suspend fun execute(
         input: ProducerInput,
@@ -52,7 +54,7 @@ class GenericConverterProducer @Inject internal constructor() : Producer {
         }
         val firstL0Data = l0DataList.first()
         val result: MgConverterOutput? =
-            if (firstL0Data is ContactL0Data) ContactConverter.convert(firstL0Data) else null
+            if (firstL0Data is ContactL0Data) contactConverter.convert(firstL0Data) else null
         return if (result == null) {
             NullProducerOutput(
                 message = "Unsupported L0 type for converter MG: $firstL0Data",
