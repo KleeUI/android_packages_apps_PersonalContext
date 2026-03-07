@@ -16,7 +16,13 @@
 
 package com.android.personalcontext.common.rag.agent
 
-interface LoggingSource
+/** Interface for providing logging context. */
+interface LoggingSource {
+  /** A tag used to identify the source in log messages. */
+  val logTag: String
+}
 
-// A default logging source for clients that don't need logging
-object NullLoggingSource : LoggingSource
+/** A default logging source for clients that don't need logging. */
+object NullLoggingSource : LoggingSource {
+  override val logTag: String = ""
+}

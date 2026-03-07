@@ -22,6 +22,8 @@ import com.android.personalcontext.common.document.DocumentManagerModule
 import com.android.personalcontext.common.producer.ProducerCacheManagerModule
 import com.android.personalcontext.common.rag.agent.DocumentRetrieverModule
 import com.android.personalcontext.common.rag.agent.EventProcessorModule
+import com.android.personalcontext.common.rag.storage.appsearch.AppSearchGlobalSearchSessionModule
+import com.android.personalcontext.common.rag.storage.appsearch.AppsearchStorageAdapterModule
 import com.android.personalcontext.common.task.TaskManagerModule
 import com.android.personalcontext.common.utils.CommonUtilsModule
 import com.android.personalcontext.common.utils.GenericDatetimeHelperModule
@@ -39,6 +41,7 @@ import com.android.personalcontext.search.magicaction.MagicActionRetrievalAgentM
 import com.android.personalcontext.search.magicrecall.MagicRecallRetrievalFlowModule
 import com.android.personalcontext.shared.PreloadModelsRequestsProviderModule
 import com.android.personalcontext.storage.appsearch.CommonAppSearchModule
+import com.android.personalcontext.storage.appsearch.DocumentRegistrationModule
 import com.android.personalcontext.storage.config.L0DataConfigModule
 import com.android.personalcontext.task.LifecycleObserverModule
 import com.android.personalcontext.task.cache.CacheConverterProviderModule
@@ -63,12 +66,15 @@ import javax.inject.Singleton
         [
             AiCoreModule::class,
             AnnotatorAgentModule::class,
+            AppSearchGlobalSearchSessionModule::class,
+            AppsearchStorageAdapterModule::class,
             BuildTypeDevModule::class,
             CacheConverterProviderModule::class,
             CommonAppSearchModule::class,
             CommonUtilsModule::class,
             DataSyncerModule::class,
             DocumentManagerModule::class,
+            DocumentRegistrationModule::class,
             DocumentRetrieverModule::class,
             EligibilityModule::class,
             EventProcessorModule::class,

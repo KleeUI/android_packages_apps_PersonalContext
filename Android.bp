@@ -152,6 +152,7 @@ java_library {
         "kotlinx-coroutines-core",
         "kotlinx_coroutines",
         "kotlinx_coroutines_guava",
+        "guava",
     ],
     plugins: [
         "dagger2-compiler",
