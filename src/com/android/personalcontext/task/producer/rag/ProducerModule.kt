@@ -26,6 +26,13 @@ import dagger.multibindings.LazyClassKey
 interface ProducerModule {
   @Binds
   @IntoMap
+  @LazyClassKey(MemoryDataRetrievalProducerInput::class)
+  fun bindMemoryDataRetrievalProducer(
+    memoryDataRetrievalProducer: MemoryDataRetrievalProducer
+  ): Producer
+
+  @Binds
+  @IntoMap
   @LazyClassKey(QueryEmbeddingProducerInput::class)
   fun bindQueryEmbeddingProducer(
     memoryEntityDataRetrievalProducer: QueryEmbeddingProducer
