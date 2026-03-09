@@ -202,11 +202,18 @@ android_app {
         "androidx.compose.material3_material3",
         "androidx.compose.runtime_runtime",
         "dagger2",
+        "icing-java-proto-lite",
         "jsr330",
         "androidx.compose.foundation_foundation",
         "androidx.compose.foundation_foundation-layout",
         "androidx.compose.ui_ui",
         "androidx.lifecycle_lifecycle-viewmodel-compose",
+    ],
+
+    sdk_version: "system_current",
+
+    libs: [
+        "framework-appsearch.stubs.system",
     ],
 }
 
