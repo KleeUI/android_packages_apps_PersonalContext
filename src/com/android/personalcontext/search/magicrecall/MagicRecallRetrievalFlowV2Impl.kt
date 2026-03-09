@@ -44,6 +44,8 @@ import com.android.personalcontext.storage.L1Data
 import com.android.personalcontext.task.event.MemoryRetrievalTaskEvent
 import com.android.personalcontext.task.producer.rag.EntityDataRetrievalProducerInput
 import com.android.personalcontext.task.producer.rag.EntityDataRetrievalProducerOutput
+import com.android.personalcontext.task.producer.rag.EntityPropertyDataRetrievalProducerInput
+import com.android.personalcontext.task.producer.rag.EntityPropertyDataRetrievalProducerOutput
 import com.android.personalcontext.task.producer.rag.QueryEmbeddingProducerInput
 import com.android.personalcontext.task.producer.rag.QueryEmbeddingProducerOutput
 import com.android.personalcontext.task.producer.retrieval.MagicRecallResponseConverterProducerOutput
@@ -121,6 +123,12 @@ internal constructor(
                 )
               )
 
+            fun buildEntityPropertyDataRetrievalInput(entityResults: List<ScoredDocument<L1Data>>): ProducerInput =
+              EntityPropertyDataRetrievalProducerInput(
+                entityResults = entityResults,
+                entityTypeFilters = request.entityTypeFilters,
+              )
+
             // Construct DAG nodes for magic recall retrieval flow.
             val queryEmbeddingNode =
                 Node(
@@ -144,9 +152,20 @@ internal constructor(
                     },
                 )
 
+            val entityPropertyDataRetrievalNode =
+                Node(
+                    nodeName = ENTITY_PROPERTY_DATA_RETRIEVAL_NODE_NAME,
+                    requiredSignals = listOf(NodeCompletion(ENTITY_RETRIEVAL_NODE_NAME)),
+                    buildInput = { currentContext ->
+                        val entityResults = getRetrievedEntityDataList(currentContext)
+                        buildEntityPropertyDataRetrievalInput(entityResults)
+                    },
+                )
+
             listOf(
                 queryEmbeddingNode,
                 entityDataRetrievalNode,
+                entityPropertyDataRetrievalNode,
             )
         }
     }
@@ -173,9 +192,17 @@ internal constructor(
             .embeddings
             .first()
 
+    private fun getRetrievedEntityDataList(context: ProcessorContext): List<ScoredDocument<L1Data>> =
+        TaskUtils.getRequiredProducerOutput<EntityDataRetrievalProducerOutput>(
+                ENTITY_RETRIEVAL_NODE_NAME,
+                context,
+            )
+            .documents
+
     companion object {
         val QUERY_EMBEDDING_NODE_NAME = NodeName("QueryEmbeddingNode")
         val ENTITY_RETRIEVAL_NODE_NAME = NodeName("EntityRetrievalNode")
+        val ENTITY_PROPERTY_DATA_RETRIEVAL_NODE_NAME = NodeName("EntityPropertyDataRetrievalNode")
         val RESPONSE_CONVERTER_NODE_NAME = NodeName("ResponseConverterNode")
 
         private const val KEYWORD_TYPE = "KEYWORD"

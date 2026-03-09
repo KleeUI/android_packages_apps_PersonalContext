@@ -37,6 +37,8 @@ interface L1Data: Document<L1Data> {
 
   fun getFieldFromIntentDataType(intentDataType: IntentDataType): String?
 
+  fun getFieldNameFromIntentDataType(intentDataType: IntentDataType): String?
+
   fun getContextSnippets(): List<String>?
 
   fun toDebugString(): String =

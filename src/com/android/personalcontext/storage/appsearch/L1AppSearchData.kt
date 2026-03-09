@@ -33,14 +33,19 @@ class L1AppSearchData(private val genericDocument: GenericDocument) : L1Data {
   }
 
   override fun getFieldFromIntentDataType(intentDataType: IntentDataType): String? {
-    val schemaName = genericDocument.getSchemaType()
-    val intentString = "${schemaName}_${intentDataType.toString()}"
-    val fieldName = intentMapping[intentString]
-    Log.i("L1AppSearchData", "intentString: $intentString, fieldName: $fieldName")
+    val fieldName = getFieldNameFromIntentDataType(intentDataType)
     if (fieldName != null) {
       return getField(fieldName)
     }
     return null
+  }
+
+  override fun getFieldNameFromIntentDataType(intentDataType: IntentDataType): String? {
+    val schemaName = genericDocument.getSchemaType()
+    val intentString = "${schemaName}_${intentDataType.toString()}"
+    val fieldName = intentMapping[intentString]
+    Log.i("L1AppSearchData", "intentString: $intentString, fieldName: $fieldName")
+    return fieldName
   }
 
   override fun getContextSnippets(): List<String>? {
