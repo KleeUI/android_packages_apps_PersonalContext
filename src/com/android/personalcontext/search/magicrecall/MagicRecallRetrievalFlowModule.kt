@@ -24,7 +24,7 @@ import dagger.Module
 interface MagicRecallRetrievalFlowModule {
     @Binds
     fun bindMagicRecallRetrievalFlow(
-        magicRecallRetrievalFlowImpl: MagicRecallRetrievalFlowImpl
+        magicRecallRetrievalFlowImpl: MagicRecallRetrievalFlowV2Impl
     ): MagicRecallRetrievalFlow
 
     @Binds

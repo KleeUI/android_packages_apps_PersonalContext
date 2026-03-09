@@ -17,6 +17,7 @@
 package com.android.personalcontext.search.magicrecall
 
 import android.content.Context
+import android.util.Log
 import com.android.personalcontext.common.processor.NextStep
 import com.android.personalcontext.common.processor.Node
 import com.android.personalcontext.common.processor.NodeGroup
@@ -38,9 +39,14 @@ import com.android.personalcontext.common.rag.shared.EmbeddingData
 import com.android.personalcontext.common.task.TaskUtils
 import com.android.personalcontext.common.utils.TimeSource
 import com.android.personalcontext.dagger.ApplicationContext
+import com.android.personalcontext.search.AdditionalResult
+import com.android.personalcontext.search.EntityPropertyResult
+import com.android.personalcontext.search.MemorySearchResponse
 import com.android.personalcontext.search.QueryUtils.tokenizeAndRemovePunctuation
 import com.android.personalcontext.search.SemanticSearchConfigUtils
+import com.android.personalcontext.search.magicrecall.MagicRecallRetrievalNodesStatus
 import com.android.personalcontext.storage.L1Data
+import com.android.personalcontext.task.event.MemoryRetrievalResultTaskEvent
 import com.android.personalcontext.task.event.MemoryRetrievalTaskEvent
 import com.android.personalcontext.task.producer.rag.EntityDataRetrievalProducerInput
 import com.android.personalcontext.task.producer.rag.EntityDataRetrievalProducerOutput
@@ -48,6 +54,7 @@ import com.android.personalcontext.task.producer.rag.EntityPropertyDataRetrieval
 import com.android.personalcontext.task.producer.rag.EntityPropertyDataRetrievalProducerOutput
 import com.android.personalcontext.task.producer.rag.QueryEmbeddingProducerInput
 import com.android.personalcontext.task.producer.rag.QueryEmbeddingProducerOutput
+import com.android.personalcontext.task.producer.retrieval.MagicRecallResponseConverterProducerInput
 import com.android.personalcontext.task.producer.retrieval.MagicRecallResponseConverterProducerOutput
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -162,10 +169,32 @@ internal constructor(
                     },
                 )
 
+            val responseConverterNode =
+                Node(
+                    nodeName = RESPONSE_CONVERTER_NODE_NAME,
+                    requiredSignals = listOf(
+                        NodeCompletion(ENTITY_RETRIEVAL_NODE_NAME),
+                        NodeCompletion(ENTITY_PROPERTY_DATA_RETRIEVAL_NODE_NAME)
+                    ),
+                    buildInput = { currentContext ->
+                        val entityResults = getRetrievedEntityDataList(currentContext)
+                        val entityPropertyResults = getRetrievedEntityPropertyDataList(currentContext)
+                        buildResponseConverterInput(context, entityResults, entityPropertyResults)
+                    },
+                    onComplete = { currentContext, _, emitEventFn ->
+                        val memorySearchResponse = getRetrieveResult(currentContext).toLegacyMemorySearchResponse()
+                        emitEventFn(
+                            MemoryRetrievalResultTaskEvent(memorySearchResponse)
+                        )
+                        ValidationResult(NextStep.CONTINUE)
+                    },
+                )
+
             listOf(
                 queryEmbeddingNode,
                 entityDataRetrievalNode,
                 entityPropertyDataRetrievalNode,
+                responseConverterNode,
             )
         }
     }
@@ -177,12 +206,32 @@ internal constructor(
     }
 
     override fun getRetrieveResult(context: ProcessorContext): MagicRecallRetrievalResponse {
-        return TaskUtils.getProducerOutputOrNull<MagicRecallResponseConverterProducerOutput>(
+        return try {
+            TaskUtils.getProducerOutputOrNull<MagicRecallResponseConverterProducerOutput>(
                 RESPONSE_CONVERTER_NODE_NAME,
                 context,
             )
             ?.magicRecallRetrievalResponse ?: MagicRecallRetrievalResponse()
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to get retrieve result, returning empty response.", e)
+            MagicRecallRetrievalResponse()
+        }
     }
+
+    private fun buildResponseConverterInput(
+        context: ProcessorContext,
+        entityResults: List<ScoredDocument<L1Data>>,
+        entityPropertyResults: List<EntityPropertyResult>,
+    ): MagicRecallResponseConverterProducerInput =
+        MagicRecallResponseConverterProducerInput(
+            entityResults = entityResults,
+            entityPropertyResults = entityPropertyResults,
+            nodeStatus =
+                MagicRecallRetrievalNodesStatus(
+                  memoryDocumentRetrievalStatus =
+                    ProducerStatus(errorCode = null, producerOutputCount = entityPropertyResults.size),
+                ),
+        )
 
     private fun getQueryEmbedding(context: ProcessorContext): EmbeddingData =
         TaskUtils.getRequiredProducerOutput<QueryEmbeddingProducerOutput>(
@@ -199,7 +248,25 @@ internal constructor(
             )
             .documents
 
+    private fun getRetrievedEntityPropertyDataList(
+      context: ProcessorContext
+    ): List<EntityPropertyResult> =
+      TaskUtils.getRequiredProducerOutput<EntityPropertyDataRetrievalProducerOutput>(
+          ENTITY_PROPERTY_DATA_RETRIEVAL_NODE_NAME,
+          context,
+        )
+        .entityPropertyResults
+
+    private fun MagicRecallRetrievalResponse.toLegacyMemorySearchResponse(): MemorySearchResponse =
+      MemorySearchResponse(
+        results = results,
+        // TODO: add additional result
+        additionalResult = AdditionalResult(),
+      )
+
     companion object {
+        private const val TAG = "MagicRecallRetrievalFlowV2Impl"
+
         val QUERY_EMBEDDING_NODE_NAME = NodeName("QueryEmbeddingNode")
         val ENTITY_RETRIEVAL_NODE_NAME = NodeName("EntityRetrievalNode")
         val ENTITY_PROPERTY_DATA_RETRIEVAL_NODE_NAME = NodeName("EntityPropertyDataRetrievalNode")
