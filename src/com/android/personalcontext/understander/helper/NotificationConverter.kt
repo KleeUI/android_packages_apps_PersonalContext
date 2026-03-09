@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.understander
+package com.android.personalcontext.understander.helper
 
 import android.app.Notification
 import android.os.Bundle
