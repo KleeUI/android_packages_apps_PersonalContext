@@ -20,16 +20,15 @@
     xmlns:tools="http://schemas.android.com/tools"
     package="com.android.personalcontext">
 
-    <!-- Permission for accessing OnDeviceIntelligenceManager API -->
-    <uses-permission android:name="android.permission.USE_ON_DEVICE_INTELLIGENCE"/>
+    <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS" />
+    <uses-permission android:name="android.permission.PERSONAL_CONTEXT_PUBLISH_INSIGHTS"/>
+    <uses-permission android:name="android.permission.PERSONAL_CONTEXT_READ_SETTINGS" />
+    <uses-permission android:name="android.permission.PERSONAL_CONTEXT_RECEIVE_HINTS"/>
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
     <!-- TODO(b/487602794): Pre-grant this as part of system image -->
     <uses-permission android:name="android.permission.READ_CONTACTS"/>
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-
-    <!-- Permissions for personal context understanders. -->
-    <uses-permission android:name="android.permission.PERSONAL_CONTEXT_RECEIVE_HINTS"/>
-    <uses-permission android:name="android.permission.PERSONAL_CONTEXT_PUBLISH_INSIGHTS"/>
+    <uses-permission android:name="android.permission.USE_ON_DEVICE_INTELLIGENCE"/>
 
     <application
         android:label="Personal Context"

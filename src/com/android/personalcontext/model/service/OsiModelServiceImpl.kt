@@ -17,6 +17,7 @@
 package com.android.personalcontext.model.service
 
 import android.content.Context
+import android.service.personalcontext.PersonalContextManager
 import android.util.Log
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -41,14 +42,9 @@ import com.android.personalcontext.model.inference.textclassifier.TextClassifier
 import com.android.personalcontext.model.proto.ModelTypeProto.LlmModelType
 import com.android.personalcontext.model.proto.ModelTypeProto.ModelType
 import com.android.personalcontext.model.proto.ModelTypeProto.NonLlmModelType
-import com.android.personalcontext.model.service.InferenceRequest
 import com.android.personalcontext.model.service.proto.ModelInfoProto.ModelRequestId
 import com.android.personalcontext.model.service.proto.ModelRequestProto.LoadModelsRequest
 import com.android.personalcontext.model.service.proto.ModelRequestProto.LoadSingleModelRequest
-import com.android.personalcontext.model.service.InferenceResponse
-import com.android.personalcontext.model.service.LlmModelResponse
-import com.android.personalcontext.model.service.ModelResponse
-import com.android.personalcontext.model.service.NonLlmModelResponse
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -73,6 +69,9 @@ internal constructor(
     private val memoryGenerationModel: MemoryGenerationModel,
 ) : OsiModelService {
 
+    private val personalContextManager by lazy {
+        context.getSystemService(PersonalContextManager::class.java)
+    }
     private val workManager by lazy { WorkManager.getInstance(context) }
 
     override suspend fun runInference(request: InferenceRequest): InferenceResponse {
@@ -108,12 +107,13 @@ internal constructor(
         return when (request.modelType.nonllmModel) {
             NonLlmModelType.INTENT_CLASSIFICATION -> {
                 val baseModelName = intentClassifier.getBaseModelName()
-                val modelResponse = NonLlmModelResponse.IntentClassification(
-                    intentClassifier.runInference(
-                        (request.modelRequest as NonLlmModelRequest.IntentClassification)
-                            .request
+                val modelResponse =
+                    NonLlmModelResponse.IntentClassification(
+                        intentClassifier.runInference(
+                            (request.modelRequest as NonLlmModelRequest.IntentClassification)
+                                .request
+                        )
                     )
-                )
                 InferenceResponse(
                     requestId = request.requestId,
                     modelType = request.modelType,
@@ -123,12 +123,13 @@ internal constructor(
             }
             NonLlmModelType.INTENT_QUERY_GENERATION -> {
                 val baseModelName = intentQueryGenerator.getBaseModelName()
-                val modelResponse = NonLlmModelResponse.IntentQueryGeneration(
-                    intentQueryGenerator.runInference(
-                        (request.modelRequest as NonLlmModelRequest.IntentQueryGeneration)
-                            .request
+                val modelResponse =
+                    NonLlmModelResponse.IntentQueryGeneration(
+                        intentQueryGenerator.runInference(
+                            (request.modelRequest as NonLlmModelRequest.IntentQueryGeneration)
+                                .request
+                        )
                     )
-                )
                 InferenceResponse(
                     requestId = request.requestId,
                     modelType = request.modelType,
@@ -138,12 +139,13 @@ internal constructor(
             }
             NonLlmModelType.INTENT_KEYWORD_EXTRACTION -> {
                 val baseModelName = intentKeywordExtraction.getBaseModelName()
-                val modelResponse = NonLlmModelResponse.IntentKeywordExtraction(
-                    intentKeywordExtraction.runInference(
-                        (request.modelRequest as NonLlmModelRequest.IntentKeywordExtraction)
-                            .request
+                val modelResponse =
+                    NonLlmModelResponse.IntentKeywordExtraction(
+                        intentKeywordExtraction.runInference(
+                            (request.modelRequest as NonLlmModelRequest.IntentKeywordExtraction)
+                                .request
+                        )
                     )
-                )
                 InferenceResponse(
                     requestId = request.requestId,
                     modelType = request.modelType,
@@ -153,12 +155,13 @@ internal constructor(
             }
             NonLlmModelType.ACTION_CLASSIFICATION -> {
                 val baseModelName = actionClassifier.getBaseModelName()
-                val modelResponse = NonLlmModelResponse.ActionClassification(
-                    actionClassifier.runInference(
-                        (request.modelRequest as NonLlmModelRequest.ActionClassification)
-                            .request
+                val modelResponse =
+                    NonLlmModelResponse.ActionClassification(
+                        actionClassifier.runInference(
+                            (request.modelRequest as NonLlmModelRequest.ActionClassification)
+                                .request
+                        )
                     )
-                )
                 InferenceResponse(
                     requestId = request.requestId,
                     modelType = request.modelType,
@@ -168,12 +171,13 @@ internal constructor(
             }
             NonLlmModelType.ACTION_PARAM_EXTRACTION -> {
                 val baseModelName = actionParamExtraction.getBaseModelName()
-                val modelResponse = NonLlmModelResponse.ActionParamExtraction(
-                    actionParamExtraction.runInference(
-                        (request.modelRequest as NonLlmModelRequest.ActionParamExtraction)
-                            .request
+                val modelResponse =
+                    NonLlmModelResponse.ActionParamExtraction(
+                        actionParamExtraction.runInference(
+                            (request.modelRequest as NonLlmModelRequest.ActionParamExtraction)
+                                .request
+                        )
                     )
-                )
                 InferenceResponse(
                     requestId = request.requestId,
                     modelType = request.modelType,
@@ -190,13 +194,13 @@ internal constructor(
                         OverrideRequestKind.NON_INTERACTIVE
                     }
                 val baseModelName = embedding.getBaseModelName()
-                val modelResponse = NonLlmModelResponse.Embedding(
-                    embedding.runInference(
-                        (request.modelRequest as NonLlmModelRequest.Embedding)
-                            .request,
-                        requestKind,
+                val modelResponse =
+                    NonLlmModelResponse.Embedding(
+                        embedding.runInference(
+                            (request.modelRequest as NonLlmModelRequest.Embedding).request,
+                            requestKind,
+                        )
                     )
-                )
                 InferenceResponse(
                     requestId = request.requestId,
                     modelType = request.modelType,
@@ -206,12 +210,12 @@ internal constructor(
             }
             NonLlmModelType.TEXT_CLASSIFIER -> {
                 val baseModelName = textClassifier.getBaseModelName()
-                val modelResponse = NonLlmModelResponse.TextClassifier(
-                    textClassifier.runInference(
-                        (request.modelRequest as NonLlmModelRequest.TextClassifier)
-                            .request
+                val modelResponse =
+                    NonLlmModelResponse.TextClassifier(
+                        textClassifier.runInference(
+                            (request.modelRequest as NonLlmModelRequest.TextClassifier).request
+                        )
                     )
-                )
                 InferenceResponse(
                     requestId = request.requestId,
                     modelType = request.modelType,
@@ -236,12 +240,12 @@ internal constructor(
         return when (request.modelType.llmModel) {
             LlmModelType.MODEL_TYPE_MEMORY_GENERATION -> {
                 val baseModelName = memoryGenerationModel.getBaseModelName()
-                val modelResponse = LlmModelResponse.MemoryGeneration(
-                    memoryGenerationModel.runInference(
-                        (request.modelRequest as LlmModelRequest.MemoryGeneration)
-                            .request
+                val modelResponse =
+                    LlmModelResponse.MemoryGeneration(
+                        memoryGenerationModel.runInference(
+                            (request.modelRequest as LlmModelRequest.MemoryGeneration).request
+                        )
                     )
-                )
                 InferenceResponse(
                     requestId = request.requestId,
                     modelType = request.modelType,
@@ -263,6 +267,12 @@ internal constructor(
     }
 
     override suspend fun downloadModels(request: LoadModelsRequest) {
+        val isEnabled = personalContextManager.isEnabled()
+        if (!isEnabled) {
+            Log.w(TAG, "PersonalContextManager is NOT enabled.")
+            return
+        }
+
         var enqueuedCount = 0
         for (singleModelLoadRequest in request.requestsList) {
             val runner = getRunner(singleModelLoadRequest.modelType.nonllmModel)
