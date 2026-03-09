@@ -35,9 +35,10 @@ import com.android.personalcontext.model.proto.ModelTypeProto.NonLlmModelType
 import com.android.personalcontext.model.proto.magicactions.ActionParametersProto.ViewCalendarParameters
 import com.android.personalcontext.model.service.OsiModelService
 import com.android.personalcontext.model.service.proto.ModelInfoProto.ModelRequestId
-import com.android.personalcontext.model.service.proto.ModelRequestProto.InferenceRequest
-import com.android.personalcontext.model.service.proto.ModelRequestProto.ModelRequest
-import com.android.personalcontext.model.service.proto.ModelRequestProto.NonLlmModelRequest
+import com.android.personalcontext.model.service.InferenceRequest
+import com.android.personalcontext.model.service.ModelRequest
+import com.android.personalcontext.model.service.NonLlmModelRequest
+import com.android.personalcontext.model.service.NonLlmModelResponse
 import com.android.personalcontext.shared.ProducerErrorCode
 import com.android.personalcontext.shared.ProducerType
 import com.android.personalcontext.shared.proto.ActionExtractionDataProto.ActionExtractionData
@@ -90,30 +91,17 @@ internal constructor(private val modelService: OsiModelService) : Producer {
                 if (hasCreateCalendar) continue
             }
 
-            val inferenceRequest =
-                InferenceRequest.newBuilder()
-                    .setRequestId(
-                        ModelRequestId.newBuilder().setTaskId(UUID.randomUUID().toString()).build()
-                    )
-                    .setModelType(
-                        ModelType.newBuilder()
-                            .setNonllmModel(NonLlmModelType.ACTION_PARAM_EXTRACTION)
-                            .build()
-                    )
-                    .setModelRequest(
-                        ModelRequest.newBuilder()
-                            .setNonLlmModelRequest(
-                                NonLlmModelRequest.newBuilder()
-                                    .setActionParamExtractionRequest(request)
-                                    .build()
-                            )
-                            .build()
-                    )
-                    .build()
+            val inferenceRequest = InferenceRequest(
+                requestId = ModelRequestId.newBuilder().setTaskId(UUID.randomUUID().toString()).build(),
+                modelType = ModelType.newBuilder()
+                    .setNonllmModel(NonLlmModelType.ACTION_PARAM_EXTRACTION)
+                    .build(),
+                modelRequest = NonLlmModelRequest.ActionParamExtraction(request),
+            )
             try {
                 val response = modelService.runInference(inferenceRequest)
                 responses.add(
-                    response.modelResponse.nonLlmModelResponse.actionParamExtractionResponse
+                    (response.modelResponse as NonLlmModelResponse.ActionParamExtraction).response
                 )
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to run action parameter extraction model")

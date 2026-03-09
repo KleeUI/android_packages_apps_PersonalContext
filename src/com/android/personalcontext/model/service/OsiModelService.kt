@@ -16,9 +16,9 @@
 
 package com.android.personalcontext.model.service
 
-import com.android.personalcontext.model.service.proto.ModelRequestProto.InferenceRequest
+import com.android.personalcontext.model.service.InferenceRequest
 import com.android.personalcontext.model.service.proto.ModelRequestProto.LoadModelsRequest
-import com.android.personalcontext.model.service.proto.ModelResponseProto.InferenceResponse
+import com.android.personalcontext.model.service.InferenceResponse
 
 interface OsiModelService {
     suspend fun downloadModels(request: LoadModelsRequest)

@@ -32,9 +32,10 @@ import com.android.personalcontext.model.proto.ModelTypeProto.ModelType
 import com.android.personalcontext.model.proto.ModelTypeProto.NonLlmModelType
 import com.android.personalcontext.model.service.OsiModelService
 import com.android.personalcontext.model.service.proto.ModelInfoProto.ModelRequestId
-import com.android.personalcontext.model.service.proto.ModelRequestProto.InferenceRequest
-import com.android.personalcontext.model.service.proto.ModelRequestProto.ModelRequest
-import com.android.personalcontext.model.service.proto.ModelRequestProto.NonLlmModelRequest
+import com.android.personalcontext.model.service.InferenceRequest
+import com.android.personalcontext.model.service.ModelRequest
+import com.android.personalcontext.model.service.NonLlmModelRequest
+import com.android.personalcontext.model.service.NonLlmModelResponse
 import com.android.personalcontext.shared.ProducerErrorCode
 import com.android.personalcontext.shared.ProducerType
 import com.android.personalcontext.shared.proto.ActionExtractionDataProto
@@ -87,7 +88,7 @@ internal constructor(private val modelService: OsiModelService) : Producer {
         val request = createSingleInferenceRequest(inputType.request)
         val response = modelService.runInference(request)
         val intentKeywordExtractionResponse =
-            response.modelResponse.nonLlmModelResponse.intentKeywordExtractionResponse
+            (response.modelResponse as NonLlmModelResponse.IntentKeywordExtraction).response
 
         emitEventFn(
             IntentKeywordExtractionTaskEvent(
@@ -138,8 +139,7 @@ internal constructor(private val modelService: OsiModelService) : Producer {
                                 createSingleInferenceRequest(singleQueryRequest)
                             )
                         val inferenceResponse =
-                            modelResponse.modelResponse.nonLlmModelResponse
-                                .intentKeywordExtractionResponse
+                            (modelResponse.modelResponse as NonLlmModelResponse.IntentKeywordExtraction).response
                         Log.i(TAG, "SEARCH_EMAIL inferenceResponse=$inferenceResponse")
                         emitEventFn(
                             IntentKeywordExtractionTaskEvent(
@@ -169,8 +169,7 @@ internal constructor(private val modelService: OsiModelService) : Producer {
                                 createSingleInferenceRequest(singleQueryRequest)
                             )
                         val inferenceResponse =
-                            modelResponse.modelResponse.nonLlmModelResponse
-                                .intentKeywordExtractionResponse
+                            (modelResponse.modelResponse as NonLlmModelResponse.IntentKeywordExtraction).response
                         Log.i(TAG, "QueryBasedValue inferenceResponse=$inferenceResponse")
                         emitEventFn(
                             IntentKeywordExtractionTaskEvent(
@@ -195,18 +194,16 @@ internal constructor(private val modelService: OsiModelService) : Producer {
     private fun createSingleInferenceRequest(
         request: IntentKeywordExtractionRequest
     ): InferenceRequest {
-        return InferenceRequest.newBuilder()
-            .setRequestId(ModelRequestId.newBuilder().setTaskId(UUID.randomUUID().toString()))
-            .setModelType(
-                ModelType.newBuilder().setNonllmModel(NonLlmModelType.INTENT_KEYWORD_EXTRACTION)
-            )
-            .setModelRequest(
-                ModelRequest.newBuilder()
-                    .setNonLlmModelRequest(
-                        NonLlmModelRequest.newBuilder().setIntentKeywordExtractionRequest(request)
-                    )
-            )
-            .build()
+        return InferenceRequest(
+            requestId = ModelRequestId.newBuilder()
+                .setTaskId(UUID.randomUUID()
+                .toString())
+                .build(),
+            modelType = ModelType.newBuilder()
+                .setNonllmModel(NonLlmModelType.INTENT_KEYWORD_EXTRACTION)
+                .build(),
+            modelRequest = NonLlmModelRequest.IntentKeywordExtraction(request),
+        )
     }
 
     private companion object {
