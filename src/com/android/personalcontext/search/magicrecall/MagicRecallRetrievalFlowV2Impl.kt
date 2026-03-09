@@ -42,8 +42,8 @@ import com.android.personalcontext.search.QueryUtils.tokenizeAndRemovePunctuatio
 import com.android.personalcontext.search.SemanticSearchConfigUtils
 import com.android.personalcontext.storage.L1Data
 import com.android.personalcontext.task.event.MemoryRetrievalTaskEvent
-import com.android.personalcontext.task.producer.rag.MemoryDataRetrievalProducerInput
-import com.android.personalcontext.task.producer.rag.MemoryDataRetrievalProducerOutput
+import com.android.personalcontext.task.producer.rag.EntityDataRetrievalProducerInput
+import com.android.personalcontext.task.producer.rag.EntityDataRetrievalProducerOutput
 import com.android.personalcontext.task.producer.rag.QueryEmbeddingProducerInput
 import com.android.personalcontext.task.producer.rag.QueryEmbeddingProducerOutput
 import com.android.personalcontext.task.producer.retrieval.MagicRecallResponseConverterProducerOutput
@@ -89,8 +89,8 @@ internal constructor(
             fun buildQueryEmbeddingInput(): ProducerInput =
                 QueryEmbeddingProducerInput(queries = listOf(request.query))
 
-            fun buildMemoryDataRetrievalInput(embedding: EmbeddingData): ProducerInput =
-              MemoryDataRetrievalProducerInput(
+            fun buildEntityDataRetrievalInput(embedding: EmbeddingData): ProducerInput =
+              EntityDataRetrievalProducerInput(
                 RetrieveRequest(
                   searchRequest =
                     search(L1Data.TYPE)
@@ -132,21 +132,21 @@ internal constructor(
                     },
                 )
 
-            val memoryDataRetrievalNode =
+            val entityDataRetrievalNode =
                 Node(
-                    nodeName = MEMORY_RETRIEVAL_NODE_NAME,
+                    nodeName = ENTITY_RETRIEVAL_NODE_NAME,
                     requiredSignals = listOf(NodeCompletion(QUERY_EMBEDDING_NODE_NAME)),
                     buildInput = { currentContext ->
                         // Get embedding from the preivous node.
                         val embedding = getQueryEmbedding(currentContext)
                         // Build the memory data retrieval node input.
-                        buildMemoryDataRetrievalInput(embedding)
+                        buildEntityDataRetrievalInput(embedding)
                     },
                 )
 
             listOf(
                 queryEmbeddingNode,
-                memoryDataRetrievalNode,
+                entityDataRetrievalNode,
             )
         }
     }
@@ -175,7 +175,7 @@ internal constructor(
 
     companion object {
         val QUERY_EMBEDDING_NODE_NAME = NodeName("QueryEmbeddingNode")
-        val MEMORY_RETRIEVAL_NODE_NAME = NodeName("MemoryRetrievalNode")
+        val ENTITY_RETRIEVAL_NODE_NAME = NodeName("EntityRetrievalNode")
         val RESPONSE_CONVERTER_NODE_NAME = NodeName("ResponseConverterNode")
 
         private const val KEYWORD_TYPE = "KEYWORD"

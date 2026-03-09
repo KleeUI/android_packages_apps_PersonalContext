@@ -33,7 +33,7 @@ import com.android.personalcontext.task.LoggableProducerOutput
 import javax.inject.Inject
 
 /** Producer for retrieving L1Data documents. */
-class MemoryDataRetrievalProducer
+class EntityDataRetrievalProducer
 @Inject
 internal constructor(private val documentRetriever: DocumentRetriever) : Producer {
   override suspend fun execute(
@@ -41,23 +41,23 @@ internal constructor(private val documentRetriever: DocumentRetriever) : Produce
     previousExecutionOutput: ProducerOutput?,
     taskId: String,
     emitEventFn: ((TaskEvent) -> Unit),
-  ): MemoryDataRetrievalProducerOutput {
-    val producerInput = TaskUtils.cast<MemoryDataRetrievalProducerInput>(input)
+  ): EntityDataRetrievalProducerOutput {
+    val producerInput = TaskUtils.cast<EntityDataRetrievalProducerInput>(input)
     val response = documentRetriever.retrieve(producerInput.retrieveRequest)
-    return MemoryDataRetrievalProducerOutput(response.documents)
+    return EntityDataRetrievalProducerOutput(response.documents)
   }
 }
 
-data class MemoryDataRetrievalProducerInput(val retrieveRequest: RetrieveRequest<L1Data>) :
+data class EntityDataRetrievalProducerInput(val retrieveRequest: RetrieveRequest<L1Data>) :
   LoggableProducerInput {
   override fun isLoggedInEvaluation(): Boolean = false
 }
 
-data class MemoryDataRetrievalProducerOutput(
+data class EntityDataRetrievalProducerOutput(
   val documents: List<ScoredDocument<L1Data>>,
   override val errorCode: ProducerErrorCode? = null,
 ) : LoggableProducerOutput {
   override fun isLoggedInEvaluation(): Boolean = true
 
-  override fun producerType(): IProducerType = ProducerType.MEMORY_DATA_RETRIEVAL
+  override fun producerType(): IProducerType = ProducerType.ENTITY_DATA_RETRIEVAL
 }
