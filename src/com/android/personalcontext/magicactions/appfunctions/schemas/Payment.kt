@@ -21,9 +21,11 @@ import androidx.appfunctions.AppFunctionContext
 import androidx.appfunctions.AppFunctionSchemaDefinition
 import androidx.appfunctions.AppFunctionSerializable
 
-/** Current IntelligentAssist schema category */
+/** Current StartSendPayment schema category */
 private const val APP_FUNCTION_SCHEMA_CATEGORY_PAYMENT = "payment"
-/** Current IntelligentAssist schema version. */
+/** Current StartSendPayment schema name */
+private const val APP_FUNCTION_SCHEMA_NAME_START_SEND_PAYMENT = "startSendPayment"
+/** Current StartSendPayment schema version. */
 const val APP_FUNCTION_SCHEMA_VERSION_PAYMENT: Int = 1
 
 /**
@@ -31,14 +33,14 @@ const val APP_FUNCTION_SCHEMA_VERSION_PAYMENT: Int = 1
  * should allow the user to inspect (1) Payment Amount (2) Payee name (3) Payment Reason and confirm
  * or decline if they would like to continue with the payment flow.
  *
- * This will be implemented by a payment app that is able to fulfill the CUJs for sending
- * payments. The callers of this AppFunction will only be privileged components holding permissions
- * to discover and execute AppFunctions.
+ * This will be implemented by a payment app that is able to fulfill the CUJs for sending payments.
+ * The callers of this AppFunction will only be privileged components holding permissions to
+ * discover and execute AppFunctions.
  *
  * TODO: b/473760056 Ensure Privacy and Security concerns are addressed.
  */
 @AppFunctionSchemaDefinition(
-    name = "startSendPayment",
+    name = APP_FUNCTION_SCHEMA_NAME_START_SEND_PAYMENT,
     version = APP_FUNCTION_SCHEMA_VERSION_PAYMENT,
     category = APP_FUNCTION_SCHEMA_CATEGORY_PAYMENT,
 )
@@ -64,18 +66,16 @@ interface StartSendPayment {
 }
 
 /** Params to start a "Send Payment" flow. */
-@AppFunctionSerializable(isDescribedByKDoc = true)
+@AppFunctionSerializable
 data class SendPaymentParams(
     /**
-     * The base value of the payment. This amount might have more decimal places
-     * than standard for the currency. It will be rounded using `paymentAmountPrecision`.
-     * For example, 10.755.
+     * The base value of the payment. This amount might have more decimal places than standard for
+     * the currency. It will be rounded using `paymentAmountPrecision`. For example, 10.755.
      */
     val paymentAmount: Double,
     /**
-     * The number of decimal places to round the `paymentAmount` to. This depends
-     * on the smallest unit of the `paymentCurrency`. For example, 2 for USD (cents),
-     * 0 for JPY.
+     * The number of decimal places to round the `paymentAmount` to. This depends on the smallest
+     * unit of the `paymentCurrency`. For example, 2 for USD (cents), 0 for JPY.
      */
     val paymentAmountPrecision: Long,
     /** The ISO 4217 currency code. E.g: USD, INR etc. */
@@ -83,12 +83,16 @@ data class SendPaymentParams(
     val payeeDetails: PaymentContactInfo,
 )
 
-/** Details to represent a contact that is capable of sending or receiving money.
-Each app may choose to apply a different resolution strategy when finding contacts for payment. */
-@AppFunctionSerializable(isDescribedByKDoc = true)
+/**
+ * Details to represent a contact that is capable of sending or receiving money. Each app may choose
+ * to apply a different resolution strategy when finding contacts for payment.
+ */
+@AppFunctionSerializable
 data class PaymentContactInfo(
-    /** A unique identification string that can be used to specify an individual. May vary across
-    different apps/countries etc. This maybe an email, a number of a standard like UPI. */
+    /**
+     * A unique identification string that can be used to specify an individual. May vary across
+     * different apps/countries etc. This maybe an email, a number of a standard like UPI.
+     */
     val contactId: String,
     /** The name of the individual. This maybe used to lookup the contact. */
     val contactName: String,
