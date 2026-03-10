@@ -33,6 +33,13 @@ interface ProducerModule {
 
   @Binds
   @IntoMap
+  @LazyClassKey(EntityPropertyDataRetrievalProducerInput::class)
+  fun bindEntityPropertyDataRetrievalProducer(
+    entityPropertyDataRetrievalProducer: EntityPropertyDataRetrievalProducer
+  ): Producer
+
+  @Binds
+  @IntoMap
   @LazyClassKey(QueryEmbeddingProducerInput::class)
   fun bindQueryEmbeddingProducer(
     memoryEntityDataRetrievalProducer: QueryEmbeddingProducer
