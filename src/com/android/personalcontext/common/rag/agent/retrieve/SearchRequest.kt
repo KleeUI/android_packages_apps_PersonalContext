@@ -16,6 +16,7 @@
 
 package com.android.personalcontext.common.rag.agent.retrieve
 
+import com.android.personalcontext.common.rag.agent.LoggingSource
 import com.android.personalcontext.common.rag.agent.retrieve.dsl.FilterClause
 import com.android.personalcontext.common.rag.agent.retrieve.dsl.TextMatchExpr
 import com.android.personalcontext.common.rag.document.Document
@@ -174,4 +175,5 @@ data class SearchRequest<T : Document<T>>(
   val useBothEmbeddingAndTextMatch: Boolean,
   val filterClause: FilterClause?,
   val rankingStrategy: RankingStrategy?,
+  val loggingSource: LoggingSource,
 )

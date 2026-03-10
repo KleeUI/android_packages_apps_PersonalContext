@@ -25,9 +25,10 @@ import com.android.personalcontext.model.proto.ModelTypeProto.ModelType
 import com.android.personalcontext.model.proto.ModelTypeProto.NonLlmModelType
 import com.android.personalcontext.model.service.OsiModelService
 import com.android.personalcontext.model.service.proto.ModelInfoProto.ModelRequestId
-import com.android.personalcontext.model.service.proto.ModelRequestProto.InferenceRequest
-import com.android.personalcontext.model.service.proto.ModelRequestProto.ModelRequest
-import com.android.personalcontext.model.service.proto.ModelRequestProto.NonLlmModelRequest
+import com.android.personalcontext.model.service.InferenceRequest
+import com.android.personalcontext.model.service.ModelRequest
+import com.android.personalcontext.model.service.NonLlmModelRequest
+import com.android.personalcontext.model.service.NonLlmModelResponse
 import com.android.personalcontext.systrace.SysTraceConstants
 import java.util.UUID
 import javax.inject.Inject
@@ -68,7 +69,7 @@ class EmbeddingUtilsImpl @Inject constructor(private val modelService: OsiModelS
             val response = modelService.runInference(inferenceRequest)
 
             val embeddingResponseList =
-                response.modelResponse.nonLlmModelResponse.embeddingResponse.embeddingResponseList
+                (response.modelResponse as NonLlmModelResponse.Embedding).response.embeddingResponseList
             if (embeddingResponseList.isEmpty()) {
                 Log.e(TAG, "Embedding model response list is empty")
                 return null
@@ -94,27 +95,15 @@ class EmbeddingUtilsImpl @Inject constructor(private val modelService: OsiModelS
         isInteractive: Boolean,
     ): InferenceRequest {
         val inferenceRequest =
-            InferenceRequest.newBuilder()
-                .setRequestId(
-                    ModelRequestId.newBuilder().setTaskId(UUID.randomUUID().toString()).build()
+            InferenceRequest(
+                requestId = ModelRequestId.newBuilder().setTaskId(UUID.randomUUID().toString()).build(),
+                modelType = ModelType.newBuilder()
+                    .setNonllmModel(getNonLlmModelType(isInteractive = isInteractive))
+                    .build(),
+                modelRequest = NonLlmModelRequest.Embedding(
+                    EmbedRequest.newBuilder().addInputText(text).build()
                 )
-                .setModelType(
-                    ModelType.newBuilder()
-                        .setNonllmModel(getNonLlmModelType(isInteractive = isInteractive))
-                        .build()
-                )
-                .setModelRequest(
-                    ModelRequest.newBuilder()
-                        .setNonLlmModelRequest(
-                            NonLlmModelRequest.newBuilder()
-                                .setEmbeddingRequest(
-                                    EmbedRequest.newBuilder().addInputText(text).build()
-                                )
-                                .build()
-                        )
-                        .build()
-                )
-                .build()
+            )
         return inferenceRequest
     }
 

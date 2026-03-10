@@ -31,9 +31,10 @@ import com.android.personalcontext.model.proto.ModelTypeProto.ModelType
 import com.android.personalcontext.model.proto.ModelTypeProto.NonLlmModelType
 import com.android.personalcontext.model.service.OsiModelService
 import com.android.personalcontext.model.service.proto.ModelInfoProto.ModelRequestId
-import com.android.personalcontext.model.service.proto.ModelRequestProto.InferenceRequest
-import com.android.personalcontext.model.service.proto.ModelRequestProto.ModelRequest
-import com.android.personalcontext.model.service.proto.ModelRequestProto.NonLlmModelRequest
+import com.android.personalcontext.model.service.InferenceRequest
+import com.android.personalcontext.model.service.ModelRequest
+import com.android.personalcontext.model.service.NonLlmModelRequest
+import com.android.personalcontext.model.service.NonLlmModelResponse
 import com.android.personalcontext.shared.ProducerErrorCode
 import com.android.personalcontext.shared.ProducerType
 import com.android.personalcontext.task.LoggableProducerInput
@@ -57,32 +58,19 @@ internal constructor(private val modelService: OsiModelService) : Producer {
     ): ProducerOutput {
         val intentQueryGenerationProducerInput =
             TaskUtils.cast<IntentQueryGenerationProducerInput>(input)
-        val inferenceRequest =
-            InferenceRequest.newBuilder()
-                .setRequestId(
-                    ModelRequestId.newBuilder().setTaskId(UUID.randomUUID().toString()).build()
+        val inferenceRequest = InferenceRequest(
+                requestId = ModelRequestId.newBuilder().setTaskId(UUID.randomUUID().toString()).build(),
+                modelType = ModelType.newBuilder()
+                    .setNonllmModel(NonLlmModelType.INTENT_QUERY_GENERATION)
+                    .build(),
+                modelRequest = NonLlmModelRequest.IntentQueryGeneration(
+                    intentQueryGenerationProducerInput.request
                 )
-                .setModelType(
-                    ModelType.newBuilder()
-                        .setNonllmModel(NonLlmModelType.INTENT_QUERY_GENERATION)
-                        .build()
-                )
-                .setModelRequest(
-                    ModelRequest.newBuilder()
-                        .setNonLlmModelRequest(
-                            NonLlmModelRequest.newBuilder()
-                                .setIntentQueryGenerationRequest(
-                                    intentQueryGenerationProducerInput.request
-                                )
-                                .build()
-                        )
-                        .build()
-                )
-                .build()
+            )
         try {
             val response = modelService.runInference(inferenceRequest)
             val intentQueryGenerationResponse =
-                response.modelResponse.nonLlmModelResponse.intentQueryGenerationResponse
+                (response.modelResponse as NonLlmModelResponse.IntentQueryGeneration).response
 
             emitEventFn(
                 IntentQueryGenerationTaskEvent(

@@ -39,9 +39,10 @@ import com.android.personalcontext.model.proto.TextClassifierProto.TextClassifie
 import com.android.personalcontext.model.proto.TextClassifierProto.TextClassifierResponse
 import com.android.personalcontext.model.service.OsiModelService
 import com.android.personalcontext.model.service.proto.ModelInfoProto.ModelRequestId
-import com.android.personalcontext.model.service.proto.ModelRequestProto.InferenceRequest
-import com.android.personalcontext.model.service.proto.ModelRequestProto.ModelRequest
-import com.android.personalcontext.model.service.proto.ModelRequestProto.NonLlmModelRequest
+import com.android.personalcontext.model.service.InferenceRequest
+import com.android.personalcontext.model.service.ModelRequest
+import com.android.personalcontext.model.service.NonLlmModelRequest
+import com.android.personalcontext.model.service.NonLlmModelResponse
 import com.android.personalcontext.shared.ProducerErrorCode
 import com.android.personalcontext.shared.ProducerType
 import com.android.personalcontext.shared.proto.ActionExtractionDataProto
@@ -126,28 +127,15 @@ internal constructor(
                             continue
                         }
                         logTraceStartIndividual()
-                        val inferenceRequest =
-                            InferenceRequest.newBuilder()
-                                .setRequestId(
-                                    ModelRequestId.newBuilder()
-                                        .setTaskId(UUID.randomUUID().toString())
-                                        .build()
-                                )
-                                .setModelType(
-                                    ModelType.newBuilder()
-                                        .setNonllmModel(NonLlmModelType.TEXT_CLASSIFIER)
-                                        .build()
-                                )
-                                .setModelRequest(
-                                    ModelRequest.newBuilder()
-                                        .setNonLlmModelRequest(
-                                            NonLlmModelRequest.newBuilder()
-                                                .setTextClassifierRequest(request)
-                                                .build()
-                                        )
-                                        .build()
-                                )
-                                .build()
+                        val inferenceRequest = InferenceRequest(
+                            requestId = ModelRequestId.newBuilder()
+                                .setTaskId(UUID.randomUUID().toString())
+                                .build(),
+                            modelType =  ModelType.newBuilder()
+                                .setNonllmModel(NonLlmModelType.TEXT_CLASSIFIER)
+                                .build(),
+                            modelRequest = NonLlmModelRequest.TextClassifier(request)
+                        )
                         try {
                             val response = modelService.runInference(inferenceRequest)
                             if (response.canceled) {
@@ -156,7 +144,7 @@ internal constructor(
                                 continue
                             }
                             val textClassificationResponse =
-                                response.modelResponse.nonLlmModelResponse.textClassifierResponse
+                                (response.modelResponse as NonLlmModelResponse.TextClassifier).response
                             put(request, textClassificationResponse)
                         } catch (e: Exception) {
                             logTraceEndIndividual()
@@ -183,24 +171,15 @@ internal constructor(
 
     private suspend fun executeSingleRequest(request: TextClassifierRequest): ProducerOutput {
         logTraceStartIndividual()
-        val inferenceRequest =
-            InferenceRequest.newBuilder()
-                .setRequestId(
-                    ModelRequestId.newBuilder().setTaskId(UUID.randomUUID().toString()).build()
-                )
-                .setModelType(
-                    ModelType.newBuilder().setNonllmModel(NonLlmModelType.TEXT_CLASSIFIER).build()
-                )
-                .setModelRequest(
-                    ModelRequest.newBuilder()
-                        .setNonLlmModelRequest(
-                            NonLlmModelRequest.newBuilder()
-                                .setTextClassifierRequest(request)
-                                .build()
-                        )
-                        .build()
-                )
-                .build()
+        val inferenceRequest = InferenceRequest(
+            requestId = ModelRequestId.newBuilder()
+                .setTaskId(UUID.randomUUID().toString())
+                .build(),
+            modelType = ModelType.newBuilder()
+                .setNonllmModel(NonLlmModelType.TEXT_CLASSIFIER)
+                .build(),
+            modelRequest = NonLlmModelRequest.TextClassifier(request)
+        )
         val output =
             try {
                 val response = modelService.runInference(inferenceRequest)
@@ -209,7 +188,7 @@ internal constructor(
                     NullProducerOutput(errorCode = ProducerErrorCode.CANCELED)
                 } else {
                     val textClassificationResponse =
-                        response.modelResponse.nonLlmModelResponse.textClassifierResponse
+                        (response.modelResponse as NonLlmModelResponse.TextClassifier).response
 
                     TextClassifierProducerOutput(
                         TextClassifierOutput.SingleResponse(

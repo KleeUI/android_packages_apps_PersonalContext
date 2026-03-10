@@ -31,45 +31,7 @@ import "model/proto/memory_generation.proto";
 option java_package = "com.android.personalcontext.model.service.proto";
 option java_outer_classname = "ModelRequestProto";
 
-message NonLlmModelRequest {
-  oneof request {
-    model.proto.IntentClassificationRequest intent_classification_request = 1;
-    model.proto.IntentQueryGenerationRequest intent_query_generation_request = 2;
-    model.proto.IntentKeywordExtractionRequest intent_keyword_extraction_request = 3;
-    model.proto.ActionClassificationRequest action_classification_request = 4;
-    model.proto.ActionParamExtractionRequest action_param_extraction_request = 5;
-    model.proto.TextClassifierRequest text_classifier_request = 6;
-    model.proto.EmbedRequest embedding_request = 7;
-  }
-}
-
-message LlmModelRequest {
-  oneof request {
-    model.proto.MemoryGenerationRequest memory_generation_request = 1;
-//    model.proto.ResponseGenerationModelRequest
-//        response_generation_model_request = 4;
-//    model.proto.MiniResponseGenerationModelRequest
-//        mini_response_generation_model_request = 5;
-//    model.proto.BeaconSearchResponseGenerationRequest
-//        beacon_search_response_generation_request = 6;
-  }
-}
-
-message ModelRequest {
-  oneof model_request {
-    NonLlmModelRequest non_llm_model_request = 1;
-    LlmModelRequest llm_model_request = 2;
-  }
-}
-
-message InferenceRequest {
-  ModelRequestId request_id = 1;
-  model.proto.ModelType model_type = 2;
-  ModelRequest model_request = 3;
-  // The priority of the inference request. The higher the priority, the more
-  // prioritized the request is.
-  int32 priority = 4;
-}
+// TODO: Finish migrating proto definitions to OsiModelRequests.kt.
 
 message LoadSingleModelRequest {
   // Model type that was requested to be loaded.
