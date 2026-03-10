@@ -33,7 +33,7 @@ import com.android.personalcontext.common.proto.SessionResultsProto.SuggestionMe
 import com.android.personalcontext.magicactions.actions.Parameters.PlaceRecommendationParameters
 import com.android.personalcontext.magicactions.appfunctions.AppFunctionUtils
 import com.android.personalcontext.magicactions.appfunctions.schemas.APP_FUNCTION_SCHEMA_CATEGORY_INTELLIGENT_ASSIST
-import com.android.personalcontext.magicactions.appfunctions.schemas.APP_FUNCTION_SCHEMA_NAME_INVOKE_INTELLIGENT_ASSIST
+import com.android.personalcontext.magicactions.appfunctions.schemas.APP_FUNCTION_SCHEMA_NAME_INVOKE_TEXT_QUERY_INTELLIGENT_ASSIST
 import com.android.personalcontext.magicactions.appfunctions.schemas.APP_FUNCTION_SCHEMA_VERSION_INTELLIGENT_ASSIST
 import com.android.personalcontext.magicactions.appfunctions.schemas.TextQueryIntelligentAssistParams
 import com.android.personalcontext.magicactions.util.IconInfo
@@ -174,7 +174,7 @@ class PlacesRecommendationAction(
             AppFunctionSearchSpec(
                 packageNames = setOf(assistantPackageName),
                 schemaCategory = APP_FUNCTION_SCHEMA_CATEGORY_INTELLIGENT_ASSIST,
-                schemaName = APP_FUNCTION_SCHEMA_NAME_INVOKE_INTELLIGENT_ASSIST,
+                schemaName = APP_FUNCTION_SCHEMA_NAME_INVOKE_TEXT_QUERY_INTELLIGENT_ASSIST,
                 minSchemaVersion = APP_FUNCTION_SCHEMA_VERSION_INTELLIGENT_ASSIST,
             )
 
@@ -194,7 +194,7 @@ class PlacesRecommendationAction(
                 callingPackageName = appContext.packageName,
                 textQuery = params.query,
                 autoSubmit = shouldAutoSubmit,
-                accountEmail = "",
+                account = null,
             )
 
         val appFunctionData =
@@ -206,7 +206,7 @@ class PlacesRecommendationAction(
         return AppFunctionUtils.packAppFunctionExecutionRequest(
             fulfillmentFunctionMetadata,
             appFunctionData,
-            "invokeIntelligentAssistParams",
+            "textQueryIntelligentAssistParams",
         )
     }
 
