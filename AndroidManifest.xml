@@ -27,6 +27,10 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Permissions for personal context understanders. -->
+    <uses-permission android:name="android.permission.PERSONAL_CONTEXT_RECEIVE_HINTS"/>
+    <uses-permission android:name="android.permission.PERSONAL_CONTEXT_PUBLISH_INSIGHTS"/>
+
     <application
         android:label="Personal Context"
         android:name=".PersonalContextApplication">
@@ -43,7 +47,8 @@
         <service
             android:name=".understander.ChatUnderstanderService"
             android:enabled="true"
-            android:exported="true">
+            android:exported="true"
+            android:permission="android.permission.BIND_CONTEXT_COMPONENT_SERVICE">
             <intent-filter>
                 <action android:name="android.service.personalcontext.UnderstanderService" />
             </intent-filter>
@@ -52,7 +57,8 @@
         <service
             android:name=".understander.NotificationUnderstanderService"
             android:enabled="true"
-            android:exported="true">
+            android:exported="true"
+            android:permission="android.permission.BIND_CONTEXT_COMPONENT_SERVICE">
             <intent-filter>
                 <action android:name="android.service.personalcontext.UnderstanderService" />
             </intent-filter>
@@ -61,7 +67,8 @@
         <service
             android:name=".understander.InitializationUnderstanderService"
             android:enabled="true"
-            android:exported="true">
+            android:exported="true"
+            android:permission="android.permission.BIND_CONTEXT_COMPONENT_SERVICE">
             <intent-filter>
                 <action android:name="android.service.personalcontext.UnderstanderService" />
             </intent-filter>
