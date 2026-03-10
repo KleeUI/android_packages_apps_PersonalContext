@@ -27,6 +27,7 @@ import com.android.personalcontext.PersonalContextApplication
 import com.android.personalcontext.contextmenu.proto.ContextMenuSuggestionRequest
 import com.android.personalcontext.dagger.BackgroundExecutor
 import com.android.personalcontext.requesthandler.ContextMenuRequestHandler
+import com.android.personalcontext.understander.helper.InsightCollectionUtils.toInsightCollectionOrNull
 import java.util.concurrent.Executor
 import javax.inject.Inject
 import kotlinx.coroutines.Deferred
@@ -75,7 +76,8 @@ class ContextMenuUnderstanderService : ContextUnderstanderService() {
 
             val outputInsights: List<ContextInsight> = deferredOutputInsights.awaitAll().flatten()
             Log.i(TAG, "Posting insights to understood: $outputInsights")
-            return@runBlocking outputInsights
+            val insightCollection = outputInsights.toInsightCollectionOrNull()
+            return@runBlocking listOfNotNull(insightCollection)
         }
     }
 
