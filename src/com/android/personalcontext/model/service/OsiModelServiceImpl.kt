@@ -86,7 +86,7 @@ internal constructor(
                     InferenceResponse(
                         requestId = ModelRequestId.getDefaultInstance(),
                         modelType = ModelType.getDefaultInstance(),
-                        modelResponse = ModelResponse.EmptyModelResponse(),
+                        modelResponse = EmptyModelResponse,
                         modelVersion = "",
                     )
                 }
@@ -95,7 +95,7 @@ internal constructor(
                 InferenceResponse(
                     requestId = ModelRequestId.getDefaultInstance(),
                     modelType = ModelType.getDefaultInstance(),
-                    modelResponse = ModelResponse.EmptyModelResponse(),
+                    modelResponse = EmptyModelResponse,
                     modelVersion = "",
                 )
             }
@@ -228,7 +228,7 @@ internal constructor(
                 InferenceResponse(
                     requestId = ModelRequestId.getDefaultInstance(),
                     modelType = ModelType.getDefaultInstance(),
-                    modelResponse = ModelResponse.EmptyModelResponse(),
+                    modelResponse = EmptyModelResponse,
                     modelVersion = "",
                 )
             }
@@ -259,7 +259,7 @@ internal constructor(
                 InferenceResponse(
                     requestId = ModelRequestId.getDefaultInstance(),
                     modelType = ModelType.getDefaultInstance(),
-                    modelResponse = ModelResponse.EmptyModelResponse(),
+                    modelResponse = EmptyModelResponse,
                     modelVersion = "",
                 )
             }

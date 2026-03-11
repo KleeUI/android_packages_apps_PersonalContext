@@ -31,10 +31,10 @@ import com.android.personalcontext.model.inference.memorygeneration.MemoryGenera
 import com.android.personalcontext.model.proto.ErrorProto.LlmErrorCode
 import com.android.personalcontext.model.proto.MemoryGenerationProto.MemoryGenerationResponse
 import com.android.personalcontext.model.proto.ModelTypeProto.ModelType
-import com.android.personalcontext.model.service.OsiModelService
+import com.android.personalcontext.model.service.EmptyModelResponse
 import com.android.personalcontext.model.service.InferenceResponse
 import com.android.personalcontext.model.service.LlmModelResponse
-import com.android.personalcontext.model.service.ModelResponse
+import com.android.personalcontext.model.service.OsiModelService
 import com.android.personalcontext.model.service.proto.ModelInfoProto.ModelRequestId
 import com.android.personalcontext.shared.ProducerErrorCode
 import com.android.personalcontext.storage.appsearch.documents.l0.Message
@@ -94,9 +94,10 @@ class GenericMemoryGenerationProducerTest {
                 InferenceResponse(
                     requestId = ModelRequestId.getDefaultInstance(),
                     modelType = ModelType.getDefaultInstance(),
-                    modelResponse = LlmModelResponse.MemoryGeneration(
-                        response = infoExtraction.postprocess(rawResult.infos)
-                    ),
+                    modelResponse =
+                        LlmModelResponse.MemoryGeneration(
+                            response = infoExtraction.postprocess(rawResult.infos)
+                        ),
                     modelVersion = "",
                 )
             )
@@ -126,10 +127,11 @@ class GenericMemoryGenerationProducerTest {
                 InferenceResponse(
                     requestId = ModelRequestId.getDefaultInstance(),
                     modelType = ModelType.getDefaultInstance(),
-                    modelResponse = LlmModelResponse.MemoryGeneration(
-                        response = MemoryGenerationResponse.getDefaultInstance(),
-                        message = "<K_UNSAFE>"
-                    ),
+                    modelResponse =
+                        LlmModelResponse.MemoryGeneration(
+                            response = MemoryGenerationResponse.getDefaultInstance(),
+                            message = "<K_UNSAFE>",
+                        ),
                     modelVersion = "",
                 )
             )
@@ -159,10 +161,11 @@ class GenericMemoryGenerationProducerTest {
                 InferenceResponse(
                     requestId = ModelRequestId.getDefaultInstance(),
                     modelType = ModelType.getDefaultInstance(),
-                    modelResponse = LlmModelResponse.MemoryGeneration(
-                        response = MemoryGenerationResponse.getDefaultInstance(),
-                        errorList = listOf(LlmErrorCode.LLM_ERROR_UNKNOWN)
-                    ),
+                    modelResponse =
+                        LlmModelResponse.MemoryGeneration(
+                            response = MemoryGenerationResponse.getDefaultInstance(),
+                            errorList = listOf(LlmErrorCode.LLM_ERROR_UNKNOWN),
+                        ),
                     modelVersion = "",
                 )
             )
@@ -187,15 +190,7 @@ class GenericMemoryGenerationProducerTest {
 
     @Test
     fun execute_returnsInvalidMGProducerOutput() = runTest {
-        whenever(osiModelService.runInference(any()))
-            .thenReturn(
-                InferenceResponse(
-                    requestId = ModelRequestId.getDefaultInstance(),
-                    modelType = ModelType.getDefaultInstance(),
-                    modelResponse = LlmModelResponse.MemoryGeneration(response = MemoryGenerationResponse.getDefaultInstance()),
-                    modelVersion = "",
-                )
-            )
+        whenever(osiModelService.runInference(any())).thenThrow(IllegalArgumentException())
 
         val message = Message(id = "id", text = "bodyText", dateReceived = 123456789L)
         val l0Data = MessageL0Data(message)
@@ -218,13 +213,15 @@ class GenericMemoryGenerationProducerTest {
     @Test
     fun executeCanceled_returnsCanceled() = runTest {
         whenever(osiModelService.runInference(any()))
-            .thenReturn(InferenceResponse(
-                requestId = ModelRequestId.getDefaultInstance(),
-                modelType = ModelType.getDefaultInstance(),
-                modelResponse = ModelResponse.EmptyModelResponse(),
-                modelVersion = "",
-                canceled = true
-            ))
+            .thenReturn(
+                InferenceResponse(
+                    requestId = ModelRequestId.getDefaultInstance(),
+                    modelType = ModelType.getDefaultInstance(),
+                    modelResponse = EmptyModelResponse,
+                    modelVersion = "",
+                    canceled = true,
+                )
+            )
 
         val message = Message(id = "id", text = "bodyText", dateReceived = 123456789L)
         val l0Data = MessageL0Data(message)
