@@ -36,6 +36,7 @@ import androidx.core.os.use
 import com.android.personalcontext.aicore.FeatureDetails.FEATURE_STATUS
 import com.android.personalcontext.aicore.prompt.GenerateContentRequest
 import com.android.personalcontext.dagger.BackgroundExecutor
+import dagger.Lazy
 import java.util.concurrent.Executor
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -55,9 +56,11 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 class ApiProcessor
 @Inject
 internal constructor(
-    private val odiManager: OnDeviceIntelligenceManager,
+    private val odiManagerLazy: Lazy<OnDeviceIntelligenceManager>,
     @param:BackgroundExecutor private val bgExecutor: Executor,
 ) {
+    private val odiManager by lazy { odiManagerLazy.get() }
+
     @RequiresPermission(Manifest.permission.USE_ON_DEVICE_INTELLIGENCE)
     suspend fun getBaseModelName(featureType: FeatureType): String? {
         return try {
