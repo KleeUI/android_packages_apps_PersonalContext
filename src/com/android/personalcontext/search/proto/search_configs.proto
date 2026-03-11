@@ -45,10 +45,17 @@ message SemanticSearchConfig {
   bool should_use_entity_category_filter = 8;
   // The max number of memories for reranking.
   int32 max_rerank_number = 9;
+  // Flag guard to expand only keywords for keyword filtering.
+  bool should_expand_only_keywords = 10;
+  bool should_use_original_keyword_phrases = 11;
+  // The weight of group score in the aggregated score calculation.
+  double group_score_weight = 12;
+  // The weight of entity score in the aggregated score calculation.
+  double entity_score_weight = 13;
   // Flag guard using proper nouns for keyword hit rate filter.
-  bool should_use_proper_nouns_for_keyword_hit_rate_filter = 10;
+  bool should_use_proper_nouns_for_keyword_hit_rate_filter = 14;
   // The max number of memories to retrieve.
-  int32 max_memory_count = 16;
+  int32 max_memory_count = 15;
 
   reserved 4;
 }

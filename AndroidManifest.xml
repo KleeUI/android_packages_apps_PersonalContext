@@ -20,12 +20,15 @@
     xmlns:tools="http://schemas.android.com/tools"
     package="com.android.personalcontext">
 
-    <!-- Permission for accessing OnDeviceIntelligenceManager API -->
-    <uses-permission android:name="android.permission.USE_ON_DEVICE_INTELLIGENCE"/>
+    <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS" />
+    <uses-permission android:name="android.permission.PERSONAL_CONTEXT_PUBLISH_INSIGHTS"/>
+    <uses-permission android:name="android.permission.PERSONAL_CONTEXT_READ_SETTINGS" />
+    <uses-permission android:name="android.permission.PERSONAL_CONTEXT_RECEIVE_HINTS"/>
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
     <!-- TODO(b/487602794): Pre-grant this as part of system image -->
     <uses-permission android:name="android.permission.READ_CONTACTS"/>
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.USE_ON_DEVICE_INTELLIGENCE"/>
 
     <application
         android:label="Personal Context"
@@ -43,7 +46,8 @@
         <service
             android:name=".understander.ChatUnderstanderService"
             android:enabled="true"
-            android:exported="true">
+            android:exported="true"
+            android:permission="android.permission.BIND_CONTEXT_COMPONENT_SERVICE">
             <intent-filter>
                 <action android:name="android.service.personalcontext.UnderstanderService" />
             </intent-filter>
@@ -52,16 +56,8 @@
         <service
             android:name=".understander.NotificationUnderstanderService"
             android:enabled="true"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.service.personalcontext.UnderstanderService" />
-            </intent-filter>
-        </service>
-
-        <service
-            android:name=".understander.InitializationUnderstanderService"
-            android:enabled="true"
-            android:exported="true">
+            android:exported="true"
+            android:permission="android.permission.BIND_CONTEXT_COMPONENT_SERVICE">
             <intent-filter>
                 <action android:name="android.service.personalcontext.UnderstanderService" />
             </intent-filter>

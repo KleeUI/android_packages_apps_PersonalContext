@@ -24,6 +24,7 @@ import com.android.personalcontext.shared.proto.DateTimeProto.DateTime
 import com.android.personalcontext.shared.proto.EntityTypeProto.EntityTypeFilter
 import com.android.personalcontext.storage.L1Data
 import com.android.personalcontext.storage.appsearch.documents.l0.Message
+import com.android.personalcontext.storage.appsearch.documents.l1.PropertyMetadata
 import com.android.personalcontext.storage.common.MemoryEntityData
 import com.android.personalcontext.storage.common.MemoryWrapperData
 import com.android.personalcontext.storage.config.DataSource
@@ -333,6 +334,16 @@ data class MemoryResult(
     """
             .trimIndent()
 }
+
+data class EntityPropertyResult(
+    val propertyName: String,
+    val propertyValue: String,
+    val propertyMetadata: PropertyMetadata? = null,
+
+    val score: Double? = null,
+    val textMatchScore: Double? = null,
+    val embeddingMatchScore: Double? = null,
+)
 
 data class EntityResultData(
     val memoryEntityDocument: MemoryEntityData,

@@ -27,6 +27,13 @@ interface ProducerModule {
 
     @Binds
     @IntoMap
+    @LazyClassKey(MagicRecallResponseConverterProducerInput::class)
+    fun bindMagicRecallResponseConverterProducer(
+        magicRecallResponseConverterProducer: MagicRecallResponseConverterProducer
+    ): Producer
+
+    @Binds
+    @IntoMap
     @LazyClassKey(MemoryDocumentRetrievalProducerInput::class)
     fun bindMemoryDocumentRetrievalProducer(
         memoryDocumentRetrievalProducer: MemoryDocumentRetrievalProducer

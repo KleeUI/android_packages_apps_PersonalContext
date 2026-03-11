@@ -16,24 +16,51 @@
 
 package com.android.personalcontext.task.producer.retrieval
 
+import com.android.personalcontext.common.producer.Producer
 import com.android.personalcontext.common.producer.ProducerErrorCode
+import com.android.personalcontext.common.producer.ProducerInput
+import com.android.personalcontext.common.producer.ProducerOutput
 import com.android.personalcontext.common.producer.ProducerType as IProducerType
 import com.android.personalcontext.common.rag.agent.retrieve.ScoredDocument
+import com.android.personalcontext.common.task.TaskEvent
+import com.android.personalcontext.common.task.TaskUtils
+import com.android.personalcontext.search.EntityPropertyResult
+import com.android.personalcontext.shared.ProducerType
 import com.android.personalcontext.search.MemorySearchResult
 import com.android.personalcontext.search.magicrecall.MagicRecallRetrievalNodesStatus
 import com.android.personalcontext.search.magicrecall.MagicRecallRetrievalResponse
-import com.android.personalcontext.shared.ProducerType
 import com.android.personalcontext.storage.L1Data
-import com.android.personalcontext.storage.common.MemoryEntityData
 import com.android.personalcontext.task.LoggableProducerInput
 import com.android.personalcontext.task.LoggableProducerOutput
 import javax.inject.Inject
 
+class MagicRecallResponseConverterProducer
+@Inject
+internal constructor() : Producer {
+  override suspend fun execute(
+    input: ProducerInput,
+    previousExecutionOutput: ProducerOutput?,
+    taskId: String,
+    emitEventFn: ((TaskEvent) -> Unit),
+  ): MagicRecallResponseConverterProducerOutput {
+    val producerInput = TaskUtils.cast<MagicRecallResponseConverterProducerInput>(input)
+    return MagicRecallResponseConverterProducerOutput(
+      magicRecallRetrievalResponse = MagicRecallRetrievalResponse(
+        results = producerInput.entityPropertyResults.map { entityPropertyResult ->
+          MemorySearchResult(
+            resultText = entityPropertyResult.propertyValue,
+            // TOOD: add attribution info.
+          )
+        },
+        nodeStatus = producerInput.nodeStatus,
+      )
+    )
+  }
+}
+
 data class MagicRecallResponseConverterProducerInput(
-  val magicRecallResults: List<MemorySearchResult>,
-  val l1DataList: List<ScoredDocument<L1Data>>,
-  val memoryEntityDataList: List<ScoredDocument<MemoryEntityData>>,
-  val skipEntityRetrieval: Boolean,
+  val entityResults: List<ScoredDocument<L1Data>>,
+  val entityPropertyResults: List<EntityPropertyResult>,
   val nodeStatus: MagicRecallRetrievalNodesStatus,
 ) : LoggableProducerInput {
   override fun isLoggedInEvaluation(): Boolean = false
@@ -43,7 +70,7 @@ data class MagicRecallResponseConverterProducerOutput(
   val magicRecallRetrievalResponse: MagicRecallRetrievalResponse,
   override val errorCode: ProducerErrorCode? = null,
 ) : LoggableProducerOutput {
-  override fun isLoggedInEvaluation(): Boolean = false
+  override fun isLoggedInEvaluation(): Boolean = true
 
   override fun producerType(): IProducerType = ProducerType.MAGIC_RECALL_RESPONSE_CONVERTER
 }

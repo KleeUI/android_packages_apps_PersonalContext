@@ -99,6 +99,7 @@ enum class ProducerType : IProducerType {
     DYNAMIC_LANGUAGE_DETECTION,
     QUERY_EMBEDDING,
     ENTITY_DATA_RETRIEVAL,
+    ENTITY_PROPERTY_DATA_RETRIEVAL,
     MAGIC_RECALL_RESPONSE_CONVERTER,
 
     // Used in Pixel Screenshots
