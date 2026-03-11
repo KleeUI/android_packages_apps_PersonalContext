@@ -33,15 +33,13 @@ import com.android.personalcontext.config.memorygeneration.MemoryGenerationConfi
 import com.android.personalcontext.dagger.ApplicationContext
 import com.android.personalcontext.model.proto.ErrorProto.LlmErrorCode
 import com.android.personalcontext.model.proto.MemoryGenerationProto.MemoryGenerationRequest
-import com.android.personalcontext.model.proto.MemoryGenerationProto.MemoryGenerationResponse
 import com.android.personalcontext.model.proto.ModelTypeProto.LlmModelType
 import com.android.personalcontext.model.proto.ModelTypeProto.ModelType
-import com.android.personalcontext.model.service.OsiModelService
-import com.android.personalcontext.model.service.proto.ModelInfoProto.ModelRequestId
 import com.android.personalcontext.model.service.InferenceRequest
 import com.android.personalcontext.model.service.LlmModelRequest
-import com.android.personalcontext.model.service.ModelRequest
 import com.android.personalcontext.model.service.LlmModelResponse
+import com.android.personalcontext.model.service.OsiModelService
+import com.android.personalcontext.model.service.proto.ModelInfoProto.ModelRequestId
 import com.android.personalcontext.shared.ProducerErrorCode
 import com.android.personalcontext.shared.ProducerType
 import com.android.personalcontext.storage.l0data.L0Data
@@ -77,32 +75,19 @@ internal constructor(
 
         val llmModelType: LlmModelType = LlmModelType.MODEL_TYPE_MEMORY_GENERATION
 
-        val inferenceRequest = InferenceRequest(
-            requestId =
-                ModelRequestId.newBuilder().setTaskId(UUID.randomUUID().toString()).build(),
-            modelType = ModelType.newBuilder().setLlmModel(llmModelType).build(),
-            modelRequest = LlmModelRequest.MemoryGeneration(
-                buildAiCoreHostedPromptMemoryGenerationRequest(l0DataList),
+        val inferenceRequest =
+            InferenceRequest(
+                requestId =
+                    ModelRequestId.newBuilder().setTaskId(UUID.randomUUID().toString()).build(),
+                modelType = ModelType.newBuilder().setLlmModel(llmModelType).build(),
+                modelRequest =
+                    LlmModelRequest.MemoryGeneration(
+                        buildAiCoreHostedPromptMemoryGenerationRequest(l0DataList)
+                    ),
             )
-        )
         var debugMessage = ""
         try {
             val response = modelService.runInference(inferenceRequest)
-            val llmModelResponse = response.modelResponse as LlmModelResponse
-
-            //            if (buildType != BuildTypeEnum.RELEASE) {
-            debugMessage =
-                """
-          |MG LLM error: ${llmModelResponse.errorList},
-          |MG LLM doc ID: ${l0DataList.map { it.keyString() }},
-          |MG LLM response: ${llmModelResponse.message},
-          |MG LLM structured response: ${if(llmModelResponse is LlmModelResponse.MemoryGeneration) llmModelResponse.response else ""},
-        """
-                    .trimMargin()
-            //            }
-
-            Log.i(TAG, String.format("MG LLM error: %s,", llmModelResponse.errorList))
-
             if (response.canceled) {
                 Log.e(TAG, "MG LLM request was canceled")
                 return GenericMemoryGenerationProducerOutput(
@@ -110,7 +95,29 @@ internal constructor(
                     debugMessage = debugMessage,
                     modelVersion = response.modelVersion,
                 )
-            } else if (llmModelResponse.errorList.size > 0) {
+            }
+            val llmModelResponse =
+                response.modelResponse as? LlmModelResponse
+                    ?: return GenericMemoryGenerationProducerOutput(
+                        errorCodes = listOf(ProducerErrorCode.CANCELED),
+                        debugMessage = debugMessage,
+                        modelVersion = response.modelVersion,
+                    )
+
+            //            if (buildType != BuildTypeEnum.RELEASE) {
+            debugMessage =
+                """
+          |MG LLM error: ${llmModelResponse.errorList},
+          |MG LLM doc ID: ${l0DataList.map { it.keyString() }},
+          |MG LLM response: ${llmModelResponse.message},
+          |MG LLM structured response: ${if (llmModelResponse is LlmModelResponse.MemoryGeneration) llmModelResponse.response else ""},
+        """
+                    .trimMargin()
+            //            }
+
+            Log.i(TAG, String.format("MG LLM error: %s,", llmModelResponse.errorList))
+
+            if (llmModelResponse.errorList.isNotEmpty()) {
                 val errorCodes = llmModelResponse.errorList.map { toProducerErrorCode(it) }.toSet()
                 return GenericMemoryGenerationProducerOutput(
                     errorCodes = errorCodes.toList(),
@@ -126,8 +133,7 @@ internal constructor(
             }
             val sourceDataTimeMs =
                 l0DataList.maxOfOrNull { it.updateTimeMs } ?: timeSource.instant().toEpochMilli()
-            val mgLlmResultData: MgResultData
-            mgLlmResultData =
+            val mgLlmResultData: MgResultData =
                 if (llmModelResponse is LlmModelResponse.MemoryGeneration) {
                     MgResultData.fromProto(llmModelResponse.response).also {
                         // Sanitize entities in place, add generic datetime, and drop entities if
