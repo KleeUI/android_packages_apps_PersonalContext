@@ -137,6 +137,12 @@ internal constructor(@BuildType private val buildType: BuildTypeEnum) {
     logAttributesInternal(level, LOG_TYPE_NON_PII, buildMap(builder))
   }
 
+  /** A variant of [logNonPii] for logging PII messages. */
+  suspend fun logPii(level: Level, builder: MutableMap<String, Any>.() -> Unit) {
+    if (buildType == BuildTypeEnum.RELEASE) return
+    logAttributesInternal(level, LOG_TYPE_PII, buildMap(builder))
+  }
+
   private suspend fun logAttributesInternal(
     level: Level,
     piiType: String,

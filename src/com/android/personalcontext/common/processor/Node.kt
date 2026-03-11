@@ -87,7 +87,7 @@ data class NodeGroup(
     override val nodeName: NodeName,
     override val requiredSignals: List<ProcessorSignal> = emptyList(),
     override val nullableSignals: List<ProcessorSignal> = emptyList(),
-    val submitNodesFn: (ProcessorContext) -> List<Node>,
+    val submitNodesFn: suspend (ProcessorContext) -> List<Node>,
 ) : BaseNode {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true

@@ -16,18 +16,34 @@
 
 package com.android.personalcontext.search.magicrecall
 
+import android.content.Context
 import com.android.personalcontext.common.processor.NextStep
 import com.android.personalcontext.common.processor.Node
 import com.android.personalcontext.common.processor.NodeGroup
 import com.android.personalcontext.common.processor.NodeName
 import com.android.personalcontext.common.processor.ProcessorContext
 import com.android.personalcontext.common.processor.ProcessorSignal
+import com.android.personalcontext.common.processor.ProcessorSignal.NodeCompletion
 import com.android.personalcontext.common.processor.ValidationResult
 import com.android.personalcontext.common.producer.ProducerInput
+import com.android.personalcontext.common.rag.agent.RetrieveRequest
+import com.android.personalcontext.common.rag.agent.retrieve.RankingStrategy
+import com.android.personalcontext.common.rag.agent.retrieve.RankingStrategyType
 import com.android.personalcontext.common.rag.agent.retrieve.ScoredDocument
+import com.android.personalcontext.common.rag.agent.retrieve.SimilarityType
+import com.android.personalcontext.common.rag.agent.retrieve.TextMatchType
+import com.android.personalcontext.common.rag.agent.retrieve.dsl.and
+import com.android.personalcontext.common.rag.agent.retrieve.search
 import com.android.personalcontext.common.rag.shared.EmbeddingData
 import com.android.personalcontext.common.task.TaskUtils
+import com.android.personalcontext.common.utils.TimeSource
+import com.android.personalcontext.dagger.ApplicationContext
+import com.android.personalcontext.search.QueryUtils.tokenizeAndRemovePunctuation
+import com.android.personalcontext.search.SemanticSearchConfigUtils
+import com.android.personalcontext.storage.L1Data
 import com.android.personalcontext.task.event.MemoryRetrievalTaskEvent
+import com.android.personalcontext.task.producer.rag.EntityDataRetrievalProducerInput
+import com.android.personalcontext.task.producer.rag.EntityDataRetrievalProducerOutput
 import com.android.personalcontext.task.producer.rag.QueryEmbeddingProducerInput
 import com.android.personalcontext.task.producer.rag.QueryEmbeddingProducerOutput
 import com.android.personalcontext.task.producer.retrieval.MagicRecallResponseConverterProducerOutput
@@ -36,7 +52,12 @@ import javax.inject.Singleton
 
 /** The implementation of [MagicRecallRetrievalFlow]. */
 @Singleton
-class MagicRecallRetrievalFlowV2Impl @Inject internal constructor() : MagicRecallRetrievalFlow {
+class MagicRecallRetrievalFlowV2Impl
+@Inject
+internal constructor(
+  @ApplicationContext private val context: Context,
+  private val timeSource: TimeSource,
+) : MagicRecallRetrievalFlow {
     override val nodeGroupName: NodeName =
         MagicRecallRetrievalFlow.MAGIC_RECALL_RETRIEVAL_FLOW_NODE_GROUP_NAME
 
@@ -47,9 +68,58 @@ class MagicRecallRetrievalFlowV2Impl @Inject internal constructor() : MagicRecal
     ): NodeGroup {
         return NodeGroup(nodeGroupName, requiredSignals, nullableSignals) { context ->
             val request = bindRequest(context)
+            // Common parameters computed from request
+            val locale = SemanticSearchConfigUtils.getTargetLocale(this.context, request.locale)
+            // TODO: Load search config from config reader
+            val searchConfig = SemanticSearchConfigUtils.getSearchConfig(null, locale)
+            val shouldUseProperNounsForKeywordHitRateFilter =
+              searchConfig.shouldUseProperNounsForKeywordHitRateFilter
+            val keywordTypeSet =
+              if (shouldUseProperNounsForKeywordHitRateFilter) {
+                setOf(KEYWORD_TYPE, PROPER_NOUN_TYPE)
+              } else {
+                setOf(KEYWORD_TYPE)
+              }
+            val keywordEntities =
+              request.namedEntities.filter { it.type in keywordTypeSet }.map { it.data }.toSet()
+            val currentTimeMs = timeSource.instant().toEpochMilli()
+            val queryTimeMs = request.queryTimeMs ?: currentTimeMs
+            val maxMemoryCount = searchConfig.maxMemoryCount
 
             fun buildQueryEmbeddingInput(): ProducerInput =
                 QueryEmbeddingProducerInput(queries = listOf(request.query))
+
+            fun buildEntityDataRetrievalInput(embedding: EmbeddingData): ProducerInput =
+              EntityDataRetrievalProducerInput(
+                RetrieveRequest(
+                  searchRequest =
+                    search(L1Data.TYPE)
+                      .similarToEmbeddings(
+                        embeddings = listOf(embedding),
+                        similarityType = SimilarityType.DOT_PRODUCT,
+                        thresholds = listOf(searchConfig.embeddingThreshold),
+                      )
+                      // Or by default
+                      .matchTexts(TextMatchType.PREFIX) {
+                        if (keywordEntities.isNotEmpty()) {
+                          allTokens(keywordEntities.flatMap { it.tokenizeAndRemovePunctuation() })
+                        } else {
+                          anyTokens(request.query.tokenizeAndRemovePunctuation())
+                        }
+                      }
+                      .orderBy(
+                        RankingStrategy(
+                          type = RankingStrategyType.EMBEDDING_AND_TEXT_MATCH,
+                          embeddingWeight = 1.0,
+                          textMatchWeight = searchConfig.textMatchScoreWeight,
+                        )
+                      )
+                      .limit(maxMemoryCount)
+                      .build(),
+                  refinementSteps = emptyList(),
+                  traceTags = emptyList(),
+                )
+              )
 
             // Construct DAG nodes for magic recall retrieval flow.
             val queryEmbeddingNode =
@@ -62,7 +132,22 @@ class MagicRecallRetrievalFlowV2Impl @Inject internal constructor() : MagicRecal
                     },
                 )
 
-            listOf(queryEmbeddingNode)
+            val entityDataRetrievalNode =
+                Node(
+                    nodeName = ENTITY_RETRIEVAL_NODE_NAME,
+                    requiredSignals = listOf(NodeCompletion(QUERY_EMBEDDING_NODE_NAME)),
+                    buildInput = { currentContext ->
+                        // Get embedding from the preivous node.
+                        val embedding = getQueryEmbedding(currentContext)
+                        // Build the memory data retrieval node input.
+                        buildEntityDataRetrievalInput(embedding)
+                    },
+                )
+
+            listOf(
+                queryEmbeddingNode,
+                entityDataRetrievalNode,
+            )
         }
     }
 
@@ -90,6 +175,10 @@ class MagicRecallRetrievalFlowV2Impl @Inject internal constructor() : MagicRecal
 
     companion object {
         val QUERY_EMBEDDING_NODE_NAME = NodeName("QueryEmbeddingNode")
+        val ENTITY_RETRIEVAL_NODE_NAME = NodeName("EntityRetrievalNode")
         val RESPONSE_CONVERTER_NODE_NAME = NodeName("ResponseConverterNode")
+
+        private const val KEYWORD_TYPE = "KEYWORD"
+        private const val PROPER_NOUN_TYPE = "PROPER_NOUN"
     }
 }

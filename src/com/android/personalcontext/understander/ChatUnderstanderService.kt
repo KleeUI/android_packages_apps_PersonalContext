@@ -30,6 +30,7 @@ import com.android.personalcontext.dagger.BackgroundExecutor
 import com.android.personalcontext.requesthandler.ChatMagicActionsRequestHandler
 import com.android.personalcontext.requesthandler.ChatMagicRecallRequestHandler
 import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
+import com.android.personalcontext.understander.helper.InsightCollectionUtils.toInsightCollectionOrNull
 import java.util.concurrent.Executor
 import javax.inject.Inject
 import kotlinx.coroutines.Deferred
@@ -101,7 +102,8 @@ class ChatUnderstanderService : ContextUnderstanderService() {
                 TAG,
                 "Posting insights to understood: ${outputInsights.size}/${deferredOutputInsights.size} $outputInsights",
             )
-            return@runBlocking outputInsights
+            val insightCollection = outputInsights.toInsightCollectionOrNull()
+            return@runBlocking listOfNotNull(insightCollection)
         }
     }
 

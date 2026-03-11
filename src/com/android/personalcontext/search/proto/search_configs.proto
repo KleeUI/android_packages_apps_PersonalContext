@@ -45,6 +45,10 @@ message SemanticSearchConfig {
   bool should_use_entity_category_filter = 8;
   // The max number of memories for reranking.
   int32 max_rerank_number = 9;
+  // Flag guard using proper nouns for keyword hit rate filter.
+  bool should_use_proper_nouns_for_keyword_hit_rate_filter = 10;
+  // The max number of memories to retrieve.
+  int32 max_memory_count = 16;
 
   reserved 4;
 }

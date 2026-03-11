@@ -18,6 +18,8 @@ package com.android.personalcontext.dagger
 
 import android.app.Application
 import android.content.Context
+import com.google.common.util.concurrent.ListeningExecutorService
+import com.google.common.util.concurrent.MoreExecutors
 import dagger.Module
 import dagger.Provides
 import dagger.Reusable
@@ -39,7 +41,7 @@ abstract class PersonalContextModule {
 
         @BackgroundExecutor
         @Provides
-        fun provideBackgroundExecutor(): Executor {
+        fun provideBackgroundThreadPoolExecutor(): ThreadPoolExecutor {
             val nThreads = Runtime.getRuntime().availableProcessors()
             return ThreadPoolExecutor(
                 nThreads,
@@ -49,6 +51,21 @@ abstract class PersonalContextModule {
                 LinkedBlockingQueue<Runnable>(),
             )
         }
+
+        @BackgroundExecutor
+        @Provides
+        fun provideBackgroundExecutor(
+            @BackgroundExecutor threadPoolExecutor: ThreadPoolExecutor
+        ): Executor = threadPoolExecutor
+
+        @Provides
+        @BackgroundExecutor
+        fun provideListeningExecutorService(
+            @BackgroundExecutor threadPoolExecutor: ThreadPoolExecutor
+        ): ListeningExecutorService {
+            return MoreExecutors.listeningDecorator(threadPoolExecutor)
+        }
+
 
         @BackgroundContext
         @Provides

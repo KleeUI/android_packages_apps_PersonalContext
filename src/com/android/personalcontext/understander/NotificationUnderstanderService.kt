@@ -29,6 +29,8 @@ import com.android.personalcontext.dagger.BackgroundExecutor
 import com.android.personalcontext.notification.proto.NotificationSuggestionRequest
 import com.android.personalcontext.requesthandler.NotificationRequestHandler
 import com.android.personalcontext.requesthandler.NotificationRequestHandler.NotificationSuggestionResponse
+import com.android.personalcontext.understander.helper.InsightCollectionUtils.toInsightCollectionOrNull
+import com.android.personalcontext.understander.helper.toChatNotificationMessages
 import java.util.concurrent.Executor
 import javax.inject.Inject
 import kotlinx.coroutines.Deferred
@@ -96,7 +98,8 @@ class NotificationUnderstanderService : ContextUnderstanderService() {
 
             val outputInsights: List<ContextInsight> = deferredOutputInsights.awaitAll().flatten()
             Log.i(TAG, "Posting insights to understood: $outputInsights")
-            return@runBlocking outputInsights
+            val insightCollection = outputInsights.toInsightCollectionOrNull()
+            return@runBlocking listOfNotNull(insightCollection)
         }
     }
 

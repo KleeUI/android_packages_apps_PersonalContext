@@ -16,11 +16,18 @@
 
 package com.android.personalcontext.common.rag.agent
 
+import com.android.personalcontext.common.rag.agent.retrieve.EmbeddingQuery.Companion.toDebugInfo
+import com.android.personalcontext.common.rag.agent.retrieve.RankingStrategy.Companion.toDebugInfo
 import com.android.personalcontext.common.rag.agent.retrieve.ScoredDocument
 import com.android.personalcontext.common.rag.agent.retrieve.SearchRequest
 import com.android.personalcontext.common.rag.agent.retrieve.refinement.RefinementStep
 import com.android.personalcontext.common.rag.document.Document
 import com.android.personalcontext.common.rag.logger.RagDebugLogger
+import com.android.personalcontext.common.rag.logger.RagDebugLogger.Companion.KEY_DOCUMENT_TYPE
+import com.android.personalcontext.common.rag.logger.RagDebugLogger.Companion.KEY_ID
+import com.android.personalcontext.common.rag.logger.RagDebugLogger.Companion.KEY_NAMESPACE
+import com.android.personalcontext.common.rag.logger.RagDebugLogger.Companion.KEY_RESULT
+import com.android.personalcontext.common.rag.logger.RagDebugLogger.Companion.KEY_STORAGE_TYPE
 import com.android.personalcontext.common.rag.shared.EmbeddingData
 import com.android.personalcontext.common.rag.shared.EmbeddingTaskType
 import com.android.personalcontext.common.utils.TimeSource
@@ -41,6 +48,7 @@ class DocumentRetrieverImpl
 @Inject
 internal constructor(
   private val embeddingUtils: EmbeddingUtils,
+  private val registry: RagInfraRegistry,
   private val logger: RagDebugLogger,
   private val eventDispatcher: EventDispatcher,
   private val timeSource: TimeSource,
@@ -50,7 +58,53 @@ internal constructor(
     request: RetrieveRequest<T>,
     loggingSource: LoggingSource,
   ): RetrieveResponse<T> {
-    throw UnsupportedOperationException("Not implemented")
+    val documentType = request.searchRequest.documentType
+    val loggingSource = request.searchRequest.loggingSource
+    return logger.logSpan(Level.INFO, "retrieve", documentType) {
+      val logId = longIdGenerator.randomUUID()
+      val retrieveStartTime = timeSource.instant()
+      eventDispatcher.dispatch(
+        RetrieveStartEvent(
+          loggingSource = loggingSource,
+          logId = logId,
+          startTime = retrieveStartTime,
+        )
+      )
+      val embeddingQuery = request.searchRequest.embeddingQuery
+      val searchRequest =
+        if (
+          embeddingQuery != null &&
+            embeddingQuery.queryTexts?.isNotEmpty() == true &&
+            embeddingQuery.embeddings.isNullOrEmpty()
+        ) {
+          val embeddings =
+            generateQueryEmbeddingAndLog(embeddingQuery.queryTexts!!, loggingSource, logId)
+          request.searchRequest.copy(
+            embeddingQuery = embeddingQuery.copy(embeddings = embeddings, queryTexts = null)
+          )
+        } else {
+          request.searchRequest
+        }
+
+      val searchResults = searchAndLog(searchRequest, loggingSource, logId)
+      val refinedResults =
+        refineScoredDocumentsAndLog(searchResults, request.refinementSteps, loggingSource, logId)
+      RetrieveResponse(refinedResults).also {
+        val retrieveEndTime = timeSource.instant()
+        eventDispatcher.dispatch(
+          RetrieveEndEvent(
+            loggingSource = loggingSource,
+            logId = logId,
+            latencyMillis = Duration.between(retrieveStartTime, retrieveEndTime).toMillis(),
+            outputCount = refinedResults.size,
+            generateEmbedding = embeddingQuery != null,
+            useTextQuery = embeddingQuery?.queryTexts?.isNotEmpty() == true,
+            useEmbeddingQuery = embeddingQuery?.embeddings?.isNotEmpty() == true,
+            documentType = documentType.name,
+          )
+        )
+      }
+    }
   }
 
   override suspend fun generateQueryEmbedding(
@@ -111,4 +165,119 @@ internal constructor(
         embeddings
       }
     }
+
+  private suspend fun <T : Document<T>> searchAndLog(
+    searchSpec: SearchRequest<T>,
+    loggingSource: LoggingSource,
+    logId: Long,
+  ): List<ScoredDocument<T>> {
+    return logger.logSpan(Level.INFO, "search", searchSpec.documentType) {
+      val startTime = timeSource.instant()
+      eventDispatcher.dispatch(
+        SearchStartEvent(loggingSource = loggingSource, logId = logId, startTime = startTime)
+      )
+      val registration =
+        registry.getRegistrationOrThrow(searchSpec.documentType, searchSpec.namespace)
+
+      val documentConfig = registration.documentConfig
+      val storageSchemaConfig = documentConfig.storageSchemaConfig
+      val storageAdapter = registry.getStorageAdapterOrThrow(storageSchemaConfig)
+
+      logger.logNonPii(Level.INFO) {
+        put(KEY_DOCUMENT_TYPE, searchSpec.documentType)
+        put(KEY_NAMESPACE, searchSpec.namespace)
+        put(KEY_STORAGE_TYPE, storageSchemaConfig.storageType)
+      }
+      logger.logPii(Level.INFO) { putAll(searchSpec.embeddingQuery.toDebugInfo()) }
+      logger.logNonPii(Level.INFO) { putAll(searchSpec.rankingStrategy.toDebugInfo()) }
+
+      val searchResultItems = storageAdapter.search(documentConfig, searchSpec)
+      logger.logNonPii(Level.INFO) { put("search_result_count", "${searchResultItems.size}") }
+
+      // Convert SearchResultItem to ScoredDocument
+      val searchResults =
+        searchResultItems.map { searchResultItem ->
+          val document = ConversionUtils.convertToDocument(searchResultItem.data, registration)
+          logger.logNonPii(Level.INFO) { put(KEY_RESULT, mapOf(KEY_ID to document.documentId.id)) }
+          ScoredDocument(
+            document = document,
+            score = searchResultItem.score,
+            textMatchScore = searchResultItem.textMatchScore,
+            embeddingMatchScores = searchResultItem.embeddingMatchScores,
+          )
+        }
+      val endTime = timeSource.instant()
+      eventDispatcher.dispatch(
+        SearchEndEvent(
+          loggingSource = loggingSource,
+          logId = logId,
+          latencyMillis = Duration.between(startTime, endTime).toMillis(),
+          outputCount = searchResults.size,
+          useTextQuery = searchSpec.embeddingQuery?.queryTexts?.isNotEmpty() == true,
+          useEmbeddingQuery = searchSpec.embeddingQuery?.embeddings?.isNotEmpty() == true,
+          documentType = searchSpec.documentType.name,
+        )
+      )
+      searchResults
+    }
+  }
+
+  private suspend fun <T : Document<T>> refineScoredDocumentsAndLog(
+    scoredDocuments: List<ScoredDocument<T>>,
+    refinementSteps: List<RefinementStep<T>>,
+    loggingSource: LoggingSource,
+    logId: Long,
+  ): List<ScoredDocument<T>> {
+    val documentType = scoredDocuments.firstOrNull()?.documentId?.documentType
+    return logger.logSpan(Level.INFO, "refineScoredDocuments", documentType) {
+      logger.logNonPii(Level.INFO) { put(KEY_REFINEMENT_STEPS, refinementSteps.size) }
+      val startTime = timeSource.instant()
+      eventDispatcher.dispatch(
+        RefinementStartEvent(loggingSource = loggingSource, logId = logId, startTime = startTime)
+      )
+      val refinedResults =
+        refinementSteps.fold(scoredDocuments) { documents, step ->
+          val stepStartTime = timeSource.instant()
+          val inputDocs = documents
+          eventDispatcher.dispatch(
+            RefinementStepStartEvent(
+              loggingSource = loggingSource,
+              logId = logId,
+              startTime = stepStartTime,
+            )
+          )
+          val stepResults = step.apply(documents, logger)
+          val stepEndTime = timeSource.instant()
+          eventDispatcher.dispatch(
+            RefinementStepEndEvent(
+              loggingSource = loggingSource,
+              logId = logId,
+              latencyMillis = Duration.between(stepStartTime, stepEndTime).toMillis(),
+              inputCount = inputDocs.size,
+              outputCount = stepResults.size,
+              name = step.name,
+              type = step.type,
+            )
+          )
+          stepResults
+        }
+      val endTime = timeSource.instant()
+      eventDispatcher.dispatch(
+        RefinementEndEvent(
+          loggingSource = loggingSource,
+          logId = logId,
+          latencyMillis = Duration.between(startTime, endTime).toMillis(),
+          inputCount = scoredDocuments.size,
+          outputCount = refinedResults.size,
+          refinementCount = refinementSteps.size,
+          documentType = documentType?.name ?: "",
+        )
+      )
+      refinedResults
+    }
+  }
+
+  private companion object {
+    const val KEY_REFINEMENT_STEPS = "refinement_steps"
+  }
 }

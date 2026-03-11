@@ -32,9 +32,10 @@ import com.android.personalcontext.model.proto.ModelTypeProto.ModelType
 import com.android.personalcontext.model.proto.ModelTypeProto.NonLlmModelType
 import com.android.personalcontext.model.service.OsiModelService
 import com.android.personalcontext.model.service.proto.ModelInfoProto.ModelRequestId
-import com.android.personalcontext.model.service.proto.ModelRequestProto.InferenceRequest
-import com.android.personalcontext.model.service.proto.ModelRequestProto.ModelRequest
-import com.android.personalcontext.model.service.proto.ModelRequestProto.NonLlmModelRequest
+import com.android.personalcontext.model.service.InferenceRequest
+import com.android.personalcontext.model.service.ModelRequest
+import com.android.personalcontext.model.service.NonLlmModelRequest
+import com.android.personalcontext.model.service.NonLlmModelResponse
 import com.android.personalcontext.shared.ProducerErrorCode
 import com.android.personalcontext.shared.ProducerType
 import com.android.personalcontext.systrace.SysTraceConstants
@@ -63,34 +64,20 @@ internal constructor(private val modelService: OsiModelService) : Producer {
 
         val actionClassificationProducerInput =
             TaskUtils.cast<ActionClassificationProducerInput>(input)
-        val inferenceRequest: InferenceRequest =
-            InferenceRequest.newBuilder()
-                .setRequestId(
-                    ModelRequestId.newBuilder().setTaskId(UUID.randomUUID().toString()).build()
-                )
-                .setModelType(
-                    ModelType.newBuilder()
-                        .setNonllmModel(NonLlmModelType.ACTION_CLASSIFICATION)
-                        .build()
-                )
-                .setModelRequest(
-                    ModelRequest.newBuilder()
-                        .setNonLlmModelRequest(
-                            NonLlmModelRequest.newBuilder()
-                                .setActionClassificationRequest(
-                                    actionClassificationProducerInput.request
-                                )
-                                .build()
-                        )
-                        .build()
-                )
-                .build()
-
+        val inferenceRequest: InferenceRequest = InferenceRequest(
+            requestId = ModelRequestId.newBuilder().setTaskId(UUID.randomUUID().toString()).build(),
+            modelType = ModelType.newBuilder()
+                .setNonllmModel(NonLlmModelType.ACTION_CLASSIFICATION)
+                .build(),
+            modelRequest = NonLlmModelRequest.ActionClassification(
+                actionClassificationProducerInput.request
+            )
+        )
         try {
             val response = modelService.runInference(inferenceRequest)
             logTraceEnd()
             return ActionClassificationProducerOutput(
-                response = response.modelResponse.nonLlmModelResponse.actionClassificationResponse
+                response = (response.modelResponse as NonLlmModelResponse.ActionClassification).response
             )
         } catch (e: Exception) {
             Log.e(TAG, "Failed to run action classification model", e)

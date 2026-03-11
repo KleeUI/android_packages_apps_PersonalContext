@@ -16,6 +16,7 @@
 
 package com.android.personalcontext.storage.appsearch
 
+import com.android.personalcontext.common.rag.document.AppSearchStorageSchemaConfig
 import com.android.personalcontext.shared.proto.IntentDataTypeProto.IntentDataTypeMessage.IntentDataType
 import com.android.personalcontext.storage.L1Data
 import androidx.appsearch.app.GenericDocument
@@ -46,8 +47,8 @@ class L1AppSearchData(private val genericDocument: GenericDocument) : L1Data {
     return genericDocument.getPropertyStringArray("contextSnippets")?.toList()
   }
 
-  private companion object {
-    val intentMapping = mapOf(
+  companion object {
+    private val intentMapping = mapOf(
         "Hotel_ANDROID_CONTEXT_ENGINE_CONFIRMATION_NUMBER" to "confirmationNumber",
         "Hotel_ANDROID_CONTEXT_ENGINE_LOCATION_NAME" to "name",
         "Hotel_ANDROID_CONTEXT_ENGINE_ADDRESS" to "address",
@@ -95,5 +96,20 @@ class L1AppSearchData(private val genericDocument: GenericDocument) : L1Data {
         "Event_ANDROID_CONTEXT_ENGINE_EMAIL" to "emailAddresses",
         "Event_ANDROID_CONTEXT_ENGINE_PRICE" to "price",
     )
+
+    val NAMESPACE = "ANDROID_CONTEXT_ENGINE"
+
+    fun buildAppSearchStorageSchemaConfig(
+      databaseName: String? = null,
+      usePlatformStorage: Boolean = true,
+    ): AppSearchStorageSchemaConfig {
+      return AppSearchStorageSchemaConfig(
+        storageSchemaClass = L1AppSearchData::class,
+        databaseName = databaseName,
+        namespace = L1AppSearchData.NAMESPACE,
+        usePlatformStorage = usePlatformStorage,
+        useGlobalSearchSession = true,
+      )
+    }
   }
 }
