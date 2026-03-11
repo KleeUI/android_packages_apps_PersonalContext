@@ -45,8 +45,10 @@ android {
     sourceSets {
         named("main") {
             java.srcDir("$projectDir/src")
-            java.exclude("com/android/personalcontext/app/debug/appsearchloader/**")
-            proto { srcDir("src/com/android/personalcontext") }
+            proto {
+                srcDir("src/com/android/personalcontext")
+                srcDir("$androidTop/external/icing/proto")
+            }
             manifest.srcFile("$projectDir/AndroidManifest.xml")
             res.setSrcDirs(listOf("$projectDir/res", "$projectDir/src/**/res"))
         }
