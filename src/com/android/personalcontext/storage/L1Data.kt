@@ -27,13 +27,16 @@ interface L1Data: Document<L1Data> {
   val sourceNamespace: String?
   // The time representing the source data creation time or last update time.
   // Set to 0 or null if the source data time is not available (CALENDAR, CONTACT).
-  val memoryTimeMs: Long?
+  val lastUpdateTimeMs: Long?
   val summary: String?
+  val schemaType: String
 
   override val documentId: DocumentId<L1Data>
     get() = TYPE.createId(id)
 
   fun getField(fieldName: String): String?
+
+  fun getFieldLong(fieldName: String): Long?
 
   fun getFieldFromIntentDataType(intentDataType: IntentDataType): String?
 
@@ -47,7 +50,7 @@ interface L1Data: Document<L1Data> {
       id: ${id},
       sourceNamespace: ${sourceNamespace},
       summary: ${summary},
-      memoryTimeMs: ${memoryTimeMs},
+      lastUpdateTimeMs: ${lastUpdateTimeMs},
       """
       .trimIndent()
 
@@ -56,7 +59,7 @@ interface L1Data: Document<L1Data> {
       L1Data:
       id: ${id},
       sourceNamespace: ${sourceNamespace},
-      memoryTimeMs: ${memoryTimeMs},
+      lastUpdateTimeMs: ${lastUpdateTimeMs},
       """
       .trimIndent()
 

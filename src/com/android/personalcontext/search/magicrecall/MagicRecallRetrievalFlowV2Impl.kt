@@ -28,6 +28,8 @@ import com.android.personalcontext.common.processor.ProcessorSignal.NodeCompleti
 import com.android.personalcontext.common.processor.ValidationResult
 import com.android.personalcontext.common.producer.ProducerInput
 import com.android.personalcontext.common.rag.agent.RetrieveRequest
+import com.android.personalcontext.common.rag.agent.retrieve.refinement.MapperStep
+import com.android.personalcontext.common.rag.agent.retrieve.refinement.RankerStep
 import com.android.personalcontext.common.rag.agent.retrieve.RankingStrategy
 import com.android.personalcontext.common.rag.agent.retrieve.RankingStrategyType
 import com.android.personalcontext.common.rag.agent.retrieve.ScoredDocument
@@ -42,9 +44,13 @@ import com.android.personalcontext.dagger.ApplicationContext
 import com.android.personalcontext.search.AdditionalResult
 import com.android.personalcontext.search.EntityPropertyResult
 import com.android.personalcontext.search.MemorySearchResponse
+import com.android.personalcontext.search.MemoryUtils
 import com.android.personalcontext.search.QueryUtils.tokenizeAndRemovePunctuation
 import com.android.personalcontext.search.SemanticSearchConfigUtils
 import com.android.personalcontext.search.magicrecall.MagicRecallRetrievalNodesStatus
+import com.android.personalcontext.search.shared.mapper.EntityDecayRateMapper
+import com.android.personalcontext.search.shared.ranker.EntityDecayRateRanker
+import com.android.personalcontext.search.shared.queryable.EntityDataQueryable
 import com.android.personalcontext.storage.L1Data
 import com.android.personalcontext.task.event.MemoryRetrievalResultTaskEvent
 import com.android.personalcontext.task.event.MemoryRetrievalTaskEvent
@@ -93,6 +99,9 @@ internal constructor(
               request.namedEntities.filter { it.type in keywordTypeSet }.map { it.data }.toSet()
             val currentTimeMs = timeSource.instant().toEpochMilli()
             val queryTimeMs = request.queryTimeMs ?: currentTimeMs
+            val queryTimeRanges = MemoryUtils.getQueryTimeRanges(queryTimeMs, request.dateTimes)
+            // TODO: Load decay config from config reader
+            val decayConfig = SemanticSearchConfigUtils.getDecayConfig(null)
             val maxMemoryCount = searchConfig.maxMemoryCount
 
             fun buildQueryEmbeddingInput(): ProducerInput =
@@ -116,6 +125,10 @@ internal constructor(
                           anyTokens(request.query.tokenizeAndRemovePunctuation())
                         }
                       }
+                      // TODO: Add time filter once lastUpdateTimeMs is available in the data.
+                      // .where {
+                      //   EntityDataQueryable.isTimeInRange(null, queryTimeMs)
+                      // }
                       .orderBy(
                         RankingStrategy(
                           type = RankingStrategyType.EMBEDDING_AND_TEXT_MATCH,
@@ -125,7 +138,12 @@ internal constructor(
                       )
                       .limit(maxMemoryCount)
                       .build(),
-                  refinementSteps = emptyList(),
+                  refinementSteps = listOf(
+                    MapperStep(
+                      EntityDecayRateMapper(queryTimeRanges, decayConfig, request.entityTypeFilters)
+                    ),
+                    RankerStep(EntityDecayRateRanker()),
+                  ),
                   traceTags = emptyList(),
                 )
               )
