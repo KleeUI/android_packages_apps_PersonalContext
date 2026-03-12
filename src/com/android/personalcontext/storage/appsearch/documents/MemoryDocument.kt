@@ -18,6 +18,7 @@ package com.android.personalcontext.storage.appsearch.documents
 import androidx.appsearch.annotation.Document
 import androidx.appsearch.app.AppSearchSchema
 import androidx.appsearch.app.EmbeddingVector
+import com.android.personalcontext.common.utils.Constants
 import com.android.personalcontext.storage.config.DataSource
 import com.android.personalcontext.storage.config.L0DataNamespace
 import com.android.personalcontext.storage.config.L0DataTypeUtils
@@ -117,6 +118,16 @@ data class MemoryDocument(
         tokenizerType = AppSearchSchema.StringPropertyConfig.TOKENIZER_TYPE_VERBATIM,
     )
     val servingState: List<String>? = null,
+
+    /**
+     * A tag to identify the entities created by memory generation. Indexed for exact matching to
+     * allow deletion by tag.
+     */
+    @Document.StringProperty(
+        indexingType = AppSearchSchema.StringPropertyConfig.INDEXING_TYPE_EXACT_TERMS,
+        tokenizerType = AppSearchSchema.StringPropertyConfig.TOKENIZER_TYPE_VERBATIM,
+    )
+    val memoryGenerationTag: String = Constants.MEMORY_GENERATION_TAG,
 ) {
 
     fun toDebugString(shouldRemovePii: Boolean = false): String =

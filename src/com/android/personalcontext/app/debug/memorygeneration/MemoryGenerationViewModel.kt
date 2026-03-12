@@ -29,6 +29,7 @@ import com.android.personalcontext.memorygeneration.annotators.L0DocAndL1Metadat
 import com.android.personalcontext.memorygeneration.annotators.MgPriorityClassifierRequest
 import com.android.personalcontext.memorygeneration.annotators.syncer.DataSyncer
 import com.android.personalcontext.storage.appsearch.L0DataReader
+import com.android.personalcontext.storage.appsearch.MemoryAppSearchManager
 import com.android.personalcontext.storage.config.DataSource
 import com.android.personalcontext.task.processor.memorygeneration.MemoryGenerationTaskUtils
 import javax.inject.Inject
@@ -50,6 +51,7 @@ internal constructor(
     private val l0DataReader: L0DataReader,
     private val timeSource: TimeSource,
     private val taskManager: TaskManager,
+    private val memoryAppSearchManager: MemoryAppSearchManager,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(MgUiState())
     val uiState: StateFlow<MgUiState> = _uiState.asStateFlow()
@@ -187,6 +189,22 @@ internal constructor(
             )
 
             taskManager.runOneTask(5.minutes, item.sessionType, item.taskRequest)
+        }
+    }
+
+    fun deleteAllMgData() {
+        viewModelScope.launch(backgroundContext) {
+            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+
+            try {
+                withTimeout(REFRESH_TIMEOUT) {
+                    memoryAppSearchManager.deleteMemoryByGenerationTag()
+                    _uiState.update { it.copy(isLoading = false) }
+                    displayDocumentSnapshotDiffs()
+                }
+            } catch (e: Exception) {
+                handleError("Deleting MG data failed", e)
+            }
         }
     }
 
