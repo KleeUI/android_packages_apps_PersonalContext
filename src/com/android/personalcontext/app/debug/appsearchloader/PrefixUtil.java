@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.app.debug;
+package com.android.personalcontext.app.debug.appsearchloader;
 
 import android.app.appsearch.AppSearchResult;
 import android.app.appsearch.exceptions.AppSearchException;

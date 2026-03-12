@@ -16,6 +16,7 @@
 
 package com.android.personalcontext.app.debug
 
+import android.content.Context
 import android.util.Log
 import androidx.appsearch.app.PutDocumentsRequest
 import androidx.appsearch.app.SearchSpec
@@ -23,15 +24,20 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.personalcontext.app.debug.sampledata.HotelSampleData
 import com.android.personalcontext.app.debug.sampledata.TransportationSampleData
+import com.android.personalcontext.app.debug.appsearchloader.AppSearchDataLoader
 import com.android.personalcontext.search.MemorySearchAgent
 import com.android.personalcontext.search.MemorySearchRequest
 import com.android.personalcontext.search.QuerySearchInfo
 import com.android.personalcontext.storage.appsearch.AppSearchSessionProvider
-import javax.inject.Inject
+import com.google.common.util.concurrent.MoreExecutors
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import javax.inject.Inject
 
 class EntityDebugViewModel
 @Inject
@@ -48,6 +54,46 @@ internal constructor(
 
     fun search(query: String = "") {
         viewModelScope.launch { searchMemories(query) }
+    }
+
+    /**
+     * Loads schema and document data from the app's assets into AppSearch.
+     */
+    fun loadAppSearchData(context: Context) {
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    // Prepare temporary files from assets
+                    val schemaFile = copyAssetToCache(context, "schema.binarypb")
+                    val dataFile = copyAssetToCache(context, "data.binarypb")
+                    val executor = MoreExecutors.directExecutor()
+
+                    // Note: If your loader uses the Platform AppSearchSession,
+                    // ensure types match or use the internal executor.
+                    val dataLoader: AppSearchDataLoader = AppSearchDataLoader
+                    dataLoader.loadSchema(context, /*databaseName=*/TAG, schemaFile, executor)
+                    Log.i(TAG, "Successfully loaded AppSearch schema from assets.")
+                    dataLoader.loadDocuments(dataFile, executor)
+                    Log.i(TAG, "Successfully loaded AppSearch documents from assets.")
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to load AppSearch data from assets", e)
+            }
+        }
+    }
+
+    /**
+     * Helper to copy a file from the assets folder to the internal cache directory.
+     * This allows file-based APIs to access bundled proto data.
+     */
+    private fun copyAssetToCache(context: Context, fileName: String): File {
+        val cacheFile = File(context.cacheDir, fileName)
+        context.assets.open(fileName).use { input ->
+            cacheFile.outputStream().use { output ->
+                input.copyTo(output)
+            }
+        }
+        return cacheFile
     }
 
     fun publishEntities() {
