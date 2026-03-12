@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -39,6 +40,7 @@ fun EntityDebugScreen(viewModel: EntityDebugViewModel = viewModel()) {
     val entities: List<String> by viewModel.entities.collectAsStateWithLifecycle()
     val query = rememberTextFieldState()
 
+    val context = LocalContext.current.applicationContext
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         horizontalAlignment = Alignment.Start,
@@ -50,6 +52,9 @@ fun EntityDebugScreen(viewModel: EntityDebugViewModel = viewModel()) {
         }
         Button(onClick = { viewModel.readEntities(query.text.toString()) }) {
             Text(text = "Substring Search")
+        }
+        Button(onClick = { viewModel.loadAppSearchData(context) }) {
+            Text(text = "Load AppSearch Schema+Data")
         }
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             items(items = entities, key = { it }) { entity -> Text(text = entity) }
