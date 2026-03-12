@@ -22,6 +22,7 @@ import android.service.personalcontext.hint.ContentCaptureConversationHint
 import android.service.personalcontext.hint.HintFilter
 import android.service.personalcontext.hint.HintFilter.FILTER_TYPE_REQUIRED
 import android.service.personalcontext.hint.PublishedContextHint
+import android.service.personalcontext.insight.BundleInsight
 import android.service.personalcontext.insight.ContextInsight
 import android.service.personalcontext.understander.ContextUnderstanderService
 import android.util.Log
@@ -69,9 +70,18 @@ class ChatUnderstanderService : ContextUnderstanderService() {
                 val conversationHint = hint.contextHint as ContentCaptureConversationHint
                 val conversationEvent = conversationHint.conversationEvent
                 Log.i(TAG, "conversationEvent=$conversationEvent")
+
+                if (conversationEvent is ContentCaptureConversationEvent.ConversationExitEvent) {
+                    Log.i(TAG, "Handle ConversationExitEvent")
+                    deferredOutputInsights.add(
+                        async { listOf(BundleInsight.Builder().addOriginHint(hint).build()) }
+                    )
+                    continue
+                }
+
                 if (conversationEvent !is ContentCaptureConversationEvent.ConversationUpdateEvent) {
-                    Log.i(TAG, "Unsupported event tye")
-                    return@runBlocking emptyList()
+                    Log.i(TAG, "Unsupported event type")
+                    continue
                 }
 
                 // chatMessages is the only field we handled in a conversationData for now
