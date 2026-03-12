@@ -25,11 +25,18 @@ import android.util.Log
 class L1AppSearchData(private val genericDocument: GenericDocument) : L1Data {
   override val id: String = genericDocument.getId()
   override val sourceNamespace: String? = genericDocument.getNamespace()
-  override val memoryTimeMs: Long? = genericDocument.getPropertyLong("lastUpdateTimeMs")
+  override val lastUpdateTimeMs: Long? = genericDocument.getPropertyLong("lastUpdateTimeMs")
   override val summary: String? = genericDocument.getPropertyString("summary")
+  override val schemaType: String = genericDocument.getSchemaType()
 
   override fun getField(fieldName: String): String? {
+    if (fieldName.isEmpty()) return null
     return genericDocument.getPropertyString(fieldName)
+  }
+
+  override fun getFieldLong(fieldName: String): Long? {
+    if (fieldName.isEmpty()) return null
+    return genericDocument.getPropertyLong(fieldName)
   }
 
   override fun getFieldFromIntentDataType(intentDataType: IntentDataType): String? {
