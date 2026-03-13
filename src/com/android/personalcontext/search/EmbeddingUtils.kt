@@ -29,7 +29,6 @@ interface EmbeddingUtils {
   ): EmbeddingData?
 
   companion object {
-    // Use the real embedding model version when it's ready.
-    const val MODEL_VERSION = "test_embedding_v1"
+    const val MODEL_VERSION = ""
   }
 }
