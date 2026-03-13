@@ -35,17 +35,15 @@ enum EvaluationEventType {
 
 enum EvaluationCuj {
   CUJ_UNKNOWN = 0;
-  CUJ_CLEAN_DATA = 1;
-  CUJ_L0_DATA_PRELOAD = 2;
-  CUJ_L1_DATA_PRELOAD = 3;
-  CUJ_MEMORY_GENERATION = 4;
-  CUJ_MAGIC_RECALL = 5;
-  CUJ_CHECK_PSI_STATUS = 6;
-  CUJ_NOTIFICATION_MAGIC_ACTION_RECALL = 7;
-  CUJ_DELEGATED_UI_GET_TEMPLATE_DATA = 8;
-  CUJ_DUMP_L1_DATA = 9;
-  CUJ_MODEL_DOWNLOAD = 10;
-  CUJ_MAGIC_RECALL_RETRIEVAL = 11;
+  CUJ_CHAT_MAGIC_RECALL = 1;
+}
+
+message EvaluationCujRequest {
+  message ChatMagicRecallRequest {
+    repeated com.android.personalcontext.shared.proto.ChatMessage chat_messages = 1;
+  }
+
+  ChatMagicRecallRequest chat_magic_recall_request = 1;
 }
 
 // Next ID: 13
@@ -101,8 +99,29 @@ message EvaluationPayload {
     bool should_trigger_magic_recall = 2;
   }
 
+  // task/processor/magicrecall/ChatMagicRecallTaskRequest.kt
+  message ChatMagicRecallTaskRequest {
+    com.android.personalcontext.shared.proto.ChatMessages chat_messages = 1;
+    int64 request_time_ms = 2;
+    string detected_language = 3;
+    int64 acceptable_latency_in_ms = 4;
+  }
+
+  // task/processor/magicrecall/ChatMagicRecallTaskResponse.kt
+  message ChatMagicRecallTaskResponse {
+    RecallSuggestionResult recall_suggest_result = 1;
+    // TODO: Add RecallTaskDetails when the data class is finalized
+    // RecallTaskDetails recall_task_details = 2;
+  }
+
+  message RecallSuggestionResult {
+      string temp = 1;
+  }
+
   string exception_message = 1; // [(datapol.semantic_type) = ST_NOT_REQUIRED]
 
   ChatIntentClassificationRequest chat_intent_classification_request = 2;
   ChatIntentClassificationResponse chat_intent_classification_response = 3;
+  ChatMagicRecallTaskRequest chat_magic_recall_task_request = 4;
+  ChatMagicRecallTaskResponse chat_magic_recall_task_response = 5;
 }

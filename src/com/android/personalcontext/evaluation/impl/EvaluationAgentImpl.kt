@@ -16,12 +16,14 @@
 
 package com.android.personalcontext.evaluation.impl
 
+import android.util.Base64
 import android.util.Log
 import com.android.personalcontext.evaluation.common.EvaluationLogger
 import com.android.personalcontext.evaluation.proto.EvaluationProto.EvaluationCuj
+import com.android.personalcontext.evaluation.proto.EvaluationProto.EvaluationCujRequest
 import com.android.personalcontext.evaluation.proto.EvaluationProto.EvaluationPayload
 import com.android.personalcontext.requesthandler.ChatMagicRecallRequestHandler
-import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
+import com.google.protobuf.ExtensionRegistryLite
 import javax.inject.Inject
 
 class EvaluationAgentImpl
@@ -38,12 +40,20 @@ internal constructor(
     ) {
         val cuj = EvaluationCuj.valueOf(cujString)
 
-        // TODO(jiuyu): parse from base64
-        val cujRequest = cujRequestInBase64
+        val cujRequest =
+            if (cujRequestInBase64.isNotEmpty()) {
+                EvaluationCujRequest.parseFrom(
+                    Base64.decode(cujRequestInBase64, Base64.DEFAULT),
+                    ExtensionRegistryLite.getEmptyRegistry(),
+                )
+            } else {
+                null
+            }
 
         Log.i(TAG, "trigger cuj=${cuj.name}, evaluationId=$evaluationId, cujRequest=$cujRequest")
 
-        val ifRequestNotNull: suspend (block: suspend (cujRequest: String) -> Unit) -> Unit =
+        val ifRequestNotNull:
+            suspend (block: suspend (cujRequest: EvaluationCujRequest) -> Unit) -> Unit =
             { block ->
                 if (cujRequest != null) {
                     block(cujRequest)
@@ -55,27 +65,21 @@ internal constructor(
             }
 
         when (cuj) {
-            EvaluationCuj.CUJ_MAGIC_RECALL -> ifRequestNotNull { runMagicRecall(evaluationId, it) }
+            EvaluationCuj.CUJ_CHAT_MAGIC_RECALL ->
+                ifRequestNotNull { runChatMagicRecall(evaluationId, it.chatMagicRecallRequest) }
             else -> {
                 throw IllegalArgumentException("Unsupported cuj: ${cuj.name}")
             }
         }
     }
 
-    private suspend fun runMagicRecall(evaluationId: String, cujRequest: String) =
-        withCujLog(evaluationId, EvaluationCuj.CUJ_MAGIC_RECALL) {
-            val chatMessage =
-                ChatMessage.newBuilder()
-                    .apply {
-                        this.text = cujRequest
-                        this.authorName = "User"
-                        this.isOutgoingMessage = false
-                        this.referenceTimeMillis = System.currentTimeMillis()
-                    }
-                    .build()
-            val response = magicRecallHandler.handleRequest(listOf(chatMessage))
-            // TODO(jiuyu): fill in the real payload
-            EvaluationPayload.newBuilder().build()
+    private suspend fun runChatMagicRecall(
+        evaluationId: String,
+        cujRequest: EvaluationCujRequest.ChatMagicRecallRequest,
+    ) =
+        withCujLog(evaluationId, EvaluationCuj.CUJ_CHAT_MAGIC_RECALL) {
+            val response = magicRecallHandler.handleRequest(cujRequest.chatMessagesList)
+            null
         }
 
     private suspend fun withCujLog(
