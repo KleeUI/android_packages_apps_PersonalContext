@@ -16,13 +16,17 @@
 
 package com.android.personalcontext.app.debug
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
@@ -47,7 +51,7 @@ fun EntityDebugScreen(viewModel: EntityDebugViewModel = viewModel()) {
     ) {
         Button(onClick = { viewModel.publishEntities() }) { Text(text = "Publish Sample Entities") }
         TextField(state = query, placeholder = { Text("Search query") })
-        Button(onClick = { viewModel.search(query.text.toString()) }) {
+        Button(onClick = { viewModel.searchEmbeddings(query.text.toString()) }) {
             Text(text = "Embedding Search")
         }
         Button(onClick = { viewModel.readEntities(query.text.toString()) }) {
@@ -57,7 +61,15 @@ fun EntityDebugScreen(viewModel: EntityDebugViewModel = viewModel()) {
             Text(text = "Load AppSearch Schema+Data")
         }
         LazyColumn(modifier = Modifier.fillMaxSize()) {
-            items(items = entities, key = { it }) { entity -> Text(text = entity) }
+            items(items = entities, key = { it }) { entity ->
+                Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Text(
+                        text = entity,
+                        modifier = Modifier.padding(16.dp).horizontalScroll(rememberScrollState()),
+                        softWrap = false,
+                    )
+                }
+            }
         }
     }
 }

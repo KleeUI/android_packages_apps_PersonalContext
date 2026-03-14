@@ -377,10 +377,10 @@ object MemoryUtils {
 
   private val memoryDateTimeMapping: Map<String, List<String>> =
     mapOf(
-      "Reservation_ANDROID_CONTEXT_ENGINE" to listOf("startDateTime", "endDateTime"),
-      "Transportation_ANDROID_CONTEXT_ENGINE" to listOf("departureDateTime", "arrivalDateTime"),
-      "Order_ANDROID_CONTEXT_ENGINE" to listOf("orderDateTime", "deliveryDateTime"),
-      "Event_ANDROID_CONTEXT_ENGINE" to listOf("startDateTime", "endDateTime"),
+      "Reservation_ANDROID_CONTEXT_ENGINE" to listOf("startDateTime.timestamp", "endDateTime.timestamp"),
+      "Transportation_ANDROID_CONTEXT_ENGINE" to listOf("departureDateTime.timestamp", "arrivalDateTime.timestamp"),
+      "Order_ANDROID_CONTEXT_ENGINE" to listOf("orderDateTime.timestamp", "deliveryDateTime.timestamp"),
+      "Event_ANDROID_CONTEXT_ENGINE" to listOf("startDateTime.timestamp", "endDateTime.timestamp"),
     )
 
   private const val TAG = "MemoryUtils"

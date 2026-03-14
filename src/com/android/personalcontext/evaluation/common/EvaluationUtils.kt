@@ -23,6 +23,8 @@ import com.android.personalcontext.evaluation.proto.EvaluationProto.EvaluationPa
 import com.android.personalcontext.task.logger.Loggable
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationRequest
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationResponse
+import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskRequest
+import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskResponse
 import java.util.function.Function
 
 object EvaluationUtils {
@@ -47,6 +49,16 @@ object EvaluationUtils {
             is ChatIntentClassificationResponse -> {
                 payloadBuilder.setChatIntentClassificationResponse(
                     ChatIntentClassificationResponseConverter.apply(loggable)
+                )
+            }
+            is ChatMagicRecallTaskRequest -> {
+                payloadBuilder.setChatMagicRecallTaskRequest(
+                    ChatMagicRecallTaskRequestConverter.apply(loggable)
+                )
+            }
+            is ChatMagicRecallTaskResponse -> {
+                payloadBuilder.setChatMagicRecallTaskResponse(
+                    ChatMagicRecallTaskResponseConverter.apply(loggable)
                 )
             }
             else -> {
@@ -80,6 +92,36 @@ internal object ChatIntentClassificationResponseConverter :
         val builder = EvaluationPayload.ChatIntentClassificationResponse.newBuilder()
         builder.setShouldTriggerMagicAction(source.shouldTriggerMagicAction)
         builder.setShouldTriggerMagicRecall(source.shouldTriggerMagicRecall)
+        return builder.build()
+    }
+}
+
+internal object ChatMagicRecallTaskRequestConverter :
+    Function<ChatMagicRecallTaskRequest, EvaluationPayload.ChatMagicRecallTaskRequest> {
+    override fun apply(
+        source: ChatMagicRecallTaskRequest
+    ): EvaluationPayload.ChatMagicRecallTaskRequest {
+        val builder = EvaluationPayload.ChatMagicRecallTaskRequest.newBuilder()
+        builder.setChatMessages(source.chatMessages)
+        builder.setRequestTimeMs(source.requestTimeMs)
+        builder.setDetectedLanguage(source.detectedLanguage)
+        builder.setAcceptableLatencyInMs(source.acceptableLatencyInMs)
+        return builder.build()
+    }
+}
+
+internal object ChatMagicRecallTaskResponseConverter :
+    Function<ChatMagicRecallTaskResponse, EvaluationPayload.ChatMagicRecallTaskResponse> {
+    override fun apply(
+        source: ChatMagicRecallTaskResponse
+    ): EvaluationPayload.ChatMagicRecallTaskResponse {
+        val builder = EvaluationPayload.ChatMagicRecallTaskResponse.newBuilder()
+        builder.setRecallSuggestResult(
+            EvaluationPayload.RecallSuggestionResult.newBuilder()
+                .setTemp(source.response.temp)
+                .build()
+        )
+        // TODO: setRecallTaskDetails
         return builder.build()
     }
 }

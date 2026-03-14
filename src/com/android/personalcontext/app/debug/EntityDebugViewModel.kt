@@ -25,9 +25,14 @@ import androidx.lifecycle.viewModelScope
 import com.android.personalcontext.app.debug.sampledata.HotelSampleData
 import com.android.personalcontext.app.debug.sampledata.TransportationSampleData
 import com.android.personalcontext.app.debug.appsearchloader.AppSearchDataLoader
-import com.android.personalcontext.search.MemorySearchAgent
+import com.android.personalcontext.common.rag.agent.DocumentRetriever
+import com.android.personalcontext.common.rag.agent.RetrieveRequest
+import com.android.personalcontext.common.rag.agent.retrieve.search
+import com.android.personalcontext.common.rag.agent.retrieve.ScoredDocument
+import com.android.personalcontext.common.rag.agent.retrieve.SimilarityType
 import com.android.personalcontext.search.MemorySearchRequest
 import com.android.personalcontext.search.QuerySearchInfo
+import com.android.personalcontext.storage.L1Data
 import com.android.personalcontext.storage.appsearch.AppSearchSessionProvider
 import com.google.common.util.concurrent.MoreExecutors
 import kotlinx.coroutines.Dispatchers
@@ -43,7 +48,7 @@ class EntityDebugViewModel
 @Inject
 internal constructor(
     private val appSearchSessionProvider: AppSearchSessionProvider,
-    private val memorySearchAgent: MemorySearchAgent,
+    private val documentRetriever: DocumentRetriever,
 ) : ViewModel() {
     private val _entities = MutableStateFlow<List<String>>(emptyList())
     val entities = _entities.asStateFlow()
@@ -52,8 +57,8 @@ internal constructor(
         viewModelScope.launch { readEntitiesFromAppSearch(query) }
     }
 
-    fun search(query: String = "") {
-        viewModelScope.launch { searchMemories(query) }
+    fun searchEmbeddings(query: String = "") {
+        viewModelScope.launch { embeddingSearch(query) }
     }
 
     /**
@@ -116,12 +121,22 @@ internal constructor(
         Log.i("EntityDebugViewModel", "Entities: ${results.map { it.genericDocument.toString() }}")
     }
 
-    private suspend fun searchMemories(query: String) {
-        val response =
-            memorySearchAgent.search(
-                MemorySearchRequest(querySearchInfo = QuerySearchInfo(query = query))
-            )
-        _entities.value = response.results.map { it.resultText ?: "[empty result]" }
+    private suspend fun embeddingSearch(query: String) {
+      val embedding = documentRetriever.generateQueryEmbedding(listOf(query)).first()
+      Log.i("EntityDebugViewModel", "Embedding: ${embedding}")
+      val request = RetrieveRequest(
+        searchRequest = search(L1Data.TYPE).similarToEmbeddings(
+          embeddings = listOf(embedding),
+          similarityType = SimilarityType.DOT_PRODUCT,
+          thresholds = listOf(0.0),
+        ).build(),
+        refinementSteps = emptyList(),
+        traceTags = emptyList(),
+      )
+      Log.i("EntityDebugViewModel", "RetrieveRequest: ${request}")
+      val results: List<ScoredDocument<L1Data>> = documentRetriever.retrieve(request).documents
+      Log.i("EntityDebugViewModel", "Embedding search results: ${results}")
+      _entities.value = results.sortedByDescending { it.getEmbeddingMatchScore() }.map { "score: ${it.getEmbeddingMatchScore()}\n${it.document.toDebugString()}" }
     }
 
     private suspend fun publishEntitiesToAppSearch(entities: List<Any>) {
