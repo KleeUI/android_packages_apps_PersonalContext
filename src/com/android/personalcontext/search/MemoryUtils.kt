@@ -24,6 +24,7 @@ import com.android.personalcontext.shared.proto.EntityCategoryProto.MemoryEntity
 import com.android.personalcontext.shared.proto.EntityTypeProto.EntityTypeFilter
 import com.android.personalcontext.shared.proto.EntityTypeProto.MemoryEntityType.EntityType
 import com.android.personalcontext.shared.proto.IntentDataTypeProto.IntentDataTypeMessage.IntentDataType
+import com.android.personalcontext.storage.L1Data
 import com.android.personalcontext.storage.common.MemoryEntityData
 import com.android.personalcontext.storage.proto.GenericDatetimeProto.GenericDatetimeGranularity
 import com.android.personalcontext.storage.proto.MemoryProto.TimeRange
@@ -51,6 +52,42 @@ object MemoryUtils {
         }.build()
       )
     }
+  }
+
+  /**
+   * Get the time ranges for the entity. Include lastUpdateTimeMs and the
+   * relevant property times
+   */
+  fun getEntityTimeRanges(
+    data: L1Data,
+  ): List<TimeRange> {
+    val memoryTimeRanges = mutableListOf<TimeRange>()
+    val memoryTimeMs = data.lastUpdateTimeMs
+    if (memoryTimeMs != null && memoryTimeMs != 0L) {
+      memoryTimeRanges.add(
+        TimeRange.newBuilder().apply {
+          this.startTimeMs = memoryTimeMs
+          this.endTimeMs = memoryTimeMs
+        }.build()
+      )
+    }
+
+    val startTimePropertyName = memoryDateTimeMapping[data.schemaType]?.getOrNull(0) ?: ""
+    val startTimeMsValue = data.getFieldLong(startTimePropertyName)
+    val endTimePropertyName = memoryDateTimeMapping[data.schemaType]?.getOrNull(1) ?: ""
+    val endTimeMsValue = data.getFieldLong(endTimePropertyName)
+    val startTimeMs = startTimeMsValue ?: endTimeMsValue
+    val endTimeMs = endTimeMsValue ?: startTimeMsValue
+    if (startTimeMs != null && endTimeMs != null) {
+      memoryTimeRanges.add(
+          TimeRange.newBuilder().apply {
+            this.startTimeMs = startTimeMs
+            this.endTimeMs = endTimeMs
+          }.build()
+      )
+    }
+
+    return memoryTimeRanges
   }
 
   /** Get min time diff between query times and memory's times */
@@ -202,11 +239,149 @@ object MemoryUtils {
     return Pair(pastMinTimeDiff, futureMinTimeDiff)
   }
 
+  fun calculateDecay(timeDiff: Long, decayConstant: Double, decayRate: Double): Double {
+    if (timeDiff <= 0 || decayConstant == 0.0) {
+      return 1.0
+    }
+    return (decayConstant - 1 + Math.pow(Math.E, -decayRate * timeDiff / 86400000)) / decayConstant
+  }
+
+  /**
+   * Determines whether time-based scoring decay should be applied to a search result.
+   *
+   * @param entityTypeFilters The list of entity type filters associated with the search result
+   *   (memory).
+   * @param decayRules The base list of `(EntityCategory, IntentDataType)` pairs for which decay
+   *   should be applied. Defaults to `defaultTimeDecayPairs`.
+   * @param updatedTimeDecayRules If not empty, this list of pairs will be used instead of
+   *   `decayRules`.
+   */
+  fun shouldApplyTimeDecay(
+    entityTypeFilters: List<EntityTypeFilter>,
+    updatedTimeDecayRules: List<Pair<EntityCategory, IntentDataType>> = emptyList(),
+  ): Boolean {
+    val rules =
+      if (updatedTimeDecayRules.isNotEmpty()) updatedTimeDecayRules else defaultTimeDecayPairs
+    val rulesSet = rules.toSet()
+    return entityTypeFilters.any { filter ->
+      val currentPair = Pair(filter.entityCategory, filter.intentDataType)
+      rulesSet.contains(currentPair)
+    }
+  }
+
+  /**
+   * Calculate the two-phase decay rate for a memory.
+   *
+   * If time decay is not applicable for the given entity categories and intent data types, it
+   * returns 1.0. Otherwise, it calculates past and future decay rates and returns the maximum.
+   */
+  fun calculateTwoPhaseDecayRate(
+    entityTypeFilters: List<EntityTypeFilter>,
+    candidateTimeRanges: List<TimeRange>,
+    queryTimeRanges: List<TimeRange>,
+    recencyDecayConstant: Double,
+    recencyPastDecayRate: Double,
+    recencyFutureDecayRate: Double,
+    updatedTimeDecayRules: List<Pair<EntityCategory, IntentDataType>> = emptyList(),
+  ): Double {
+    // Add flag per entity category and intent type
+    val applyTimeDecay =
+      shouldApplyTimeDecay(entityTypeFilters, updatedTimeDecayRules = updatedTimeDecayRules)
+    Log.i(TAG, "should apply time decay: $applyTimeDecay")
+    if (applyTimeDecay) {
+      val (minPastTimeDiff, minFutureTimeDiff) =
+        calcPastFutureMinTimeDiff(candidateTimeRanges, queryTimeRanges)
+      val pastDecayRate =
+        calculateDecay(minPastTimeDiff, recencyDecayConstant, recencyPastDecayRate)
+      val futureDecayRate =
+        calculateDecay(minFutureTimeDiff, recencyDecayConstant, recencyFutureDecayRate)
+      val decayRate = Math.max(pastDecayRate, futureDecayRate)
+      Log.i(TAG, "minPastTimeDiff : $minPastTimeDiff, minFutureTimeDiff: $minFutureTimeDiff in time decay")
+      Log.i(TAG, "Applied time decay rate: $decayRate")
+      return decayRate
+    } else {
+      // If time decay is not applied, return 1.0.
+      return 1.0
+    }
+  }
+
   fun getIntentDataTypesFromEntityTypeFilters(
     entityTypeFilters: List<EntityTypeFilter>
   ): List<IntentDataType> {
     return entityTypeFilters.map { it.intentDataType }
   }
+
+  private val defaultTimeDecayPairs: List<Pair<EntityCategory, IntentDataType>> =
+    listOf(
+      Pair(EntityCategory.BUSINESS, IntentDataType.LOCATION_NAME),
+      Pair(EntityCategory.BUSINESS, IntentDataType.BUSINESS_NAME),
+      Pair(EntityCategory.BUSINESS, IntentDataType.URL),
+      Pair(EntityCategory.BUSINESS, IntentDataType.ADDRESS),
+      Pair(EntityCategory.BUSINESS, IntentDataType.EMAIL),
+      Pair(EntityCategory.BUSINESS, IntentDataType.MEMBERSHIP_NUMBER),
+      Pair(EntityCategory.BUSINESS, IntentDataType.COUPON_CODE),
+      Pair(EntityCategory.EVENT, IntentDataType.EVENT_NAME),
+      Pair(EntityCategory.EVENT, IntentDataType.BUSINESS_NAME),
+      Pair(EntityCategory.EVENT, IntentDataType.START_DATETIME),
+      Pair(EntityCategory.EVENT, IntentDataType.END_DATETIME),
+      Pair(EntityCategory.EVENT, IntentDataType.LOCATION_NAME),
+      Pair(EntityCategory.EVENT, IntentDataType.ADDRESS),
+      Pair(EntityCategory.EVENT, IntentDataType.PERSON_NAME),
+      Pair(EntityCategory.EVENT, IntentDataType.EMAIL),
+      Pair(EntityCategory.RESERVATION, IntentDataType.BUSINESS_NAME),
+      Pair(EntityCategory.RESERVATION, IntentDataType.SEAT_NUMBER),
+      Pair(EntityCategory.RESERVATION, IntentDataType.CONFIRMATION_NUMBER),
+      Pair(EntityCategory.RESERVATION, IntentDataType.PLATFORM),
+      Pair(EntityCategory.RESERVATION, IntentDataType.START_DATETIME),
+      Pair(EntityCategory.RESERVATION, IntentDataType.END_DATETIME),
+      Pair(EntityCategory.RESERVATION, IntentDataType.LOCATION_NAME),
+      Pair(EntityCategory.RESERVATION, IntentDataType.ADDRESS),
+      Pair(EntityCategory.RESERVATION, IntentDataType.EMAIL),
+      Pair(EntityCategory.RESERVATION, IntentDataType.PERSON_NAME),
+      Pair(EntityCategory.RESERVATION, IntentDataType.PRICE),
+      Pair(EntityCategory.RESERVATION, IntentDataType.QUANTITY),
+      Pair(EntityCategory.TRANSPORTATION, IntentDataType.BUSINESS_NAME),
+      Pair(EntityCategory.TRANSPORTATION, IntentDataType.TRANSPORTATION_TYPE),
+      Pair(EntityCategory.TRANSPORTATION, IntentDataType.FLIGHT_NUMBER),
+      Pair(EntityCategory.TRANSPORTATION, IntentDataType.CONFIRMATION_NUMBER),
+      Pair(EntityCategory.TRANSPORTATION, IntentDataType.TRANSPORTATION_DEPARTURE_LOCATION),
+      Pair(EntityCategory.TRANSPORTATION, IntentDataType.TRANSPORTATION_ARRIVAL_LOCATION),
+      Pair(EntityCategory.TRANSPORTATION, IntentDataType.START_DATETIME),
+      Pair(EntityCategory.TRANSPORTATION, IntentDataType.END_DATETIME),
+      Pair(EntityCategory.TRANSPORTATION, IntentDataType.SEAT_NUMBER),
+      Pair(EntityCategory.TRANSPORTATION, IntentDataType.TRANSPORTATION_DEPARTURE_GATE),
+      Pair(EntityCategory.TRANSPORTATION, IntentDataType.TRANSPORTATION_ARRIVAL_GATE),
+      Pair(EntityCategory.TRANSPORTATION, IntentDataType.TRANSPORTATION_DEPARTURE_TERMINAL),
+      Pair(EntityCategory.TRANSPORTATION, IntentDataType.TRANSPORTATION_ARRIVAL_TERMINAL),
+      Pair(EntityCategory.TRANSPORTATION, IntentDataType.PERSON_NAME),
+      Pair(EntityCategory.TRANSPORTATION, IntentDataType.VEHICLE_LICENSE_PLATE),
+      Pair(EntityCategory.HOTEL, IntentDataType.LOCATION_NAME),
+      Pair(EntityCategory.HOTEL, IntentDataType.ADDRESS),
+      Pair(EntityCategory.HOTEL, IntentDataType.START_DATETIME),
+      Pair(EntityCategory.HOTEL, IntentDataType.END_DATETIME),
+      Pair(EntityCategory.HOTEL, IntentDataType.DURATION),
+      Pair(EntityCategory.HOTEL, IntentDataType.CONFIRMATION_NUMBER),
+      Pair(EntityCategory.HOTEL, IntentDataType.EMAIL),
+      Pair(EntityCategory.HOTEL, IntentDataType.PERSON_NAME),
+      Pair(EntityCategory.PRODUCT, IntentDataType.PRODUCT_NAME),
+      Pair(EntityCategory.ORDER, IntentDataType.BUSINESS_NAME),
+      Pair(EntityCategory.ORDER, IntentDataType.START_DATETIME),
+      Pair(EntityCategory.ORDER, IntentDataType.END_DATETIME),
+      Pair(EntityCategory.ORDER, IntentDataType.PRODUCT_NAME),
+      Pair(EntityCategory.ORDER, IntentDataType.CONFIRMATION_NUMBER),
+      Pair(EntityCategory.ORDER, IntentDataType.PRICE),
+      Pair(EntityCategory.ORDER, IntentDataType.TRACKING_NUMBER),
+      Pair(EntityCategory.ORDER, IntentDataType.ORDER_CARRIER),
+      Pair(EntityCategory.ORDER, IntentDataType.EMAIL),
+    )
+
+  private val memoryDateTimeMapping: Map<String, List<String>> =
+    mapOf(
+      "Reservation_ANDROID_CONTEXT_ENGINE" to listOf("startDateTime", "endDateTime"),
+      "Transportation_ANDROID_CONTEXT_ENGINE" to listOf("departureDateTime", "arrivalDateTime"),
+      "Order_ANDROID_CONTEXT_ENGINE" to listOf("orderDateTime", "deliveryDateTime"),
+      "Event_ANDROID_CONTEXT_ENGINE" to listOf("startDateTime", "endDateTime"),
+    )
 
   private const val TAG = "MemoryUtils"
 }

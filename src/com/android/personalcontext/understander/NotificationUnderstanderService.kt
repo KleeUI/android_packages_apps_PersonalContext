@@ -97,7 +97,7 @@ class NotificationUnderstanderService : ContextUnderstanderService() {
             deferredOutputInsights.add(deferredNotificationSuggestionResponse)
 
             val outputInsights: List<ContextInsight> = deferredOutputInsights.awaitAll().flatten()
-            Log.i(TAG, "Posting insights to understood: $outputInsights")
+            Log.i(TAG, "Posting ${outputInsights.size} insights: $outputInsights")
             val insightCollection = outputInsights.toInsightCollectionOrNull()
             return@runBlocking listOfNotNull(insightCollection)
         }
