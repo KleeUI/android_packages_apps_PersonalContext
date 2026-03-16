@@ -42,10 +42,7 @@ class PreloadModelsRequestsProviderImpl @Inject internal constructor() :
                 ModelTypeProto.NonLlmModelType.NON_INTERACTIVE_EMBEDDING,
                 // ModelTypeProto.NonLlmModelType.INTERACTIVE_EMBEDDING,
             )
-        val llmModelTypes = setOf(
-            ModelTypeProto.LlmModelType.MODEL_TYPE_MEMORY_GENERATION,
-            ModelTypeProto.LlmModelType.MODEL_TYPE_MINI_RESPONSE_GENERATION,
-        )
+        val llmModelTypes = setOf(ModelTypeProto.LlmModelType.MODEL_TYPE_MEMORY_GENERATION)
 
         // Concurrent is set to true by default
         val builder = LoadModelsRequest.newBuilder().setConcurrentLoad(true)

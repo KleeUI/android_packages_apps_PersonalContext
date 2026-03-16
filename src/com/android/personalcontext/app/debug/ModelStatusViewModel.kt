@@ -25,7 +25,6 @@ import com.android.personalcontext.aicore.InfoExtraction
 import com.android.personalcontext.aicore.IntentClassification
 import com.android.personalcontext.aicore.IntentExtraction
 import com.android.personalcontext.aicore.IntentKeywordExtraction as IntentKeywordExtractionAnnotation
-import com.android.personalcontext.aicore.QuestionToAnswer
 import com.android.personalcontext.aicore.Status
 import com.android.personalcontext.aicore.TextEmbedding
 import com.android.personalcontext.aicore.contextclassification.ContextClassificationRequest
@@ -36,8 +35,6 @@ import com.android.personalcontext.aicore.intentextraction.IntentExtractionReque
 import com.android.personalcontext.aicore.intentextraction.IntentExtractionResponse
 import com.android.personalcontext.aicore.keywordextraction.KeywordExtractionRequest
 import com.android.personalcontext.aicore.keywordextraction.KeywordExtractionResponse
-import com.android.personalcontext.aicore.questiontoanswer.QuestionToAnswerRequest
-import com.android.personalcontext.aicore.questiontoanswer.QuestionToAnswerResponse
 import com.android.personalcontext.aicore.textembedding.TextEmbeddingRequest
 import com.android.personalcontext.aicore.textembedding.TextEmbeddingResponse
 import javax.inject.Inject
@@ -69,9 +66,6 @@ constructor(
     private val textEmbedder: ApiEndpoint<TextEmbeddingRequest, TextEmbeddingResponse>,
     @InfoExtraction
     private val memoryGenerationModel: ApiEndpoint<InfoExtractionRequest, InfoExtractionResponse>,
-    @QuestionToAnswer
-    private val miniResponseGenerationModel:
-        ApiEndpoint<QuestionToAnswerRequest, QuestionToAnswerResponse>,
 ) : ViewModel() {
 
     private val modelRegistry =
@@ -82,7 +76,6 @@ constructor(
             "Action Classification" to actionClassifier,
             "Text Embedding" to textEmbedder,
             "Memory Generation" to memoryGenerationModel,
-            "Mini Response Generation" to miniResponseGenerationModel,
         )
 
     private val _statuses =

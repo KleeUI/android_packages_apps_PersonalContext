@@ -38,7 +38,6 @@ import com.android.personalcontext.model.inference.intentclassifier.IntentClassi
 import com.android.personalcontext.model.inference.intentkeywordextraction.IntentKeywordExtraction
 import com.android.personalcontext.model.inference.intentquerygenerator.IntentQueryGenerator
 import com.android.personalcontext.model.inference.memorygeneration.MemoryGenerationModel
-import com.android.personalcontext.model.inference.miniresponsegeneration.MiniResponseGenerationModel
 import com.android.personalcontext.model.inference.textclassifier.TextClassifier
 import com.android.personalcontext.model.proto.ModelTypeProto.LlmModelType
 import com.android.personalcontext.model.proto.ModelTypeProto.ModelType
@@ -68,7 +67,6 @@ internal constructor(
     private val textClassifier: TextClassifier,
     private val embedding: Embedding,
     private val memoryGenerationModel: MemoryGenerationModel,
-    private val miniResponseGenerationModel: MiniResponseGenerationModel,
 ) : OsiModelService {
 
     private val personalContextManager by lazy {
@@ -255,21 +253,6 @@ internal constructor(
                     modelResponse = modelResponse,
                 )
             }
-            LlmModelType.MODEL_TYPE_MINI_RESPONSE_GENERATION -> {
-                val baseModelName = miniResponseGenerationModel.getBaseModelName()
-                val modelResponse = LlmModelResponse.MiniResponseGeneration(
-                    miniResponseGenerationModel.runInference(
-                        (request.modelRequest as LlmModelRequest.MiniResponseGeneration)
-                            .request
-                    )
-                )
-                InferenceResponse(
-                    requestId = request.requestId,
-                    modelType = request.modelType,
-                    modelVersion = baseModelName ?: "",
-                    modelResponse = modelResponse,
-                )
-            }
             LlmModelType.MODEL_TYPE_UNKNOWN,
             LlmModelType.UNRECOGNIZED -> {
                 // TODO(samcackett):
@@ -292,7 +275,7 @@ internal constructor(
 
         var enqueuedCount = 0
         for (singleModelLoadRequest in request.requestsList) {
-            val runner = getRunner(singleModelLoadRequest.modelType)
+            val runner = getRunner(singleModelLoadRequest.modelType.nonllmModel)
             if (runner?.checkStatus() == Status.AVAILABLE) {
                 Log.d(
                     TAG,
@@ -331,25 +314,17 @@ internal constructor(
         Log.i(TAG, "Enqueued $enqueuedCount model download tasks.")
     }
 
-    private fun getRunner(modelType: ModelType): GenericModelInferenceRunner? {
-        if(modelType.hasNonllmModel()) {
-          return when (modelType.nonllmModel) {
-              NonLlmModelType.INTENT_CLASSIFICATION -> intentClassifier
-              NonLlmModelType.ACTION_CLASSIFICATION -> actionClassifier
-              NonLlmModelType.INTENT_QUERY_GENERATION -> intentQueryGenerator
-              NonLlmModelType.ACTION_PARAM_EXTRACTION -> actionParamExtraction
-              NonLlmModelType.INTENT_KEYWORD_EXTRACTION -> intentKeywordExtraction
-              NonLlmModelType.NON_INTERACTIVE_EMBEDDING,
-              NonLlmModelType.INTERACTIVE_EMBEDDING -> embedding
-              NonLlmModelType.TEXT_CLASSIFIER -> textClassifier
-              else -> null
-          }
-        } else {
-            return when (modelType.llmModel) {
-                LlmModelType.MODEL_TYPE_MEMORY_GENERATION -> memoryGenerationModel
-                LlmModelType.MODEL_TYPE_MINI_RESPONSE_GENERATION -> miniResponseGenerationModel
-                else -> null
-            }
+    private fun getRunner(nonLlmModelType: NonLlmModelType): GenericModelInferenceRunner? {
+        return when (nonLlmModelType) {
+            NonLlmModelType.INTENT_CLASSIFICATION -> intentClassifier
+            NonLlmModelType.ACTION_CLASSIFICATION -> actionClassifier
+            NonLlmModelType.INTENT_QUERY_GENERATION -> intentQueryGenerator
+            NonLlmModelType.ACTION_PARAM_EXTRACTION -> actionParamExtraction
+            NonLlmModelType.INTENT_KEYWORD_EXTRACTION -> intentKeywordExtraction
+            NonLlmModelType.NON_INTERACTIVE_EMBEDDING,
+            NonLlmModelType.INTERACTIVE_EMBEDDING -> embedding
+            NonLlmModelType.TEXT_CLASSIFIER -> textClassifier
+            else -> null
         }
     }
 
@@ -378,13 +353,18 @@ internal constructor(
     }
 
     private suspend fun warmupSingleModel(singleModelLoadRequest: LoadSingleModelRequest) {
-        val runner = getRunner(singleModelLoadRequest.modelType)
+        val runner = getRunner(singleModelLoadRequest.modelType.nonllmModel)
         if (runner != null) {
             runner.warmup()
         } else {
             throw IllegalArgumentException(
-                "Unsupported model type for warmup: ${singleModelLoadRequest.modelType}"
+                "Unsupported non-LLM model type for warmup: ${singleModelLoadRequest.modelType}"
             )
+        }
+        if (
+            singleModelLoadRequest.modelType.llmModel == LlmModelType.MODEL_TYPE_MEMORY_GENERATION
+        ) {
+            memoryGenerationModel.warmup()
         }
         // TODO(jiuyu): log latency
     }
