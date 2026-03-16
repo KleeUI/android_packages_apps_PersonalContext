@@ -28,19 +28,33 @@ object SemanticSearchConfigUtils {
     SemanticSearchConfig.newBuilder().apply {
       shouldUseProperNounsForKeywordHitRateFilter = false
       maxMemoryCount = 10
-      embeddingThreshold = 0.0
     }.build()
 
   val LOCALE_TO_SEMANTIC_SEARCH_CONFIG_MAP =
     mapOf(
       "en" to DEFAULT_SEMANTIC_SEARCH_CONFIG.toBuilder().apply {
           textMatchScoreWeight = 0.001
+          embeddingThreshold = 0.7
+          embeddingDynamicThresholdFactor = 0.95
+          keywordHitRateThreshold = 0.05
+          entityEmbeddingDynamicThresholdFactor = 0.0
+          entityCutOffThreshold = 1.5
         }.build(),
       "ja" to DEFAULT_SEMANTIC_SEARCH_CONFIG.toBuilder().apply {
           textMatchScoreWeight = 0.001
+          embeddingThreshold = 0.7
+          embeddingDynamicThresholdFactor = 0.98
+          keywordHitRateThreshold = 0.0
+          entityEmbeddingDynamicThresholdFactor = 0.0
+          entityCutOffThreshold = 1.5
         }.build(),
       "de" to DEFAULT_SEMANTIC_SEARCH_CONFIG.toBuilder().apply {
           textMatchScoreWeight = 0.002
+          embeddingThreshold = 0.725
+          embeddingDynamicThresholdFactor = 0.95
+          keywordHitRateThreshold = 0.0
+          entityEmbeddingDynamicThresholdFactor = 0.0
+          entityCutOffThreshold = 1.5
         }.build(),
     )
 
@@ -48,12 +62,27 @@ object SemanticSearchConfigUtils {
     mapOf(
       "en" to DEFAULT_SEMANTIC_SEARCH_CONFIG.toBuilder().apply {
           textMatchScoreWeight = 0.001
+          embeddingThreshold = 0.7
+          embeddingDynamicThresholdFactor = 0.95
+          keywordHitRateThreshold = 0.05
+          entityEmbeddingDynamicThresholdFactor = 0.0
+          entityCutOffThreshold = 1.5
         }.build(),
       "ja" to DEFAULT_SEMANTIC_SEARCH_CONFIG.toBuilder().apply {
           textMatchScoreWeight = 0.001
+          embeddingThreshold = 0.7
+          embeddingDynamicThresholdFactor = 0.98
+          keywordHitRateThreshold = 0.0
+          entityEmbeddingDynamicThresholdFactor = 0.0
+          entityCutOffThreshold = 1.663
         }.build(),
       "de" to DEFAULT_SEMANTIC_SEARCH_CONFIG.toBuilder().apply {
           textMatchScoreWeight = 0.002
+          embeddingThreshold = 0.725
+          embeddingDynamicThresholdFactor = 0.95
+          keywordHitRateThreshold = 0.0
+          entityEmbeddingDynamicThresholdFactor = 0.0
+          entityCutOffThreshold = 1.65
         }.build(),
     )
 
