@@ -27,6 +27,7 @@ class L1AppSearchData(private val genericDocument: GenericDocument) : L1Data {
   override val sourceNamespace: String? = genericDocument.getNamespace()
   override val lastUpdateTimeMs: Long? = genericDocument.getPropertyLong("lastUpdateTimeMs")
   override val summary: String? = genericDocument.getPropertyString("summary")
+  override val tag: String? = genericDocument.getPropertyString("tag")
   override val schemaType: String = genericDocument.getSchemaType()
 
   override fun getField(fieldName: String): String? {

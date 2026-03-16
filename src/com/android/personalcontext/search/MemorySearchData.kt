@@ -166,7 +166,7 @@ data class SourceL0Data(val l0Data: L0Data? = null) {
 
 data class MemorySearchResponse(
     // The results of the search.
-    val results: List<MemorySearchResult> = emptyList(),
+    val results: List<EntitySearchResult> = emptyList(),
     // Additional results only built from the memory level retrieval results. This is only used for
     // RG
     // serving.
@@ -189,112 +189,6 @@ data class MemorySearchResponse(
             .trimIndent()
 
     override fun toString(): String = toDebugString()
-}
-
-data class MemorySearchResult(
-    // The result text (entity text) to surface.
-    val resultText: String?,
-    // The attribution info of the result, including the related information, source app and the
-    // deeplink information.
-    val attributionInfo: AttributionInfo? = null,
-    // Add more fields for serving here, e.g., deeplink, source info.
-
-    // Additional debug information are added here.
-    // Set this field if the retrieved data is from L1 memory.
-    val memoryWrapperResult: MemoryWrapperResultData? = null,
-
-    // Set this field if the retrieved data is from ephemeral memory.
-    val ephemeralMemory: EphemeralMemory? = null,
-) {
-    val genericDatetime: GenericDatetime?
-        get() = memoryWrapperResult?.memoryEntityResult?.memoryEntityDocument?.genericDatetime
-
-    fun toDebugString(): String =
-        """
-    MemorySearchResult:
-      resultText: $resultText,
-      attributionInfo: $attributionInfo,
-      memoryWrapperResult: ${memoryWrapperResult?.toDebugString()},
-      ephemeralMemory: ${ephemeralMemory?.toDebugString()},
-    """
-            .trimIndent()
-
-    fun toNonPiiDebugString(): String =
-        """
-    MemorySearchResult:
-      memoryWrapperResult: ${memoryWrapperResult?.toNonPiiDebugString()},
-      ephemeralMemory: ${ephemeralMemory?.toNonPiiDebugString()},
-    """
-            .trimIndent()
-
-    override fun toString(): String = toDebugString()
-}
-
-/**
- * Additional result built from the retrieval results.
- *
- * @property memoryWrapperDocuments is built from memory level retrieval results and is only used
- *   for RG serving
- * @property entityResultRelatedInfos is built from entity level retrieval results before
- *   type-specific filtering and is only used for mini RG.
- */
-data class AdditionalResult(
-    val memoryWrapperDocuments: List<MemoryWrapperData> = emptyList(),
-    val entityResultRelatedInfos: List<EntityResultRelatedInfo> = emptyList(),
-    val memoryResultRelatedInfos: List<MemoryRelatedInfo> = emptyList(),
-) {
-    fun toDebugString(): String =
-        """
-    AdditionalResult:
-      memoryWrapperDocuments: ${memoryWrapperDocuments.map { it.toDebugString() }},
-      entityResultRelatedInfos: ${entityResultRelatedInfos.map { it.toDebugString() }},
-      memoryResultRelatedInfos: ${memoryResultRelatedInfos.map { it.toDebugString() }},
-    """
-            .trimIndent()
-
-    fun toNonPiiDebugString(): String =
-        """
-    AdditionalResult:
-      memoryWrapperDocuments: ${memoryWrapperDocuments.map { it.toNonPiiDebugString() }},
-      entityResultRelatedInfos: ${entityResultRelatedInfos.map { it.toNonPiiDebugString() }},
-      memoryResultRelatedInfos: ${memoryResultRelatedInfos.map { it.toNonPiiDebugString() }},
-    """
-            .trimIndent()
-
-    override fun toString(): String = toDebugString()
-}
-
-data class EntityResultRelatedInfo(
-    val entityResult: EntityResultData,
-    val relatedMemoryResult: MemoryResult,
-    val entityGroup: EntityResultDataGroup? = null,
-    val entityDecayRate: Double = 0.0,
-    val relatedMemoryDecayRate: Double = 0.0,
-    val memoryWrapperResult: MemoryWrapperResultData? = null,
-) {
-    fun toDebugString(): String =
-        """
-    EntityResultRelatedInfo:
-      entityResult: ${entityResult.toDebugString()},
-      relatedMemoryResult: ${relatedMemoryResult.toDebugString()},
-      entityGroup: ${entityGroup?.toDebugString()},
-      entityDecayRate: $entityDecayRate,
-      relatedMemoryDecayRate: $relatedMemoryDecayRate,
-      memoryWrapperResult: ${memoryWrapperResult?.toDebugString()},
-    """
-            .trimIndent()
-
-    fun toNonPiiDebugString(): String =
-        """
-    EntityResultRelatedInfo:
-      entityResult: ${entityResult.toNonPiiDebugString()},
-      relatedMemoryResult: ${relatedMemoryResult.toNonPiiDebugString()},
-      entityGroup: ${entityGroup?.toNonPiiDebugString()},
-      entityDecayRate: $entityDecayRate,
-      relatedMemoryDecayRate: $relatedMemoryDecayRate,
-      memoryWrapperResult: ${memoryWrapperResult?.toNonPiiDebugString()},
-    """
-            .trimIndent()
 }
 
 data class AttributionInfo(
@@ -335,16 +229,6 @@ data class MemoryResult(
             .trimIndent()
 }
 
-data class EntityPropertyResult(
-    val propertyName: String,
-    val propertyValue: String,
-    val propertyMetadata: PropertyMetadata? = null,
-
-    val score: Double? = null,
-    val textMatchScore: Double? = null,
-    val embeddingMatchScore: Double? = null,
-)
-
 data class EntityResultData(
     val memoryEntityDocument: MemoryEntityData,
     val score: Double,
@@ -368,67 +252,6 @@ data class EntityResultData(
             .trimIndent()
 }
 
-/**
- * Memory wrapper result.
- *
- * The resulting entity from the 2-step retrieval, along with other related information, including
- * the related memory result, relevant L0 sourcedata and score, etc.
- *
- * @property memoryEntityResult the retrieved entity.
- * @property attributionResult the related entities for the entity.
- * @property memoryResult the related memory for the entity.
- * @property score the score of the entity, calculated by the sum of the similarity score of the
- *   memory and the entity.
- */
-data class MemoryWrapperResultData(
-    val memoryEntityResult: EntityResultData,
-    val memoryResult: MemoryResult,
-    val memoryWrapperData: MemoryWrapperData,
-    val sourceL0Data: List<SourceL0Data> = emptyList(),
-    val score: Double = 0.0,
-) {
-    fun toDebugString(): String =
-        """
-    MemoryWrapperResultData:
-    EntityResult: ${memoryEntityResult.toDebugString()}.
-    MemoryResult: ${memoryResult.toDebugString()}.
-    MemoryWrapperData: ${memoryWrapperData.toDebugString()}.
-    SourceL0Data: ${sourceL0Data.map { it.toDebugString() }},
-    score: $score,
-    """
-            .trimIndent()
-
-    fun toNonPiiDebugString(): String =
-        """
-    MemoryWrapperResultData:
-    EntityResult: ${memoryEntityResult.toNonPiiDebugString()}.
-    MemoryResult: ${memoryResult.toNonPiiDebugString()}.
-    MemoryWrapperData: ${memoryWrapperData.toNonPiiDebugString()}.
-    SourceL0Data: ${sourceL0Data.map { it.toNonPiiDebugString() }},
-    score: $score,
-    """
-            .trimIndent()
-}
-
-/** A group of entities with the same tag and memory id. */
-data class EntityResultDataGroup(val entityList: List<EntityResultData>, val score: Double) {
-    fun toDebugString(): String =
-        """
-    EntityResultDataGroup:
-    entityList: ${entityList.map { it.toDebugString() }},
-    score: $score,
-    """
-            .trimIndent()
-
-    fun toNonPiiDebugString(): String =
-        """
-    EntityResultDataGroup:
-    entityList: ${entityList.map { it.toNonPiiDebugString() }},
-    score: $score,
-    """
-            .trimIndent()
-}
-
 /** Ephemeral memory data class. */
 sealed interface EphemeralMemory {
     // TODO: Implement
@@ -436,42 +259,4 @@ sealed interface EphemeralMemory {
     fun toDebugString(): String
 
     fun toNonPiiDebugString(): String
-}
-
-/**
- * The memory related info for the memory post processor.
- *
- * @param memoryId The memory id.
- * @param memoryResult The memory result.
- * @param l1Data The memory wrapper document.
- * @param genericL0Documents The generic L0 documents.
- * @param memoryDecayRate The memory decay rate.
- */
-data class MemoryRelatedInfo(
-    val memoryId: String,
-    var memoryResult: MemoryResult,
-    var l1Data: L1Data? = null,
-    var genericL0Documents: List<GenericDocument> = emptyList(),
-    var memoryDecayRate: Double = 0.0,
-) {
-    fun toDebugString(): String =
-        """
-    MemoryRelatedInfo:
-    memoryId: $memoryId.
-    memoryResult: ${memoryResult.toDebugString()}.
-    genericL0Documents: ${genericL0Documents.map { it.id }}.
-    memoryDecayRate: $memoryDecayRate.
-    """
-            .trimIndent()
-
-    fun toNonPiiDebugString(): String {
-        return """
-    MemoryRelatedInfo:
-    memoryId: $memoryId.
-    memoryResult: ${memoryResult.toNonPiiDebugString()}.
-    genericL0Document: HIDDEN.
-    memoryDecayRate: $memoryDecayRate.
-    """
-            .trimIndent()
-    }
 }

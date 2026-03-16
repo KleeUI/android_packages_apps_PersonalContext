@@ -16,6 +16,7 @@
 
 package com.android.personalcontext.model.service
 
+import com.android.personalcontext.model.inference.miniresponsegeneration.MiniResponseGenerationModelRequest
 import com.android.personalcontext.model.proto.IntentClassificationProto.IntentClassificationRequest
 import com.android.personalcontext.model.proto.IntentQueryGenerationProto.IntentQueryGenerationRequest
 import com.android.personalcontext.model.proto.IntentKeywordExtractionProto.IntentKeywordExtractionRequest
@@ -40,7 +41,7 @@ sealed interface NonLlmModelRequest: ModelRequest {
 sealed interface LlmModelRequest: ModelRequest {
     data class MemoryGeneration(val request: MemoryGenerationRequest) : LlmModelRequest
     // data class ResponseGeneration(val request: ResponseGenerationModelRequest) : LlmModelRequest
-    // data class MiniResponseGeneration(val request: MiniResponseGenerationModelRequest) : LlmModelRequest
+    data class MiniResponseGeneration(val request: MiniResponseGenerationModelRequest) : LlmModelRequest
     // data class BeaconSearchResponseGeneration(val request: BeaconSearchResponseGenerationRequest) : LlmModelRequest
 }
 

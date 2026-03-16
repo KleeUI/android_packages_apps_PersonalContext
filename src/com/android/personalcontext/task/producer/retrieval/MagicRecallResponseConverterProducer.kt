@@ -26,7 +26,7 @@ import com.android.personalcontext.common.task.TaskEvent
 import com.android.personalcontext.common.task.TaskUtils
 import com.android.personalcontext.search.EntityPropertyResult
 import com.android.personalcontext.shared.ProducerType
-import com.android.personalcontext.search.MemorySearchResult
+import com.android.personalcontext.search.EntitySearchResult
 import com.android.personalcontext.search.magicrecall.MagicRecallRetrievalNodesStatus
 import com.android.personalcontext.search.magicrecall.MagicRecallRetrievalResponse
 import com.android.personalcontext.storage.L1Data
@@ -47,7 +47,7 @@ internal constructor() : Producer {
     return MagicRecallResponseConverterProducerOutput(
       magicRecallRetrievalResponse = MagicRecallRetrievalResponse(
         results = producerInput.entityPropertyResults.map { entityPropertyResult ->
-          MemorySearchResult(
+          EntitySearchResult(
             resultText = entityPropertyResult.propertyValue,
             // TOOD: add attribution info.
           )
