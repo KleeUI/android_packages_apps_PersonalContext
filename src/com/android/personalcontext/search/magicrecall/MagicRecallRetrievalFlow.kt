@@ -24,10 +24,12 @@ import com.android.personalcontext.common.rag.document.DocumentId
 import com.android.personalcontext.common.rag.document.DocumentType
 import com.android.personalcontext.common.rag.shared.EmbeddingData
 import com.android.personalcontext.model.proto.common.NamedEntityProto.NamedEntity
-import com.android.personalcontext.search.MemorySearchResult
+import com.android.personalcontext.search.EntityPropertyResultRelatedInfo
+import com.android.personalcontext.search.EntitySearchResult
 import com.android.personalcontext.search.shared.RetrievalFlowBuilder
 import com.android.personalcontext.shared.proto.DateTimeProto.DateTime
 import com.android.personalcontext.shared.proto.EntityTypeProto.EntityTypeFilter
+import com.android.personalcontext.storage.common.EntityWrapperData
 import com.android.personalcontext.storage.config.DataSource
 
 /** The flow builder for magic recall search. */
@@ -84,7 +86,7 @@ data class MagicRecallRetrievalRequest(
     val sessionId: Long = 0,
 
     // Whether to skip entity retrieval and only return the memory wrapper data. If true, the search
-    // results will live in MemoryRelatedInfo inside AdditionalResult.
+    // results will live in EntityRelatedInfo inside AdditionalResult.
     // Currently the only use case is for Magic Action to get the memory info from Gmail data
     // source.
     val skipEntityRetrieval: Boolean = false,
@@ -96,8 +98,8 @@ data class MagicRecallRetrievalRequest(
 
 data class MagicRecallRetrievalResponse(
     // The results of the search.
-    val results: List<MemorySearchResult> = emptyList(),
-    // TODO: Add additional result types for mini RG, etc.
+    val results: List<EntitySearchResult> = emptyList(),
+    val additionalResult: AdditionalResult = AdditionalResult(),
     val nodeStatus: MagicRecallRetrievalNodesStatus = MagicRecallRetrievalNodesStatus(),
 )
 
@@ -110,6 +112,11 @@ data class MemoryEntityData(val id: String) : Document<MemoryEntityData> {
     override val documentId: DocumentId<MemoryEntityData>
         get() = TYPE.createId(id)
 }
+
+data class AdditionalResult(
+    val entityWrapperData: List<EntityWrapperData> = emptyList(),
+    val entityPropertyResultRelatedInfos: List<EntityPropertyResultRelatedInfo> = emptyList(),
+)
 
 data class MagicRecallRetrievalNodesStatus(
   val memoryDocumentRetrievalStatus: ProducerStatus? = null,

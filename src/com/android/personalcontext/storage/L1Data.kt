@@ -29,6 +29,7 @@ interface L1Data: Document<L1Data> {
   // Set to 0 or null if the source data time is not available (CALENDAR, CONTACT).
   val lastUpdateTimeMs: Long?
   val summary: String?
+  val tag: String?
   val schemaType: String
 
   override val documentId: DocumentId<L1Data>

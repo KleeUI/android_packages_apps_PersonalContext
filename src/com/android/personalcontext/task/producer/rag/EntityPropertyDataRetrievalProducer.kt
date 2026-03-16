@@ -64,9 +64,10 @@ internal constructor() : Producer {
           propertyName = propertyName,
           propertyValue = propertyValue,
           // TODO: Add property metadata.
+          entityResult = this,
           score = this.score,
-          textMatchScore = this.textMatchScore,
-          embeddingMatchScore = this.embeddingMatchScores?.maxOrNull(),
+          textMatchScore = this.textMatchScore ?: 0.0,
+          embeddingMatchScore = this.embeddingMatchScores?.maxOrNull() ?: 0.0,
         )
       }
     }
