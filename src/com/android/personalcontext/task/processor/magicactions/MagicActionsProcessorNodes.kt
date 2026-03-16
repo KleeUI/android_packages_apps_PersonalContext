@@ -674,9 +674,13 @@ internal object MagicActionsProcessorNodes {
             },
         )
 
-    // TODO(b/476271157): return actual PersonalContext response once the node is implemented.
     private fun ProcessorContext.toPersonalContextResponse():
-        List<ActionParamExtractionProto.ActionParamExtractionResponse>? = null
+        List<ActionParamExtractionProto.ActionParamExtractionResponse>? =
+        TaskUtils.getProducerOutputOrNull<MagicActionsPersonalContextProducerOutput>(
+                MAGIC_ACTIONS_PERSONAL_CONTEXT_PROCESSOR_NODE_NAME,
+                this,
+            )
+            ?.actionParamExtractionResponsesWithPersonalContext
 
     private fun ProcessorContext.toTextClassifierResponse():
         List<ActionParamExtractionProto.ActionParamExtractionResponse>? =

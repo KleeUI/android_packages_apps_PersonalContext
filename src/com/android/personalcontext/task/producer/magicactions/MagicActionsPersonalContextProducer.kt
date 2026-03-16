@@ -99,8 +99,14 @@ internal constructor(
                 responsesWithPersonalContextAndSourceData.map { it.response }
             val sourceDataList =
                 responsesWithPersonalContextAndSourceData.map { it.sourceData }.flatten()
-            // TODO: fill in result and return retrieval result.
-            return MagicActionsPersonalContextProducerOutput(listOf(), listOf())
+            Log.d(
+                TAG,
+                "responseWithPersonalContext= $responsesWithPersonalContext ,sourceDataList= $sourceDataList",
+            )
+            return MagicActionsPersonalContextProducerOutput(
+                responsesWithPersonalContext,
+                sourceDataList,
+            )
         }
     }
 
@@ -116,11 +122,19 @@ internal constructor(
         sessionId: Long,
     ): ResponseWithSourceData {
         if (skipPersonalContextQueries) {
+            Log.d(
+                TAG,
+                "Skipping personal context query for : ${actionParamExtractionResponse.actionType}",
+            )
             return ResponseWithSourceData(
                 actionParamExtractionResponse.skipPersonalContextQueries(),
                 emptyList(),
             )
         }
+        Log.d(
+            TAG,
+            "Performing personal context query for : ${actionParamExtractionResponse.actionType}",
+        )
 
         val actionExtractionData = actionParamExtractionResponse.actionExtractionDatasList
         val personalContextRequestsMap =
@@ -130,8 +144,10 @@ internal constructor(
                 keywordExtractionResponseMap[actionParamExtractionResponse] ?: emptyMap(),
                 sessionId,
             )
+        Log.d(TAG, "personalContextRequestsMap: $personalContextRequestsMap")
 
         val personalContextResponsesMap = performPersonalContextSearches(personalContextRequestsMap)
+        Log.d(TAG, "personalContextResponseMap: $personalContextRequestsMap")
 
         val updateResult =
             actionExtractionData.updateWithPersonalContext(
@@ -139,6 +155,7 @@ internal constructor(
                 personalContextResponsesMap,
                 actionParamExtractionResponse.actionType,
             )
+        Log.d(TAG, "updateResult for action param: $updateResult")
 
         val responseWithPersonalContextAndProfile =
             actionParamExtractionResponse.updateActionExtractionData(
@@ -283,16 +300,19 @@ internal constructor(
             ActionParamExtractionProto.ActionType.ACTION_TYPE_SEARCH_EMAIL -> {
                 memorySearchResponse.postProcessEmailQuery()
             }
+
             ActionParamExtractionProto.ActionType.ACTION_TYPE_BROWSE_LOCATION -> {
                 val result = memorySearchResponse.postProcessWithEmbeddingMatch()
                 PersonalContextResult(text = result?.getText(), containsPii = result.containsPii())
             }
+
             ActionParamExtractionProto.ActionType.ACTION_TYPE_CONTACT,
             ActionParamExtractionProto.ActionType.ACTION_TYPE_CALL,
             ActionParamExtractionProto.ActionType.ACTION_TYPE_TEXT -> {
                 val result = memorySearchResponse.postProcessContact()
                 PersonalContextResult(text = result?.getText(), containsPii = result.containsPii())
             }
+
             in setOf(
                 ActionParamExtractionProto.ActionType.ACTION_TYPE_VIEW_CALENDAR,
                 ActionParamExtractionProto.ActionType.ACTION_TYPE_CREATE_CALENDAR,
@@ -302,6 +322,7 @@ internal constructor(
                 val result = memorySearchResponse.postProcessWithExactMatch()
                 PersonalContextResult(text = result?.getText(), containsPii = result.containsPii())
             }
+
             else -> {
                 // Return top
                 val result =
@@ -745,7 +766,7 @@ internal constructor(
     }
 
     companion object {
-        const val TAG = "MagicActionsPersonalContextProducer"
+        const val TAG = "MagicActionsPCProducer"
     }
 }
 

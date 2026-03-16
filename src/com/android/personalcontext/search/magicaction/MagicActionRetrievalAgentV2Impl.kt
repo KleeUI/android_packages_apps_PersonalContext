@@ -22,18 +22,31 @@ import com.android.personalcontext.common.producer.ProducerOutput
 import com.android.personalcontext.common.rag.agent.RetrieveRequest
 import com.android.personalcontext.common.rag.agent.retrieve.RankingStrategy
 import com.android.personalcontext.common.rag.agent.retrieve.RankingStrategyType
+import com.android.personalcontext.common.rag.agent.retrieve.ScoredDocument
 import com.android.personalcontext.common.rag.agent.retrieve.SimilarityType
 import com.android.personalcontext.common.rag.agent.retrieve.TextMatchType
+import com.android.personalcontext.common.rag.agent.retrieve.refinement.FilterStep
+import com.android.personalcontext.common.rag.agent.retrieve.refinement.MapperStep
+import com.android.personalcontext.common.rag.agent.retrieve.refinement.RankerStep
 import com.android.personalcontext.common.rag.agent.retrieve.search
 import com.android.personalcontext.common.rag.shared.EmbeddingData
 import com.android.personalcontext.common.utils.TimeSource
 import com.android.personalcontext.dagger.ApplicationContext
+import com.android.personalcontext.search.MemorySearchResult
 import com.android.personalcontext.search.MemoryUtils
 import com.android.personalcontext.search.QueryUtils.tokenizeAndRemovePunctuation
 import com.android.personalcontext.search.SemanticSearchConfigUtils
+import com.android.personalcontext.search.shared.filter.MemoryCutoffThresholdFilter
+import com.android.personalcontext.search.shared.filter.MemoryDynamicThresholdFilter
+import com.android.personalcontext.search.shared.filter.MemoryTakeFirstKFilter
+import com.android.personalcontext.search.shared.mapper.EntityDecayRateMapper
+import com.android.personalcontext.search.shared.ranker.EntityDecayRateRanker
+import com.android.personalcontext.search.shared.ranker.MemoryScoreRanker
 import com.android.personalcontext.storage.L1Data
 import com.android.personalcontext.task.producer.rag.EntityDataRetrievalProducer
 import com.android.personalcontext.task.producer.rag.EntityDataRetrievalProducerInput
+import com.android.personalcontext.task.producer.rag.EntityPropertyDataRetrievalProducer
+import com.android.personalcontext.task.producer.rag.EntityPropertyDataRetrievalProducerInput
 import com.android.personalcontext.task.producer.rag.QueryEmbeddingProducer
 import com.android.personalcontext.task.producer.rag.QueryEmbeddingProducerInput
 import javax.inject.Inject
@@ -45,6 +58,7 @@ internal constructor(
     private val timeSource: TimeSource,
     private val queryEmbeddingProducer: QueryEmbeddingProducer,
     private val entityDataRetrievalProducer: EntityDataRetrievalProducer,
+    private val entityPropertyDataRetrievalProducer: EntityPropertyDataRetrievalProducer,
 ) : MagicActionRetrievalAgent {
     override suspend fun retrieve(
         request: MagicActionRetrievalRequest,
@@ -65,16 +79,11 @@ internal constructor(
             }
         val keywordEntities =
             request.namedEntities.filter { it.type in keywordTypeSet }.map { it.data }.toSet()
-        val shouldExpandOnlyKeywords = searchConfig.shouldExpandOnlyKeywords
-        val shouldUseOriginalKeywordPhrases = searchConfig.shouldUseOriginalKeywordPhrases
         val maxMemoryCount = searchConfig.maxMemoryCount
-        val queryKeywordSet: Set<String> = setOf()
         val currentTimeMs = timeSource.instant().toEpochMilli()
         val queryTimeMs = request.queryTimeMs ?: currentTimeMs
         val queryTimeRanges = MemoryUtils.getQueryTimeRanges(queryTimeMs, request.dateTimes)
         val decayConfig = SemanticSearchConfigUtils.getDecayConfig(null)
-        val groupScoreWeight = searchConfig.groupScoreWeight
-        val entityScoreWeight = searchConfig.entityScoreWeight
 
         fun buildQueryEmbeddingInput(): ProducerInput =
             QueryEmbeddingProducerInput(queries = listOf(request.query))
@@ -110,9 +119,38 @@ internal constructor(
                             )
                             .limit(maxMemoryCount)
                             .build(),
-                    refinementSteps = emptyList(),
+                    refinementSteps =
+                        listOf(
+                            FilterStep(
+                                MemoryCutoffThresholdFilter(searchConfig.embeddingThreshold)
+                            ),
+                            FilterStep(
+                                MemoryDynamicThresholdFilter(
+                                    searchConfig.embeddingDynamicThresholdFactor
+                                )
+                            ),
+                            RankerStep(MemoryScoreRanker()),
+                            FilterStep(MemoryTakeFirstKFilter(searchConfig.maxRerankNumber)),
+                            MapperStep(
+                                EntityDecayRateMapper(
+                                    queryTimeRanges,
+                                    decayConfig,
+                                    request.entityTypeFilters,
+                                )
+                            ),
+                            RankerStep(EntityDecayRateRanker()),
+                            FilterStep(MemoryTakeFirstKFilter(FINAL_MEMORY_COUNT)),
+                        ),
                     traceTags = emptyList(),
                 )
+            )
+
+        fun buildEntityPropertyDataRetrievalInput(
+            entityResults: List<ScoredDocument<L1Data>>
+        ): ProducerInput =
+            EntityPropertyDataRetrievalProducerInput(
+                entityResults = entityResults,
+                entityTypeFilters = request.entityTypeFilters,
             )
 
         val embedding =
@@ -126,7 +164,22 @@ internal constructor(
                 )
                 .documents
 
-        return MagicActionRetrievalResponse(listOf(), listOf())
+        val propertyDataList =
+            executeProducer(
+                    entityPropertyDataRetrievalProducer::execute,
+                    buildEntityPropertyDataRetrievalInput(entityDataList),
+                )
+                .entityPropertyResults
+
+        return MagicActionRetrievalResponse(
+            propertyDataList.map { entityPropertyResult ->
+                MemorySearchResult(
+                    resultText = entityPropertyResult.propertyValue
+                    // TODO: Add attribution.
+                )
+            },
+            listOf(),
+        )
     }
 
     companion object {
@@ -144,5 +197,7 @@ internal constructor(
 
         private const val KEYWORD_TYPE = "KEYWORD"
         private const val PROPER_NOUN_TYPE = "PROPER_NOUN"
+
+        private const val FINAL_MEMORY_COUNT = 5
     }
 }
