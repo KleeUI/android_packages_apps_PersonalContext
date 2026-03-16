@@ -26,7 +26,7 @@ import com.android.personalcontext.aicore.questiontoanswer.QuestionToAnswerRespo
 import com.android.personalcontext.model.error.LlmException
 import com.android.personalcontext.model.inference.GenericModelInferenceRunner
 import com.android.personalcontext.model.proto.ErrorProto
-import com.android.personalcontext.search.EntityPropertyResultRelatedInfo
+import com.android.personalcontext.search.EntityResultRelatedInfo
 import java.io.IOException
 import java.util.regex.Pattern
 import javax.inject.Inject
@@ -115,12 +115,12 @@ internal constructor(
 data class MiniResponseGenerationModelRequest(
     val date: String,
     val query: String,
-    val entityPropertyResultRelatedInfoList: List<EntityPropertyResultRelatedInfo>,
+    val entityPropertyResultRelatedInfoList: List<EntityResultRelatedInfo>,
 )
 
 data class MiniResponseGenerationModelResponse(
     val errorCodes: List<ErrorCode> = emptyList(),
-    val selectedEntityPropertyResultRelatedInfoList: List<EntityPropertyResultRelatedInfo> = emptyList(),
+    val selectedEntityPropertyResultRelatedInfoList: List<EntityResultRelatedInfo> = emptyList(),
     val records: String,
     val selectedIndicesList: List<Int>,
 ) {

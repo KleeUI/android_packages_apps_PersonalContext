@@ -35,10 +35,12 @@ interface MemorySearchAgent {
    * chat-apps.
    *
    * @param request the post process memory results request.
+   * @param entityResultRelatedInfos the entity result related infos before post processing.
    * @return the search response after post processing.
    */
   suspend fun postProcessMemoryResults(
     request: PostProcessMemoryResultsRequest,
+    entityResultRelatedInfos: List<EntityResultRelatedInfo>,
   ): MemorySearchResponse
 
   /**

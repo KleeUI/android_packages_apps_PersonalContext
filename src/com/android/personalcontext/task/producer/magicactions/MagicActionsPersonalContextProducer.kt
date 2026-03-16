@@ -30,10 +30,10 @@ import com.android.personalcontext.model.inference.actionparamextraction.datetim
 import com.android.personalcontext.model.proto.ActionParamExtractionProto
 import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionParamExtractionResponse
 import com.android.personalcontext.model.proto.IntentKeywordExtractionProto.IntentKeywordExtractionResponse
-import com.android.personalcontext.search.EntitySearchResult
 import com.android.personalcontext.search.EntityTypeUtils
-import com.android.personalcontext.search.EntityRelatedInfo
+import com.android.personalcontext.search.MemoryRelatedInfo
 import com.android.personalcontext.search.MemorySearchRequest
+import com.android.personalcontext.search.MemorySearchResult
 import com.android.personalcontext.search.QuerySearchInfo
 import com.android.personalcontext.search.magicaction.MagicActionRetrievalAgent
 import com.android.personalcontext.search.magicaction.MagicActionRetrievalFlags
@@ -156,8 +156,12 @@ internal constructor(
     ): List<SourceData> =
         responsesMap.values.flatMap { memorySearchResponse ->
             // Normally the response contains results.
-            // TODO: Update with source data based on entity based schema.
-            val resultsSourceData: List<SourceData> = emptyList()
+            val resultsSourceData: List<SourceData> =
+                memorySearchResponse.results.flatMap { memorySearchResult ->
+                    memorySearchResult.memoryWrapperResult?.sourceL0Data?.map { sourceL0Data ->
+                        sourceL0Data.getCandidateSourceData()
+                    } ?: emptyList()
+                }
 
             // For email search, the response contains additionalResult instead of results.
             // TODO: Update with email specific fields once sian schema is figured out.
@@ -308,7 +312,7 @@ internal constructor(
             }
         }
 
-    private fun MagicActionRetrievalResponse.postProcessContact(): EntitySearchResult? =
+    private fun MagicActionRetrievalResponse.postProcessContact(): MemorySearchResult? =
         this.results
             .filter {
                 // Memory & Entity matching score should be greater than the threshold
@@ -316,17 +320,17 @@ internal constructor(
             }
             .getTopResult()
 
-    private fun EntitySearchResult.isMemoryAndEntityMatchingScoreAboveThreshold(
+    private fun MemorySearchResult.isMemoryAndEntityMatchingScoreAboveThreshold(
         threshold: Double = 0.0
     ): Boolean {
         val memoryAndEntityMatchingScore = this.getMemoryAndEntityMatchingScore()
         return memoryAndEntityMatchingScore != null && memoryAndEntityMatchingScore > threshold
     }
 
-    private fun List<EntitySearchResult>.getTopResult(): EntitySearchResult? = this.firstOrNull()
+    private fun List<MemorySearchResult>.getTopResult(): MemorySearchResult? = this.firstOrNull()
 
-    private fun EntitySearchResult.isMemoryAndEntityMatchingScoreDifferenceWithinThreshold(
-        other: EntitySearchResult,
+    private fun MemorySearchResult.isMemoryAndEntityMatchingScoreDifferenceWithinThreshold(
+        other: MemorySearchResult,
         threshold: Double = 0.0,
     ): Boolean {
         val memoryAndEntityMatchingScore1 = this.getMemoryAndEntityMatchingScore()
@@ -336,42 +340,45 @@ internal constructor(
             abs(memoryAndEntityMatchingScore1 - memoryAndEntityMatchingScore2) <= threshold
     }
 
-    private fun EntitySearchResult.isSequenceMatchingScoreAboveThreshold(
-        other: EntitySearchResult,
+    private fun MemorySearchResult.isSequenceMatchingScoreAboveThreshold(
+        other: MemorySearchResult,
         threshold: Double = 0.0,
     ): Boolean {
         // TODO: re populate this method once diff match patch is migrated.
         return false
     }
 
-    private fun EntityRelatedInfo.isEmailSearchMemoryMatchingScoreAboveThreshold(
+    private fun MemoryRelatedInfo.isEmailSearchMemoryMatchingScoreAboveThreshold(
         threshold: Double = 0.5,
         timeDecayFactor: Double = 1.0,
     ): Boolean = this.getMemoryMatchingScore(timeDecayFactor) > threshold
 
     private fun isEmailSearchMemoryMatchingScoreDifferenceWithinThreshold(
-        entityRelatedInfo1: EntityRelatedInfo,
-        entityRelatedInfo2: EntityRelatedInfo,
+        memoryRelatedInfo1: MemoryRelatedInfo,
+        memoryRelatedInfo2: MemoryRelatedInfo,
         threshold: Double,
         timeDecayFactor1: Double = 1.0,
         timeDecayFactor2: Double = 1.0,
     ): Boolean {
-        val memoryMatchingScore1 = entityRelatedInfo1.getMemoryMatchingScore(timeDecayFactor1)
-        val memoryMatchingScore2 = entityRelatedInfo2.getMemoryMatchingScore(timeDecayFactor2)
+        val memoryMatchingScore1 = memoryRelatedInfo1.getMemoryMatchingScore(timeDecayFactor1)
+        val memoryMatchingScore2 = memoryRelatedInfo2.getMemoryMatchingScore(timeDecayFactor2)
         return abs(memoryMatchingScore1 - memoryMatchingScore2) <= threshold
     }
 
-    // TODO: Update to work with new entity property names
-    private fun EntitySearchResult.isEntityTypeTime(): Boolean = false
+    private fun MemorySearchResult.isEntityTypeTime(): Boolean =
+        memoryWrapperResult?.memoryEntityResult?.memoryEntityDocument?.entityType?.let {
+            entityTypeEnum ->
+            EntityTypeUtils.allTimeEntityTypes().contains(entityTypeEnum)
+        } ?: false
 
-    private fun EntityRelatedInfo.getMemoryMatchingScore(timeDecayFactor: Double = 1.0) =
-        this.entityResult.score * timeDecayFactor
+    private fun MemoryRelatedInfo.getMemoryMatchingScore(timeDecayFactor: Double = 1.0) =
+        this.memoryResult.score * timeDecayFactor
 
-    private fun EntitySearchResult.getEmbeddingMatchScore() =
-        this.entityWrapperResult?.entityPropertyResult?.embeddingMatchScore
+    private fun MemorySearchResult.getEmbeddingMatchScore() =
+        this.memoryWrapperResult?.memoryEntityResult?.embeddingMatchScore
 
-    private fun EntitySearchResult.isEmbeddingMatchScoreDifferenceWithinThreshold(
-        other: EntitySearchResult,
+    private fun MemorySearchResult.isEmbeddingMatchScoreDifferenceWithinThreshold(
+        other: MemorySearchResult,
         threshold: Double = 0.0,
     ): Boolean {
         val embeddingMatchScore1 = this.getEmbeddingMatchScore()
@@ -381,7 +388,7 @@ internal constructor(
             abs(embeddingMatchScore1 - embeddingMatchScore2) <= threshold
     }
 
-    private fun MagicActionRetrievalResponse.postProcessWithEmbeddingMatch(): EntitySearchResult? {
+    private fun MagicActionRetrievalResponse.postProcessWithEmbeddingMatch(): MemorySearchResult? {
         val results =
             this.results
                 .filter {
@@ -394,18 +401,21 @@ internal constructor(
         return result
     }
 
-    private fun EntitySearchResult?.containsPii(): Boolean =
+    private fun MemorySearchResult?.containsPii(): Boolean =
         this?.attributionInfo?.containsPii ?: false
 
-    private fun EntitySearchResult.getText(): String? {
-        // TODO: Update time formatting to work with new entity properties
+    private fun MemorySearchResult.getText(): String? {
+        val gdt = genericDatetime
+        if (isEntityTypeTime() && gdt != null) {
+            return gdt.toFormattedString()
+        }
         return this.resultText
     }
 
-    private fun EntitySearchResult.getMemoryAndEntityMatchingScore() =
-        this.entityWrapperResult?.score
+    private fun MemorySearchResult.getMemoryAndEntityMatchingScore() =
+        this.memoryWrapperResult?.score
 
-    private fun MagicActionRetrievalResponse.postProcessWithExactMatch(): EntitySearchResult? {
+    private fun MagicActionRetrievalResponse.postProcessWithExactMatch(): MemorySearchResult? {
         val results =
             this.results
                 .filter {
@@ -419,10 +429,10 @@ internal constructor(
     }
 
     private fun discriminator(
-        firstResult: EntitySearchResult,
-        secondResult: EntitySearchResult,
+        firstResult: MemorySearchResult,
+        secondResult: MemorySearchResult,
         useEmbeddingMatchScore: Boolean = false,
-    ): EntitySearchResult? {
+    ): MemorySearchResult? {
 
         val resultsAreSimilarByScoring =
             firstResult.isMemoryAndEntityMatchingScoreDifferenceWithinThreshold(secondResult)
@@ -444,9 +454,9 @@ internal constructor(
         return null
     }
 
-    private fun List<EntitySearchResult>.getDiscriminativeResult(
+    private fun List<MemorySearchResult>.getDiscriminativeResult(
         useEmbeddingMatchScore: Boolean = false
-    ): EntitySearchResult? =
+    ): MemorySearchResult? =
         when (this.size) {
             0 -> null
             1 -> this.first()
@@ -457,15 +467,15 @@ internal constructor(
 
     private fun MagicActionRetrievalResponse.postProcessEmailQuery(): PersonalContextResult {
         val results =
-            this.entityResultRelatedInfos
+            this.memoryResultRelatedInfos
                 .filter {
                     // Memory matching score should be greater than the threshold
                     it.isEmailSearchMemoryMatchingScoreAboveThreshold(
-                        timeDecayFactor = it.entityDecayRate
-                    )
+                        timeDecayFactor = it.memoryDecayRate
+                    ) && it.genericL0Documents.isNotEmpty()
                 }
                 .sortedByDescending {
-                    it.getMemoryMatchingScore(timeDecayFactor = it.entityDecayRate)
+                    it.getMemoryMatchingScore(timeDecayFactor = it.memoryDecayRate)
                 }
 
         val result =
@@ -480,8 +490,8 @@ internal constructor(
                             results.get(0),
                             results.get(1),
                             0.0,
-                            timeDecayFactor1 = results.get(0).entityDecayRate,
-                            timeDecayFactor2 = results.get(1).entityDecayRate,
+                            timeDecayFactor1 = results.get(0).memoryDecayRate,
+                            timeDecayFactor2 = results.get(1).memoryDecayRate,
                         )
                     ) {
                         // Return empty
