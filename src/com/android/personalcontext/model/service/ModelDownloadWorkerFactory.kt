@@ -25,6 +25,7 @@ import com.android.personalcontext.model.inference.intentclassifier.IntentClassi
 import com.android.personalcontext.model.inference.intentkeywordextraction.IntentKeywordExtraction
 import com.android.personalcontext.model.inference.intentquerygenerator.IntentQueryGenerator
 import com.android.personalcontext.model.inference.memorygeneration.MemoryGenerationModel
+import com.android.personalcontext.model.inference.miniresponsegeneration.MiniResponseGenerationModel
 import javax.inject.Inject
 
 class ModelDownloadWorkerFactory
@@ -36,6 +37,7 @@ constructor(
     private val actionClassifier: ActionClassifier,
     private val embedding: Embedding,
     private val memoryGenerationModel: MemoryGenerationModel,
+    private val miniResponseGenerationModel: MiniResponseGenerationModel,
 ) : WorkerFactory() {
 
     override fun createWorker(
@@ -54,6 +56,7 @@ constructor(
                     actionClassifier,
                     embedding,
                     memoryGenerationModel,
+                    miniResponseGenerationModel,
                 )
             }
             else -> null
