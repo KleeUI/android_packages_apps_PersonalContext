@@ -41,7 +41,7 @@ import com.android.personalcontext.common.rag.shared.EmbeddingData
 import com.android.personalcontext.common.task.TaskUtils
 import com.android.personalcontext.common.utils.TimeSource
 import com.android.personalcontext.dagger.ApplicationContext
-import com.android.personalcontext.search.AdditionalResult
+import com.android.personalcontext.search.AdditionalResult as LegacyAdditionalResult
 import com.android.personalcontext.search.EntityPropertyResult
 import com.android.personalcontext.search.MemorySearchResponse
 import com.android.personalcontext.search.MemoryUtils
@@ -200,9 +200,9 @@ internal constructor(
                         buildResponseConverterInput(context, entityResults, entityPropertyResults)
                     },
                     onComplete = { currentContext, _, emitEventFn ->
-                        val memorySearchResponse = getRetrieveResult(currentContext).toLegacyMemorySearchResponse()
+                        val entitySearchResponse = getRetrieveResult(currentContext).toLegacyEntitySearchResponse()
                         emitEventFn(
-                            MemoryRetrievalResultTaskEvent(memorySearchResponse)
+                            MemoryRetrievalResultTaskEvent(entitySearchResponse)
                         )
                         ValidationResult(NextStep.CONTINUE)
                     },
@@ -275,11 +275,11 @@ internal constructor(
         )
         .entityPropertyResults
 
-    private fun MagicRecallRetrievalResponse.toLegacyMemorySearchResponse(): MemorySearchResponse =
+    private fun MagicRecallRetrievalResponse.toLegacyEntitySearchResponse(): MemorySearchResponse =
       MemorySearchResponse(
         results = results,
         // TODO: add additional result
-        additionalResult = AdditionalResult(),
+        additionalResult = LegacyAdditionalResult(),
       )
 
     companion object {

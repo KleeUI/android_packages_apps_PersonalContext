@@ -32,7 +32,7 @@ internal constructor(private val memorySearchAgent: MemorySearchAgent) : MagicAc
         val response = memorySearchAgent.search(request.toMemorySearchRequest(flags))
         return MagicActionRetrievalResponse(
             results = response.results,
-            memoryResultRelatedInfos = response.additionalResult.memoryResultRelatedInfos,
+            entityResultRelatedInfos = response.additionalResult.entityResultRelatedInfos,
         )
     }
 
