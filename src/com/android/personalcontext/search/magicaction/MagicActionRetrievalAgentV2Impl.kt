@@ -32,7 +32,7 @@ import com.android.personalcontext.common.rag.agent.retrieve.search
 import com.android.personalcontext.common.rag.shared.EmbeddingData
 import com.android.personalcontext.common.utils.TimeSource
 import com.android.personalcontext.dagger.ApplicationContext
-import com.android.personalcontext.search.MemorySearchResult
+import com.android.personalcontext.search.EntitySearchResult
 import com.android.personalcontext.search.MemoryUtils
 import com.android.personalcontext.search.QueryUtils.tokenizeAndRemovePunctuation
 import com.android.personalcontext.search.SemanticSearchConfigUtils
@@ -173,7 +173,7 @@ internal constructor(
 
         return MagicActionRetrievalResponse(
             propertyDataList.map { entityPropertyResult ->
-                MemorySearchResult(
+                EntitySearchResult(
                     resultText = entityPropertyResult.propertyValue
                     // TODO: Add attribution.
                 )
