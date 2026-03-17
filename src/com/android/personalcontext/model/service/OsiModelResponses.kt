@@ -16,6 +16,7 @@
 
 package com.android.personalcontext.model.service
 
+import com.android.personalcontext.model.inference.miniresponsegeneration.MiniResponseGenerationModelResponse
 import com.android.personalcontext.model.proto.ActionClassificationProto.ActionClassificationResponse
 import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionParamExtractionResponse
 import com.android.personalcontext.model.proto.EmbedProto.EmbedResponse
@@ -60,6 +61,12 @@ sealed interface LlmModelResponse : ModelResponse {
 
     data class MemoryGeneration(
         val response: MemoryGenerationResponse,
+        override val message: String = "",
+        override val errorList: List<LlmErrorCode> = emptyList(),
+    ) : LlmModelResponse
+
+    data class MiniResponseGeneration(
+        val response: MiniResponseGenerationModelResponse,
         override val message: String = "",
         override val errorList: List<LlmErrorCode> = emptyList(),
     ) : LlmModelResponse

@@ -196,6 +196,8 @@ android_app {
         "src/com/android/personalcontext/app/debug/**/*.kt",
     ],
 
+    asset_dirs: ["src/main/assets"],
+
     static_libs: [
         "PersonalContextLib",
         "androidx.appcompat_appcompat",

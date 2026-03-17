@@ -152,7 +152,7 @@ internal constructor(
                     .filterNotNull()
             }
 
-        val results: List<MemorySearchResult> = fieldResults.map { MemorySearchResult(it) }
+        val results: List<EntitySearchResult> = fieldResults.map { EntitySearchResult(it) }
         return MemorySearchResponse(results, AdditionalResult())
     }
 
@@ -161,12 +161,10 @@ internal constructor(
      * Magic Action.
      *
      * @param request the post process memory results request.
-     * @param entityResultRelatedInfos the entity result related infos from the retrieval.
      * @return the memory search response after post processing.
      */
     override suspend fun postProcessMemoryResults(
         request: PostProcessMemoryResultsRequest,
-        entityResultRelatedInfos: List<EntityResultRelatedInfo>,
     ): MemorySearchResponse {
         // TODO: Implement
         return MemorySearchResponse(emptyList(), AdditionalResult())

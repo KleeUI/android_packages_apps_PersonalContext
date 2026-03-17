@@ -17,8 +17,8 @@
 package com.android.personalcontext.search.magicaction
 
 import com.android.personalcontext.model.proto.common.NamedEntityProto.NamedEntity
-import com.android.personalcontext.search.MemoryRelatedInfo
-import com.android.personalcontext.search.MemorySearchResult
+import com.android.personalcontext.search.EntityRelatedInfo
+import com.android.personalcontext.search.EntitySearchResult
 import com.android.personalcontext.shared.proto.DateTimeProto.DateTime
 import com.android.personalcontext.shared.proto.EntityTypeProto.EntityTypeFilter
 import com.android.personalcontext.storage.config.DataSource
@@ -65,7 +65,7 @@ data class MagicActionRetrievalRequest(
     val sessionId: Long = 0,
 
     // Whether to skip entity retrieval and only return the memory wrapper data. If true, the search
-    // results will live in MemoryRelatedInfo inside AdditionalResult.
+    // results will live in EntityRelatedInfo inside AdditionalResult.
     // Currently the only use case is for Magic Action to get the memory info from Gmail data
     // source.
     val skipEntityRetrieval: Boolean = false,
@@ -77,8 +77,8 @@ data class MagicActionRetrievalRequest(
 
 data class MagicActionRetrievalResponse(
     // The results of the search.
-    val results: List<MemorySearchResult> = emptyList(),
-    val memoryResultRelatedInfos: List<MemoryRelatedInfo> = emptyList(),
+    val results: List<EntitySearchResult> = emptyList(),
+    val entityResultRelatedInfos: List<EntityRelatedInfo> = emptyList(),
 )
 
 data class MagicActionRetrievalFlags(

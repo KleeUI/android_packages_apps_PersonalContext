@@ -25,6 +25,6 @@ import javax.inject.Provider
 object MagicActionRetrievalAgentModule {
     @Provides
     fun provideMagicActionRetrievalAgent(
-        impl: Provider<MagicActionRetrievalAgentImpl>
+        impl: Provider<MagicActionRetrievalAgentV2Impl>
     ): MagicActionRetrievalAgent = impl.get()
 }
