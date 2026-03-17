@@ -26,6 +26,7 @@ import com.android.personalcontext.storage.appsearch.documents.MemoryDocument
 import com.android.personalcontext.storage.appsearch.documents.MemoryMetadata
 import com.android.personalcontext.storage.appsearch.documents.MemoryWrapperDocument
 import com.android.personalcontext.storage.common.MemoryEntityData
+import com.android.personalcontext.storage.common.MemoryWrapperData
 import com.android.personalcontext.storage.config.DataSource
 import com.android.personalcontext.storage.proto.MemoryProto.ServingState
 import com.android.personalcontext.storage.proto.MemoryProto.TimeRange
@@ -38,6 +39,11 @@ interface MemoryAppSearchManager {
      * PLEASE DO NOT directly call it for index, call [MemoryIndexManager.indexMemory] instead.
      */
     suspend fun insertMemory(memoryWrapperDocument: MemoryWrapperDocument)
+
+    /** Get memory and associated entities by memory ID. */
+    suspend fun getById(id: String): MemoryWrapperDocument?
+
+    suspend fun getByIdV2(id: String): MemoryWrapperData?
 
     /**
      * Get all memories and associated entities.

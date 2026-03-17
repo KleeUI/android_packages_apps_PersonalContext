@@ -33,7 +33,6 @@ import com.android.personalcontext.storage.l0data.L0Data
 import com.android.personalcontext.storage.l0data.L0DataKey
 import com.android.personalcontext.storage.l0data.MessageL0Data
 import com.android.personalcontext.storage.proto.MemoryProto.AnnotationState
-import com.android.personalcontext.storage.proto.MemoryProto.MemoryInfo.StateReason
 import com.android.personalcontext.storage.proto.MemoryProto.SourceContent
 import com.android.personalcontext.task.LoggableTaskRequest
 import java.time.Instant
@@ -305,57 +304,25 @@ object MemoryGenerationTaskUtils {
         l1Meta: MemoryMetadata,
         syncerConfig: SyncerConfig,
     ): L1UpdateSignal {
-        val queryTimeMs = syncerConfig.queryTimeMs
-        val enableMultiRoundCalendarMg = syncerConfig.enableMultiRoundCalendarMg
-
-        var multiRoundMg = false
-        if (l0Docs.isEmpty()) return L1UpdateSignal(false, multiRoundMg)
+        if (l0Docs.isEmpty()) return L1UpdateSignal(false)
         // Skip preloaded L1 memory, which is not expected to be updated.
         if (Constants.isPreloadWithL0(l1Meta.getSourceDataId())) {
-            return L1UpdateSignal(false, multiRoundMg)
+            return L1UpdateSignal(false)
         }
         // If L0 data is changed, then L1 memory needs to be updated.
         if (isL0DataChanged(l0Docs, l1Meta)) {
             Log.i(TAG, String.format("L1 data changed: %s", l1Meta))
-            return L1UpdateSignal(true, multiRoundMg)
+            return L1UpdateSignal(true)
         }
-        // If the above condition triggers, rerun 1st round MG.
-
-        // Check whether the data targets for multi-round MG.
-        multiRoundMg =
-            isDataValidForMultiRoundMg(l0Docs, l1Meta, queryTimeMs, enableMultiRoundCalendarMg)
         // If L1 memory is in error state with limited retry count, it needs to be updated.
         if (isMgRetryNeeded(l1Meta, syncerConfig)) {
             // If 1st MG is done, means MG failed in 2nd round MG. Rerun the 2nd round MG.
             Log.i(TAG, String.format("L1 need retry MG: %s", l1Meta))
-            return L1UpdateSignal(true, multiRoundMg)
+            return L1UpdateSignal(true)
         }
 
-        // If 1st MG is done and completed, 2st MG is not done but the data targets for multi-round
-        // MG.
-        // Run 2nd MG.
-        if (multiRoundMg && l1Meta.annotationState == AnnotationState.ANNOTATION_COMPLETE) {
-            Log.i(TAG, String.format("Multi round MG for %s", l1Meta))
-            return L1UpdateSignal(true, multiRoundMg)
-        }
         // Else keep the L1 memory as it is.
-        return L1UpdateSignal(false, false)
-    }
-
-    private fun isDataValidForMultiRoundMg(
-        l0Docs: List<L0Data>,
-        l1Meta: MemoryMetadata,
-        queryTimeMs: Long,
-        enableMultiRoundCalendarMg: Boolean,
-    ): Boolean {
-        // Data is valid for multiple MG if all include:
-        // - Converter MG is completed.
-        // - LLM MG is not completed.
-        // - Flag is enabled
-        // - Is Calendar and has future event. We won't do multi-round MG for old event.
-        return enableMultiRoundCalendarMg &&
-            l1Meta.stateReasons.contains(StateReason.STATE_REASON_CONVERTER_MG_DONE) &&
-            !l1Meta.stateReasons.contains(StateReason.STATE_REASON_LLM_MG_DONE)
+        return L1UpdateSignal(false)
     }
 
     fun isL0DataDeletedOnly(l0DataList: List<L0Data>, l1Metadata: MemoryMetadata): Boolean {

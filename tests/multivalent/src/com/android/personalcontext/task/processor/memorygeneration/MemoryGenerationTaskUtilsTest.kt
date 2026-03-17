@@ -273,7 +273,6 @@ class MemoryGenerationTaskUtilsTest {
                     id = "contact_id",
                     givenName = "given_name",
                     familyName = "family_name",
-                    creationTimestampMillis = DEFAULT_TIMEMS,
                 )
             )
         val l1Metadata =
@@ -383,16 +382,12 @@ class MemoryGenerationTaskUtilsTest {
                 syncerConfig = syncerConfig,
             )
 
-        assertThat(l1NeedToBeUpdatedEmptyL0DocViews)
-            .isEqualTo(L1UpdateSignal(needToUpdate = false, multiRoundMg = false))
-        assertThat(l1NeedToBeUpdatedPreload)
-            .isEqualTo(L1UpdateSignal(needToUpdate = false, multiRoundMg = false))
-        assertThat(l1NeedToBeUpdatedL0DataChanged)
-            .isEqualTo(L1UpdateSignal(needToUpdate = true, multiRoundMg = false))
+        assertThat(l1NeedToBeUpdatedEmptyL0DocViews).isEqualTo(L1UpdateSignal(needToUpdate = false))
+        assertThat(l1NeedToBeUpdatedPreload).isEqualTo(L1UpdateSignal(needToUpdate = false))
+        assertThat(l1NeedToBeUpdatedL0DataChanged).isEqualTo(L1UpdateSignal(needToUpdate = true))
         assertThat(l1NeedToBeUpdatedPrivateInference)
-            .isEqualTo(L1UpdateSignal(needToUpdate = false, multiRoundMg = false))
-        assertThat(l1NeedToBeUpdatedNoNeedToUpdate)
-            .isEqualTo(L1UpdateSignal(needToUpdate = false, multiRoundMg = false))
+            .isEqualTo(L1UpdateSignal(needToUpdate = false))
+        assertThat(l1NeedToBeUpdatedNoNeedToUpdate).isEqualTo(L1UpdateSignal(needToUpdate = false))
     }
 
     @Test

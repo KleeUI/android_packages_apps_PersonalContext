@@ -30,7 +30,7 @@ data class ContactL0Data(val document: Contact, val isPreloaded: Boolean = false
         get() = if (isPreloaded) L0DataNamespace.PRELOAD_CONTACT else L0DataNamespace.CONTACT
 
     override val donationTimeMs: Long
-        get() = document.creationTimestampMillis ?: 0L
+        get() = 0L
 
     // Contact doesn't populate the creation time.
     override val updateTimeMs: Long
@@ -39,25 +39,20 @@ data class ContactL0Data(val document: Contact, val isPreloaded: Boolean = false
     override val rawText: String
         get() = "${document.givenName}\n${document.familyName}"
 
-    /**
-     * go/psi-l0-data-deeplink
-     *
-     * CONTACT: content://com.android.contacts/contacts/$CONTACT_ID
-     */
+    /** CONTACT: content://com.android.contacts/contacts/$CONTACT_ID */
     override val deeplink: String?
         get() =
-            id.toLongOrNull()?.let {
-                ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, it).toString()
-            }
+            document.externalUri
+                ?: id.toLongOrNull()?.let {
+                    ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, it).toString()
+                }
 
     override fun mgHash(): Long =
         calcMgHash(
             document.givenName ?: "",
             document.familyName ?: "",
-            document.phones,
-            document.emails,
-            document.birthday ?: "",
-            document.phoneLabels,
-            document.emailLabels,
+            document.contactPoints,
+            document.externalUri,
+            document.fingerprint ?: "",
         )
 }

@@ -16,12 +16,11 @@
 
 package com.android.personalcontext.task.producer.memorygeneration
 
-import android.util.Log
+import androidx.core.net.toUri
+import com.android.personalcontext.common.utils.AceMgEntityWrapper
 import com.android.personalcontext.common.utils.Constants
-import com.android.personalcontext.common.utils.L1Document
 import com.android.personalcontext.common.utils.MgResultData
 import com.android.personalcontext.common.utils.TimeSource
-import com.android.personalcontext.common.utils.TimeUtils
 import com.android.personalcontext.shared.ProducerErrorCode
 import com.android.personalcontext.storage.appsearch.documents.l1.EmailAddress
 import com.android.personalcontext.storage.appsearch.documents.l1.Person
@@ -44,126 +43,117 @@ class ContactConverter @Inject constructor(private val timeSource: TimeSource) {
 
     private fun convertContactToPerson(l0Data: ContactL0Data): MgConverterOutput {
         val doc = l0Data.document
-        // Requirements
-        if (doc.phones.size != doc.phoneLabels.size || doc.emails.size != doc.emailLabels.size) {
-            Log.e(TAG, "Phone or email labels size mismatch.")
-            return MgConverterOutput(null, errorCode = ProducerErrorCode.LABELS_SIZE_MISMATCH)
-        }
-
-        val summarySentences = mutableListOf<String>()
-        val givenName = doc.givenName ?: ""
-        val familyName = doc.familyName ?: ""
-        val fullName =
-            listOf(givenName.trim(), familyName.trim()).filter { it.isNotBlank() }.joinToString(" ")
-        if (fullName.isNotBlank()) {
-            summarySentences.add("The contact's full name is $fullName.")
-        }
-        val tag = fullName.ifBlank { "The contact" }
+        val name = doc.name.orEmpty()
 
         val phoneNumbers = mutableListOf<PhoneNumber>()
-        if (doc.phones.isNotEmpty()) {
-            val phoneDescParts = mutableListOf<String>()
-            for ((phone, phoneLabel) in
-                doc.phones.map { it.trim() } zip doc.phoneLabels.map { it.trim() }) {
-                if (phoneLabel.isBlank()) {
-                    phoneDescParts.add(phone)
-                } else {
-                    phoneDescParts.add("$phone ($phoneLabel phone)")
-                }
-
-                val (phoneType, customPhoneType) = mapToPhoneNumberType(phoneLabel)
-                phoneNumbers.add(
-                    PhoneNumber(
-                        id = phone, // TODO(samcackett@): what to use for id?
-                        namespace = Constants.PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME,
-                        phoneNumber = phone,
-                        type = phoneType,
-                        customType = customPhoneType,
-                    )
-                )
-            }
-            val beWord = if (doc.phones.size == 1) "is" else "are"
-            summarySentences.add(
-                "There $beWord ${doc.phones.size} phone number(s) listed: ${
-                    phoneDescParts.joinToString(
-                        "; "
-                    )
-                }."
-            )
-        }
-
         val emailAddresses = mutableListOf<EmailAddress>()
-        if (doc.emails.isNotEmpty()) {
-            val emailDescParts = mutableListOf<String>()
-            for ((email, emailLabel) in
-                doc.emails.map { it.trim() } zip doc.emailLabels.map { it.trim() }) {
-                if (emailLabel.isBlank()) {
-                    emailDescParts.add(email)
-                } else {
-                    emailDescParts.add("$email ($emailLabel email)")
+        val contactPointSummaries = mutableListOf<String>()
+
+        if (doc.contactPoints.isNotEmpty()) {
+            doc.contactPoints.forEach { cp ->
+                // Phones
+                if (cp.telephone.isNotEmpty()) {
+                    val (type, custom) = mapToPhoneNumberType(cp.label)
+                    val phones = cp.telephone.map { it.trim() }
+
+                    phones.forEach { phone ->
+                        phoneNumbers.add(
+                            PhoneNumber(
+                                id = "${doc.id}_phone_$phone",
+                                namespace = Constants.PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME,
+                                phoneNumber = phone,
+                                type = type,
+                                customType = custom,
+                            )
+                        )
+                    }
+
+                    val labelSuffix = cp.label?.let { " ($it phone)" }.orEmpty()
+                    val verb = if (phones.size == 1) "is" else "are"
+                    contactPointSummaries.add(
+                        "There $verb ${phones.size} phone number(s) listed: ${phones.joinToString("; ")}$labelSuffix."
+                    )
                 }
 
-                val (emailType, customEmailType) = mapToEmailAddressType(emailLabel)
-                emailAddresses.add(
-                    EmailAddress(
-                        id = email,
-                        namespace = Constants.PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME,
-                        emailAddress = email,
-                        type = emailType,
-                        customType = customEmailType,
+                // Emails
+                if (cp.email.isNotEmpty()) {
+                    val (type, custom) = mapToEmailAddressType(cp.label)
+                    val emails = cp.email.map { it.trim() }
+
+                    emails.forEach { email ->
+                        emailAddresses.add(
+                            EmailAddress(
+                                id = "${doc.id}_email_$email",
+                                namespace = Constants.PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME,
+                                emailAddress = email,
+                                type = type,
+                                customType = custom,
+                            )
+                        )
+                    }
+
+                    val labelSuffix = cp.label?.let { " ($it email)" }.orEmpty()
+                    val verb = if (emails.size == 1) "is" else "are"
+                    contactPointSummaries.add(
+                        "There $verb ${emails.size} email address(es) listed: ${emails.joinToString("; ")}$labelSuffix."
                     )
-                )
+                }
             }
-            val beWord = if (doc.emails.size == 1) "is" else "are"
-            summarySentences.add(
-                "There $beWord ${doc.emails.size} email address(es) listed: ${
-                    emailDescParts.joinToString(
-                        "; "
-                    )
-                }."
-            )
         }
 
-        val birthday = doc.birthday?.trim() ?: ""
-        if (birthday.isNotBlank()) {
-            summarySentences.add("The contact's birthday is recorded as $birthday.")
-        }
+        val summary =
+            buildString {
+                    if (name.isNotBlank()) {
+                        append("The contact's full name is $name. ")
+                    }
 
-        val relation = doc.relation ?: ""
-        if (relation.isNotBlank()) {
-            summarySentences.add("This contact is noted as their '$relation.'")
-        }
+                    append(contactPointSummaries.joinToString(" "))
 
-        // TODO: This field isn't in Sian schema and so is only added to the summary
-        if (doc.isStarred == true) {
-            summarySentences.add("This contact is marked as a favorite/starred.")
-        }
+                    // TODO(b/486095823): Need additional fields CL merged ag/38285862
+                    // val birthday = doc.birthday?.trim() ?: ""
+                    // if (birthday.isNotBlank()) {
+                    //     append(" The contact's birthday is recorded as $birthday.")
+                    // }
+                    //
+                    // val relation = doc.relation ?: ""
+                    // if (relation.isNotBlank()) {
+                    //     append(" This contact is noted as their '$relation.'")
+                    // }
+
+                    // TODO: This field isn't in Sian schema and so is only added to the summary
+                    if (doc.isImportant) {
+                        append(" This contact is marked as a favorite/starred.")
+                    }
+                }
+                .trim()
 
         val person =
-            L1Document.PersonDoc(
-                Person(
-                    id = doc.id,
-                    namespace = Constants.PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME,
-                    fullName = fullName.ifBlank { null },
-                    givenName = doc.givenName,
-                    familyName = doc.familyName,
-                    email = emailAddresses.first(), // TODO: Map to list when Sian schema updated
-                    birthday = TimeUtils.parseBirthdayToDateTime(doc.birthday),
-                    phoneNumber =
-                        phoneNumbers.first(), // TODO: Map to list when Sian schema updated
-                    relationshipType = relation,
-                    summary = summarySentences.joinToString(" "),
-                    tag = tag,
-                    lastUpdateTimeMs = timeSource.instant().toEpochMilli(),
-                )
+            Person(
+                id = doc.id,
+                namespace = Constants.PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME,
+                fullName = doc.name,
+                givenName = doc.givenName,
+                familyName = doc.familyName,
+                // TODO(b/490323647): Map to list when Sian schema updated
+                email = emailAddresses.firstOrNull(),
+                // birthday = TimeUtils.parseBirthdayToDateTime(doc.birthday),
+                // TODO(b/490323647): Map to list when Sian schema updated
+                phoneNumber = phoneNumbers.firstOrNull(),
+                // relationshipType = relation,
+                summary = summary,
+                tag = name.ifBlank { "The contact" },
+                lastUpdateTimeMs = timeSource.instant().toEpochMilli(),
+                deeplinks = doc.externalUri?.let { listOf(it) } ?: emptyList(),
+                externalUri = doc.externalUri?.toUri(),
             )
 
-        val mgResultData = MgResultData(l1Document = person)
-        return MgConverterOutput(mgResultData)
+        return MgConverterOutput(
+            MgResultData(aceEntities = listOf(AceMgEntityWrapper.PersonEntity(person)))
+        )
     }
 
-    private fun mapToPhoneNumberType(label: String): Pair<String, String?> {
-        val normalizedLabel = label.trim().uppercase()
+    private fun mapToPhoneNumberType(label: String?): Pair<String, String?> {
+        val normalizedLabel = label?.trim()?.uppercase() ?: return "" to null
         return when (normalizedLabel) {
             "MOBILE",
             "CELL" -> PhoneNumber.PHONE_NUMBER_TYPE_MOBILE to null
@@ -183,8 +173,8 @@ class ContactConverter @Inject constructor(private val timeSource: TimeSource) {
         }
     }
 
-    private fun mapToEmailAddressType(label: String): Pair<String, String?> {
-        val normalizedLabel = label.trim().uppercase()
+    private fun mapToEmailAddressType(label: String?): Pair<String, String?> {
+        val normalizedLabel = label?.trim()?.uppercase() ?: return "" to null
         return when (normalizedLabel) {
             "HOME" -> EmailAddress.EMAIL_ADDRESS_TYPE_HOME to null
             "WORK" -> EmailAddress.EMAIL_ADDRESS_TYPE_WORK to null

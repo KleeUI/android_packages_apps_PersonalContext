@@ -49,17 +49,9 @@ object TestUtils {
         id: String,
         givenName: String? = null,
         familyName: String? = null,
-        creationTimestampMillis: Long? = null,
-    ) =
-        Contact(
-            namespace = namespace,
-            id = id,
-            givenName = givenName,
-            familyName = familyName,
-            creationTimestampMillis = creationTimestampMillis,
-        )
+    ) = Contact(namespace = namespace, id = id, givenName = givenName, familyName = familyName)
 
-    val CONTACT_L0_DATA = ContactL0Data(Contact(id = "1234567"))
+    val CONTACT_L0_DATA = ContactL0Data(Contact(id = "1234567", namespace = ""))
 
     // ===============================================================================================
     // ================================== Create SourceL0Data

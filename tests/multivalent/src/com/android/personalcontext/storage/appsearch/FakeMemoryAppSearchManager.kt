@@ -24,6 +24,7 @@ import com.android.personalcontext.storage.appsearch.documents.MemoryDocument
 import com.android.personalcontext.storage.appsearch.documents.MemoryMetadata
 import com.android.personalcontext.storage.appsearch.documents.MemoryWrapperDocument
 import com.android.personalcontext.storage.common.MemoryEntityData
+import com.android.personalcontext.storage.common.MemoryWrapperData
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -70,14 +71,14 @@ class FakeMemoryAppSearchManager @Inject constructor() : MemoryAppSearchManager 
         // Remove the memory documents
         memoryDocuments.removeAll { it.id in idsToDelete }
 
-        // Remove the related memory entities
+        // Remove the related legacy memory entities
         memoryEntities.removeAll { it.id in entityIdsToDelete }
     }
 
     override suspend fun deleteEntityByEntityIDs(entityIds: List<String>) {
         val idsToDelete = entityIds.toSet()
 
-        // Remove the entities from the memoryEntities list
+        // Remove the entities from the legacy memoryEntities list
         memoryEntities.removeAll { it.id in idsToDelete }
 
         // Update memoryDocuments to remove references to the deleted entities
@@ -156,6 +157,14 @@ class FakeMemoryAppSearchManager @Inject constructor() : MemoryAppSearchManager 
     }
 
     override suspend fun insertMemory(memoryWrapperDocument: MemoryWrapperDocument) {
+        TODO("Not yet implemented")
+    }
+
+    override suspend fun getById(id: String): MemoryWrapperDocument? {
+        TODO("Not yet implemented")
+    }
+
+    override suspend fun getByIdV2(id: String): MemoryWrapperData? {
         TODO("Not yet implemented")
     }
 
