@@ -19,6 +19,7 @@ package com.android.personalcontext.storage.appsearch
 import android.os.Trace
 import android.util.Log
 import androidx.appsearch.app.AppSearchSession
+import androidx.appsearch.app.Features
 import androidx.appsearch.app.GenericDocument
 import androidx.appsearch.app.GlobalSearchSession
 import androidx.appsearch.app.PutDocumentsRequest
@@ -210,24 +211,31 @@ internal constructor(
     override suspend fun deleteMemory(memoryIds: List<String>) {
         val appSearchSession = getAppSearchSession()
 
-        val result =
+        // 1. Fetch memories to find which entities they bridge
+        val memories =
             getByIdsTypedWithTrace<MemoryDocument>(
                 appSearchSession,
                 memoryIds,
                 MemoryDocument.NAMESPACE,
             )
 
-        val memoryEntityIds = result.mapNotNull { it.entityIds }.flatten().toSet().toList()
-        Log.i(TAG, String.format("Start to delete memory IDs: %s", memoryIds.size))
+        val entityIdsToDelete = memories.mapNotNull { it.entityIds }.flatten().toSet().toList()
+        Log.i(
+            TAG,
+            "Deleting ${memoryIds.size} memories and ${entityIdsToDelete.size} associated entities",
+        )
 
+        // 2. Delete the Memory bridges
         AppSearchUtils.deleteByIds(appSearchSession, MemoryDocument.NAMESPACE, memoryIds)
 
-        // Delete memory entities related to the deleted memory.
-        AppSearchUtils.deleteByIds(
-            appSearchSession,
-            MemoryEntityDocument.NAMESPACE,
-            memoryEntityIds,
-        )
+        // 3. Delete the actual pure entities
+        if (entityIdsToDelete.isNotEmpty()) {
+            AppSearchUtils.deleteByIds(
+                appSearchSession,
+                Constants.PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME,
+                entityIdsToDelete,
+            )
+        }
     }
 
     override suspend fun deleteEntityByEntityIDs(entityIds: List<String>) {
@@ -246,6 +254,65 @@ internal constructor(
             )
             .await()
         Log.i(TAG, "Removed all data from AppSearch")
+    }
+
+    /**
+     * Deletes MemoryDocuments and their associated ACE documents based on a specific generationTag.
+     *
+     * @param generationTag The tag to filter MemoryDocuments by.
+     */
+    override suspend fun deleteMemoryByGenerationTag(generationTag: String) {
+        val appSearchSession = getAppSearchSession()
+
+        // Check if VERBATIM_SEARCH is supported
+        if (!appSearchSession.features.isFeatureSupported(Features.VERBATIM_SEARCH)) {
+            Log.e(
+                TAG,
+                "VERBATIM_SEARCH feature is not supported by the current AppSearch backend. Cannot delete by tag.",
+            )
+            return
+        }
+
+        val query = "memoryGenerationTag:\"$generationTag\""
+        val searchSpec =
+            SearchSpec.Builder()
+                .addFilterNamespaces(MemoryDocument.NAMESPACE)
+                .addProjection(MemoryDocument.SCHEMA_NAME, listOf("id"))
+                .setVerbatimSearchEnabled(true)
+                .build()
+
+        val searchResults = appSearchSession.search(query, searchSpec)
+
+        val memoryIdsToDelete = mutableListOf<String>()
+
+        var page: List<SearchResult>
+        searchResults.use { results ->
+            do {
+                try {
+                    page = results.nextPageAsync.await()
+                    for (result in page) {
+                        memoryIdsToDelete.add(result.genericDocument.id)
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error searching for documents to delete", e)
+                    return
+                }
+            } while (page.isNotEmpty())
+        }
+
+        if (memoryIdsToDelete.isNotEmpty()) {
+            Log.i(
+                TAG,
+                "Found ${memoryIdsToDelete.size} memories to delete with tag: $generationTag",
+            )
+            deleteMemory(memoryIdsToDelete)
+            Log.i(
+                TAG,
+                "Finished deleting memories and associated entities with tag: $generationTag",
+            )
+        } else {
+            Log.i(TAG, "No memories found with memoryGenerationTag: $generationTag")
+        }
     }
 
     private suspend inline fun <reified T> getByIdsTypedWithTrace(
