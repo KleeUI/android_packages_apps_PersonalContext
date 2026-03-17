@@ -23,7 +23,6 @@ import com.android.personalcontext.shared.proto.EntityTypeProto.MemoryEntityType
 import com.android.personalcontext.storage.L1Data
 import com.android.personalcontext.storage.appsearch.documents.MemoryMetadata
 import com.android.personalcontext.storage.appsearch.documents.MessageGroupMetadata
-import com.android.personalcontext.storage.appsearch.documents.l1.PropertyMetadata
 import com.android.personalcontext.storage.config.DataSource
 import com.android.personalcontext.storage.config.L0DataNamespace
 import com.android.personalcontext.storage.proto.GenericDatetimeProto.GenericDatetime
@@ -75,7 +74,6 @@ data class MemoryData(
     val servingState: List<MemoryProto.ServingState>? = null,
     val memoryInfo: MemoryInfo? = null,
     val memoryContent: L1Data? = null,
-    val schemaName: String? = null,
     // Embeddings fields are not always filled. Only fill when necessary, e.g. build search results
     // for full RG, or get full data to dump.
     val contentEmbeddings: List<EmbeddingData>? = null,
@@ -208,28 +206,6 @@ data class MemoryEntityData(
     val genericDatetime: GenericDatetime?
         get() = entityInfo?.genericDatetime
 }
-
-data class EntityWrapperData(
-    val entityData: L1Data,
-    val propertyMetadata: List<PropertyMetadata> = emptyList(),
-) {
-  fun toDebugString(): String =
-        """
-    EntityWrapperData:
-    entityData: ${entityData.toDebugString()}.
-    propertyMetadata: $propertyMetadata.
-    """
-            .trimIndent()
-
-  fun toNonPiiDebugString(): String =
-        """
-    EntityWrapperData:
-    entityData: ${entityData.toNonPiiDebugString()}.
-    propertyMetadata: $propertyMetadata.
-    """
-            .trimIndent()
-}
-
 
 /**
  * Memory wrapper data, shall keep in sync with

@@ -26,7 +26,6 @@ import com.android.personalcontext.model.inference.intentclassifier.IntentClassi
 import com.android.personalcontext.model.inference.intentkeywordextraction.IntentKeywordExtraction
 import com.android.personalcontext.model.inference.intentquerygenerator.IntentQueryGenerator
 import com.android.personalcontext.model.inference.memorygeneration.MemoryGenerationModel
-import com.android.personalcontext.model.inference.miniresponsegeneration.MiniResponseGenerationModel
 import com.android.personalcontext.model.proto.ModelTypeProto.LlmModelType
 import com.android.personalcontext.model.proto.ModelTypeProto.NonLlmModelType
 import com.android.personalcontext.model.service.proto.ModelRequestProto.LoadSingleModelRequest
@@ -40,7 +39,6 @@ class ModelDownloadWorker(
     private val actionClassifier: ActionClassifier,
     private val embedding: Embedding,
     private val memoryGenerationModel: MemoryGenerationModel,
-    private val miniResponseGenerationModel: MiniResponseGenerationModel,
 ) : CoroutineWorker(context, workerParams) {
 
     override suspend fun doWork(): Result {
@@ -107,7 +105,6 @@ class ModelDownloadWorker(
         val downloader =
             when (type) {
                 LlmModelType.MODEL_TYPE_MEMORY_GENERATION -> memoryGenerationModel
-                LlmModelType.MODEL_TYPE_MINI_RESPONSE_GENERATION -> miniResponseGenerationModel
                 else -> throw IllegalArgumentException("Unsupported LLM model: $type")
             }
         downloader.download()
