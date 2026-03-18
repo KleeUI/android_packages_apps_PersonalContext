@@ -128,7 +128,17 @@ internal constructor(
     }
 
     private suspend fun embeddingSearch(query: String) {
+      if (query.isEmpty()) {
+        Log.w("EntityDebugViewModel", "Embedding search query is empty")
+        _entities.value = emptyList()
+        return
+      }
       val embedding = documentRetriever.generateQueryEmbedding(listOf(query)).first()
+      if (embedding == null) {
+        Log.w("EntityDebugViewModel", "Embedding is null for query: $query")
+        _entities.value = emptyList()
+        return
+      }
       Log.i("EntityDebugViewModel", "Embedding: ${embedding}")
       val request = RetrieveRequest(
         searchRequest = search(L1Data.TYPE).similarToEmbeddings(
