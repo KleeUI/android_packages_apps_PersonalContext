@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.magicactions.appfunctions.schemas
+package com.android.personalcontext.appfunctions.schemas
 
 import android.accounts.Account
 import androidx.appfunctions.AppFunctionContext
