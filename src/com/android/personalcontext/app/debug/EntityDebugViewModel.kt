@@ -22,28 +22,26 @@ import androidx.appsearch.app.PutDocumentsRequest
 import androidx.appsearch.app.SearchSpec
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.android.personalcontext.app.debug.appsearchloader.AppSearchDataLoader
 import com.android.personalcontext.app.debug.sampledata.HotelSampleData
 import com.android.personalcontext.app.debug.sampledata.TransportationSampleData
-import com.android.personalcontext.app.debug.appsearchloader.AppSearchDataLoader
 import com.android.personalcontext.common.rag.agent.DocumentRetriever
 import com.android.personalcontext.common.rag.agent.RetrieveRequest
-import com.android.personalcontext.common.rag.agent.retrieve.search
 import com.android.personalcontext.common.rag.agent.retrieve.ScoredDocument
 import com.android.personalcontext.common.rag.agent.retrieve.SimilarityType
-import com.android.personalcontext.search.MemorySearchRequest
-import com.android.personalcontext.search.QuerySearchInfo
+import com.android.personalcontext.common.rag.agent.retrieve.search
 import com.android.personalcontext.storage.L1Data
 import com.android.personalcontext.storage.appsearch.AppSearchSessionProvider
 import com.android.personalcontext.storage.appsearch.documents.MemoryDocument
 import com.google.common.util.concurrent.MoreExecutors
+import java.io.File
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
-import javax.inject.Inject
 
 class EntityDebugViewModel
 @Inject
@@ -66,9 +64,7 @@ internal constructor(
         viewModelScope.launch { embeddingSearch(query) }
     }
 
-    /**
-     * Loads schema and document data from the app's assets into AppSearch.
-     */
+    /** Loads schema and document data from the app's assets into AppSearch. */
     fun loadAppSearchData(context: Context) {
         viewModelScope.launch {
             try {
@@ -81,7 +77,7 @@ internal constructor(
                     // Note: If your loader uses the Platform AppSearchSession,
                     // ensure types match or use the internal executor.
                     val dataLoader: AppSearchDataLoader = AppSearchDataLoader
-                    dataLoader.loadSchema(context, /*databaseName=*/TAG, schemaFile, executor)
+                    dataLoader.loadSchema(context, /* databaseName= */ TAG, schemaFile, executor)
                     Log.i(TAG, "Successfully loaded AppSearch schema from assets.")
                     dataLoader.loadDocuments(dataFile, executor)
                     Log.i(TAG, "Successfully loaded AppSearch documents from assets.")
@@ -93,15 +89,13 @@ internal constructor(
     }
 
     /**
-     * Helper to copy a file from the assets folder to the internal cache directory.
-     * This allows file-based APIs to access bundled proto data.
+     * Helper to copy a file from the assets folder to the internal cache directory. This allows
+     * file-based APIs to access bundled proto data.
      */
     private fun copyAssetToCache(context: Context, fileName: String): File {
         val cacheFile = File(context.cacheDir, fileName)
         context.assets.open(fileName).use { input ->
-            cacheFile.outputStream().use { output ->
-                input.copyTo(output)
-            }
+            cacheFile.outputStream().use { output -> input.copyTo(output) }
         }
         return cacheFile
     }
@@ -111,7 +105,10 @@ internal constructor(
         viewModelScope.launch { publishEntitiesToAppSearch(entities) }
     }
 
-    private suspend fun readEntitiesFromAppSearch(query: String, namespaces: List<String> = emptyList()) {
+    private suspend fun readEntitiesFromAppSearch(
+        query: String,
+        namespaces: List<String> = emptyList(),
+    ) {
         val namespaceList = namespaces + listOf("ANDROID_CONTEXT_ENGINE")
         val globalSearchSession = appSearchSessionProvider.getGlobalSearchSession()
         val searchSpec =
@@ -128,31 +125,38 @@ internal constructor(
     }
 
     private suspend fun embeddingSearch(query: String) {
-      if (query.isEmpty()) {
-        Log.w("EntityDebugViewModel", "Embedding search query is empty")
-        _entities.value = emptyList()
-        return
-      }
-      val embedding = documentRetriever.generateQueryEmbedding(listOf(query)).first()
-      if (embedding == null) {
-        Log.w("EntityDebugViewModel", "Embedding is null for query: $query")
-        _entities.value = emptyList()
-        return
-      }
-      Log.i("EntityDebugViewModel", "Embedding: ${embedding}")
-      val request = RetrieveRequest(
-        searchRequest = search(L1Data.TYPE).similarToEmbeddings(
-          embeddings = listOf(embedding),
-          similarityType = SimilarityType.DOT_PRODUCT,
-          thresholds = listOf(0.0),
-        ).build(),
-        refinementSteps = emptyList(),
-        traceTags = emptyList(),
-      )
-      Log.i("EntityDebugViewModel", "RetrieveRequest: ${request}")
-      val results: List<ScoredDocument<L1Data>> = documentRetriever.retrieve(request).documents
-      Log.i("EntityDebugViewModel", "Embedding search results: ${results}")
-      _entities.value = results.sortedByDescending { it.getEmbeddingMatchScore() }.map { "score: ${it.getEmbeddingMatchScore()}\n${it.document.toDebugString()}" }
+        if (query.isEmpty()) {
+            Log.w("EntityDebugViewModel", "Embedding search query is empty")
+            _entities.value = emptyList()
+            return
+        }
+        val embedding = documentRetriever.generateQueryEmbedding(listOf(query)).first()
+        if (embedding == null) {
+            Log.w("EntityDebugViewModel", "Embedding is null for query: $query")
+            _entities.value = emptyList()
+            return
+        }
+        Log.i("EntityDebugViewModel", "Embedding: $embedding")
+        val request =
+            RetrieveRequest(
+                searchRequest =
+                    search(L1Data.TYPE)
+                        .similarToEmbeddings(
+                            embeddings = listOf(embedding),
+                            similarityType = SimilarityType.DOT_PRODUCT,
+                            thresholds = listOf(0.0),
+                        )
+                        .build(),
+                refinementSteps = emptyList(),
+                traceTags = emptyList(),
+            )
+        Log.i("EntityDebugViewModel", "RetrieveRequest: $request")
+        val results: List<ScoredDocument<L1Data>> = documentRetriever.retrieve(request).documents
+        Log.i("EntityDebugViewModel", "Embedding search results: $results")
+        _entities.value =
+            results
+                .sortedByDescending { it.getEmbeddingMatchScore() }
+                .map { "score: ${it.getEmbeddingMatchScore()}\n${it.document.toDebugString()}" }
     }
 
     private suspend fun publishEntitiesToAppSearch(entities: List<Any>) {

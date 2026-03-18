@@ -36,6 +36,7 @@ enum EvaluationEventType {
 enum EvaluationCuj {
   CUJ_UNKNOWN = 0;
   CUJ_CHAT_MAGIC_RECALL = 1;
+  CUJ_L1_DATA_PRELOAD = 2;
 }
 
 message EvaluationCujRequest {
@@ -43,7 +44,13 @@ message EvaluationCujRequest {
     repeated com.android.personalcontext.shared.proto.ChatMessage chat_messages = 1;
   }
 
+  message L1DataPreloadRequest {
+      string schema_path = 1;
+      string data_path = 2;
+  }
+
   ChatMagicRecallRequest chat_magic_recall_request = 1;
+  L1DataPreloadRequest l1_data_preload_request = 2;
 }
 
 // Next ID: 13

@@ -16,14 +16,19 @@
 
 package com.android.personalcontext.evaluation.impl
 
+import android.content.Context
 import android.util.Base64
 import android.util.Log
+import com.android.personalcontext.app.debug.appsearchloader.AppSearchDataLoader
+import com.android.personalcontext.dagger.ApplicationContext
 import com.android.personalcontext.evaluation.common.EvaluationLogger
 import com.android.personalcontext.evaluation.proto.EvaluationProto.EvaluationCuj
 import com.android.personalcontext.evaluation.proto.EvaluationProto.EvaluationCujRequest
 import com.android.personalcontext.evaluation.proto.EvaluationProto.EvaluationPayload
 import com.android.personalcontext.requesthandler.ChatMagicRecallRequestHandler
+import com.google.common.util.concurrent.MoreExecutors
 import com.google.protobuf.ExtensionRegistryLite
+import java.io.File
 import javax.inject.Inject
 
 class EvaluationAgentImpl
@@ -31,6 +36,7 @@ class EvaluationAgentImpl
 internal constructor(
     private val evaluationLogger: EvaluationLogger,
     private var magicRecallHandler: ChatMagicRecallRequestHandler,
+    @ApplicationContext private val context: Context,
 ) : EvaluationAgent {
 
     override suspend fun triggerCuj(
@@ -67,6 +73,8 @@ internal constructor(
         when (cuj) {
             EvaluationCuj.CUJ_CHAT_MAGIC_RECALL ->
                 ifRequestNotNull { runChatMagicRecall(evaluationId, it.chatMagicRecallRequest) }
+            EvaluationCuj.CUJ_L1_DATA_PRELOAD ->
+                ifRequestNotNull { runL1DataPreload(evaluationId, it.l1DataPreloadRequest) }
             else -> {
                 throw IllegalArgumentException("Unsupported cuj: ${cuj.name}")
             }
@@ -79,6 +87,23 @@ internal constructor(
     ) =
         withCujLog(evaluationId, EvaluationCuj.CUJ_CHAT_MAGIC_RECALL) {
             val response = magicRecallHandler.handleRequest(cujRequest.chatMessagesList)
+            null
+        }
+
+    private suspend fun runL1DataPreload(
+        evaluationId: String,
+        request: EvaluationCujRequest.L1DataPreloadRequest,
+    ) =
+        withCujLog(evaluationId, EvaluationCuj.CUJ_L1_DATA_PRELOAD) {
+            val schemaFile = File(request.schemaPath)
+            val dataFile = File(request.dataPath)
+            val executor = MoreExecutors.directExecutor()
+            val dataLoader = AppSearchDataLoader
+
+            dataLoader.loadSchema(context, /* databaseName= */ TAG, schemaFile, executor)
+            Log.i(TAG, "Successfully loaded AppSearch schema from ${schemaFile.absolutePath}.")
+            dataLoader.loadDocuments(dataFile, executor)
+            Log.i(TAG, "Successfully loaded AppSearch documents from ${dataFile.absolutePath}.")
             null
         }
 

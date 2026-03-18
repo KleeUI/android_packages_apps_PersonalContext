@@ -17,7 +17,6 @@
 package com.android.personalcontext.app.debug.appsearchloader;
 
 import android.app.appsearch.AppSearchBlobHandle;
-import android.app.appsearch.AppSearchSchema;
 import android.app.appsearch.EmbeddingVector;
 import android.app.appsearch.GenericDocument;
 import android.app.appsearch.exceptions.AppSearchException;
@@ -32,7 +31,6 @@ import org.jspecify.annotations.NonNull;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
