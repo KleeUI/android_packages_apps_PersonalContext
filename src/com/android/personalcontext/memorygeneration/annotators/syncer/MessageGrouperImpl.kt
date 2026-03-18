@@ -25,8 +25,8 @@ import com.android.personalcontext.storage.appsearch.documents.MemoryMetadata
 import com.android.personalcontext.storage.appsearch.documents.MessageGroupMetadata
 import com.android.personalcontext.storage.config.DataSource
 import com.android.personalcontext.storage.l0data.MessageL0Data
-import com.android.personalcontext.task.processor.memorygeneration.MemoryGenerationUtils.doesL1NeedToBeUpdated
-import com.android.personalcontext.task.processor.memorygeneration.MemoryGenerationUtils.isL0DataDeletedOnly
+import com.android.personalcontext.task.processor.memorygeneration.MemoryGenerationTaskUtils.doesL1NeedToBeUpdated
+import com.android.personalcontext.task.processor.memorygeneration.MemoryGenerationTaskUtils.isL0DataDeletedOnly
 import javax.inject.Inject
 
 class MessageGrouperImpl

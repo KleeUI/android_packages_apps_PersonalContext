@@ -20,18 +20,22 @@ import android.util.Log
 import com.android.personalcontext.common.document.DocumentAccessor
 import com.android.personalcontext.common.document.DocumentId
 import com.android.personalcontext.common.document.DocumentView
+import com.android.personalcontext.storage.appsearch.MemoryAppSearchManager
+import com.android.personalcontext.storage.common.MemoryConverter.toDocument
 import com.android.personalcontext.storage.common.MemoryData
 import com.android.personalcontext.storage.common.MemoryWrapperData
 import javax.inject.Inject
 
 /** Accessor for Memory data wrapper. */
-class MemoryWrapperDataAccessor @Inject internal constructor() :
+class MemoryWrapperDataAccessor
+@Inject
+internal constructor(private val memoryAppSearchManager: MemoryAppSearchManager) :
     DocumentAccessor<MemoryWrapperData> {
     override suspend fun getDocument(
         documentId: DocumentId<MemoryWrapperData>
     ): MemoryWrapperData? {
         Log.i(TAG, String.format("getDocument: %s", documentId))
-        return MemoryWrapperData(MemoryData(""))
+        return memoryAppSearchManager.getByIdV2(documentId.id)
     }
 
     override suspend fun getDocuments(
@@ -59,6 +63,10 @@ class MemoryWrapperDataAccessor @Inject internal constructor() :
 
     override suspend fun commit(document: MemoryWrapperData, documentView: DocumentView) {
         Log.i(TAG, String.format("commit: %s", document))
+        require(document is MemoryWrapperData)
+        // TODO(b/490341521): Add Indexing. PSI Call the index manager here, which eventually calls
+        // this method, we're bypassing for now.
+        memoryAppSearchManager.insertMemory(document.toDocument())
     }
 
     override fun getDefaultDocument(documentId: DocumentId<MemoryWrapperData>): MemoryWrapperData =

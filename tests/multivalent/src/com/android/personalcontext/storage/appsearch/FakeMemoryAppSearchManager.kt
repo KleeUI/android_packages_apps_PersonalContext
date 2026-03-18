@@ -24,6 +24,7 @@ import com.android.personalcontext.storage.appsearch.documents.MemoryDocument
 import com.android.personalcontext.storage.appsearch.documents.MemoryMetadata
 import com.android.personalcontext.storage.appsearch.documents.MemoryWrapperDocument
 import com.android.personalcontext.storage.common.MemoryEntityData
+import com.android.personalcontext.storage.common.MemoryWrapperData
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -37,6 +38,9 @@ class FakeMemoryAppSearchManager @Inject constructor() : MemoryAppSearchManager 
 
     // In-memory storage for memory documents
     private val memoryDocuments = mutableListOf<MemoryDocument>()
+
+    // In-memory storage for person documents
+    private val personDocuments = mutableListOf<GenericDocument>()
 
     fun seedMemoryMetadata(documents: List<MemoryMetadata>) {
         memoryMetadata.clear()
@@ -53,6 +57,13 @@ class FakeMemoryAppSearchManager @Inject constructor() : MemoryAppSearchManager 
         memoryEntities.addAll(entities)
     }
 
+    fun seedPersonDocuments(documents: List<GenericDocument>) {
+        personDocuments.clear()
+        personDocuments.addAll(documents)
+    }
+
+    fun getPersonDocuments(): List<GenericDocument> = personDocuments.toList()
+
     override suspend fun getAllMemoryMetadata(): List<MemoryMetadata> = memoryMetadata
 
     override suspend fun getAllMemoryEntityMetadata(): List<MemoryEntityData> =
@@ -65,20 +76,26 @@ class FakeMemoryAppSearchManager @Inject constructor() : MemoryAppSearchManager 
         // Find entityIds linked to the memories being deleted
         memoryDocuments
             .filter { it.id in idsToDelete }
-            .forEach { entityIdsToDelete.addAll(it.entityIds!!) }
+            .forEach { doc -> doc.entityIds?.let { entityIdsToDelete.addAll(it) } }
 
         // Remove the memory documents
         memoryDocuments.removeAll { it.id in idsToDelete }
 
-        // Remove the related memory entities
+        // Remove the related legacy memory entities
         memoryEntities.removeAll { it.id in entityIdsToDelete }
+
+        // Remove the associated ACE entities
+        personDocuments.removeAll { it.id in entityIdsToDelete }
     }
 
     override suspend fun deleteEntityByEntityIDs(entityIds: List<String>) {
         val idsToDelete = entityIds.toSet()
 
-        // Remove the entities from the memoryEntities list
+        // Remove the entities from the legacy memoryEntities list
         memoryEntities.removeAll { it.id in idsToDelete }
+
+        // Remove the associated ACE entities
+        personDocuments.removeAll { it.id in idsToDelete }
 
         // Update memoryDocuments to remove references to the deleted entities
         val updatedDocuments =
@@ -98,6 +115,19 @@ class FakeMemoryAppSearchManager @Inject constructor() : MemoryAppSearchManager 
         memoryMetadata.clear()
         memoryDocuments.clear()
         memoryEntities.clear()
+        personDocuments.clear()
+    }
+
+    override suspend fun deleteMemoryByGenerationTag(generationTag: String) {
+        // Find documents with the matching generation tag.
+        val docsToDelete =
+            memoryDocuments.filter { doc -> doc.memoryGenerationTag == generationTag }
+
+        val memoryIdsToDelete = docsToDelete.map { it.id }
+
+        if (memoryIdsToDelete.isNotEmpty()) {
+            deleteMemory(memoryIdsToDelete)
+        }
     }
 
     override suspend fun updateMemoryMetadata(
@@ -156,6 +186,14 @@ class FakeMemoryAppSearchManager @Inject constructor() : MemoryAppSearchManager 
     }
 
     override suspend fun insertMemory(memoryWrapperDocument: MemoryWrapperDocument) {
+        TODO("Not yet implemented")
+    }
+
+    override suspend fun getById(id: String): MemoryWrapperDocument? {
+        TODO("Not yet implemented")
+    }
+
+    override suspend fun getByIdV2(id: String): MemoryWrapperData? {
         TODO("Not yet implemented")
     }
 

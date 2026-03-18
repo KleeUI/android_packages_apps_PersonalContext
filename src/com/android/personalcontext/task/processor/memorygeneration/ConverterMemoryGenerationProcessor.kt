@@ -97,9 +97,11 @@ class ConverterMemoryGenerationProcessor(
             } else {
                 l0Data.updateTimeMs
             }
+        // TODO: Do we want this for Messages MG? Right now we don't have separate entities.
         memoryGenerationSanitizer.sanitizeEntitiesInMgResultData(mgResultData, baseDatetimeMs)
         val processorErrors = ProcessorErrorReasonUtils.getAllProcessorErrors(context)
 
+        // Not applicable for MemoryDataWrapper, it only supports full update.
         MgResponseUtils.updateL1Memory(
             responseCode,
             processorErrors,

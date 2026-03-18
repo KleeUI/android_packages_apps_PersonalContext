@@ -19,6 +19,7 @@ package com.android.personalcontext.storage.appsearch
 import android.os.Trace
 import android.util.Log
 import androidx.appsearch.app.AppSearchSession
+import androidx.appsearch.app.Features
 import androidx.appsearch.app.GenericDocument
 import androidx.appsearch.app.GlobalSearchSession
 import androidx.appsearch.app.PutDocumentsRequest
@@ -26,6 +27,7 @@ import androidx.appsearch.app.SearchResult
 import androidx.appsearch.app.SearchSpec
 import com.android.personalcontext.common.rag.shared.EmbeddingData
 import com.android.personalcontext.common.utils.AppSearchDebugUtils
+import com.android.personalcontext.common.utils.Constants
 import com.android.personalcontext.common.uuidgenerator.UuidGenerator
 import com.android.personalcontext.search.EntityResultData
 import com.android.personalcontext.search.MemoryResult
@@ -33,9 +35,10 @@ import com.android.personalcontext.storage.appsearch.documents.MemoryDocument
 import com.android.personalcontext.storage.appsearch.documents.MemoryEntityDocument
 import com.android.personalcontext.storage.appsearch.documents.MemoryMetadata
 import com.android.personalcontext.storage.appsearch.documents.MemoryWrapperDocument
+import com.android.personalcontext.storage.common.MemoryConverter.toData
 import com.android.personalcontext.storage.common.MemoryConverter.toWrapperDocument
 import com.android.personalcontext.storage.common.MemoryEntityData
-import com.android.personalcontext.storage.config.DataSource
+import com.android.personalcontext.storage.common.MemoryWrapperData
 import com.android.personalcontext.systrace.SysTraceConstants
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -72,15 +75,27 @@ internal constructor(
             return memories.map { memory -> memory.toWrapperDocument() }
         }
 
-        // If fill embeddings, read entity w/ embeddings.
-        val memoryEntitiesByMemoryIds =
-            AppSearchUtils.getAllTyped<MemoryEntityDocument>(
+        // 1. Collect all entity IDs bridged by the fetched memories
+        val allEntityIds = memories.mapNotNull { it.entityIds }.flatten().distinct()
+
+        // 2. Fetch the specific entities from ANDROID_CONTEXT_ENGINE
+        val allEntities =
+            if (allEntityIds.isNotEmpty()) {
+                AppSearchUtils.getByIds(
                     appSearchSession,
-                    namespace = MemoryEntityDocument.NAMESPACE,
+                    allEntityIds,
+                    Constants.PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME,
                 )
-                .groupBy { it.parentMemoryId }
+            } else {
+                emptyList()
+            }
+
+        // 3. Map the entities back to their parent MemoryDocument based on the ID lists
+        val entityMap = allEntities.associateBy { it.id }
+
         return memories.map { memory ->
-            MemoryWrapperDocument(memory, memoryEntitiesByMemoryIds[memory.id] ?: emptyList())
+            val bridgedEntities = memory.entityIds?.mapNotNull { entityMap[it] } ?: emptyList()
+            MemoryWrapperDocument(memoryDocument = memory, memoryEntityDocuments = bridgedEntities)
         }
     }
 
@@ -129,6 +144,24 @@ internal constructor(
             }
     }
 
+    override suspend fun getById(id: String): MemoryWrapperDocument? {
+        val appSearchSession = getAppSearchSession()
+        val memory =
+            getByIdsTypedWithTrace<MemoryDocument>(
+                    appSearchSession,
+                    listOf(id),
+                    MemoryDocument.NAMESPACE,
+                )
+                .firstOrNull() ?: return null
+
+        // TODO(b/492087610): look up ace entity
+        return MemoryWrapperDocument(memory, emptyList())
+    }
+
+    override suspend fun getByIdV2(id: String): MemoryWrapperData? {
+        return getById(id)?.toData()
+    }
+
     override suspend fun insertMemory(memoryWrapperDocument: MemoryWrapperDocument) {
         val appSearchSession = getAppSearchSession()
         val originalMemoryDocument = memoryWrapperDocument.memoryDocument
@@ -138,49 +171,71 @@ internal constructor(
 
         // 2. Fill in IDs if unset, populate fields that link between the memory and entities.
         val parentId = originalMemoryDocument.id.ifEmpty { idGenerator.randomUUID() }
-        val sourceNamespace = originalMemoryDocument.sourceNamespace
-        val memoryEntityDocuments =
-            memoryWrapperDocument.memoryEntityDocuments.map {
-                it.copy(
-                    id = it.id.ifEmpty { idGenerator.randomUUID() },
-                    parentMemoryId = parentId,
-                    sourceNamespace = sourceNamespace,
-                    memoryQualifiedId = MemoryEntityDocument.createQualifiedId(parentId),
-                )
-            }
-        val memoryEntityIds = memoryEntityDocuments.map { it.id }
+
+        // 3. Extract entities, assign IDs if needed, and track them
+        val memoryEntityIds = mutableListOf<String>()
+        val entitiesToPut = mutableListOf<GenericDocument>()
+        memoryWrapperDocument.memoryEntityDocuments.forEach { doc ->
+            val entityId = doc.id.ifEmpty { idGenerator.randomUUID() }
+
+            val finalizedDoc =
+                if (
+                    doc.id.isEmpty() ||
+                        doc.namespace != Constants.PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME
+                ) {
+                    GenericDocument.Builder<GenericDocument.Builder<*>>(doc)
+                        .setId(entityId)
+                        .setNamespace(Constants.PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME)
+                        .build()
+                } else {
+                    doc
+                }
+
+            memoryEntityIds.add(entityId)
+            entitiesToPut.add(finalizedDoc)
+        }
+
+        // 3. The MemoryDocument acts as the associative bridge
         val memoryDocument = originalMemoryDocument.copy(id = parentId, entityIds = memoryEntityIds)
 
-        // 3. Store the memory and entities.
+        // 4. Store them
         val putRequest =
             PutDocumentsRequest.Builder()
                 .addDocuments(memoryDocument)
-                .addDocuments(memoryEntityDocuments)
+                .addGenericDocuments(entitiesToPut)
                 .build()
+
         insertWithTrace(appSearchSession, putRequest)
     }
 
     override suspend fun deleteMemory(memoryIds: List<String>) {
         val appSearchSession = getAppSearchSession()
 
-        val result =
+        // 1. Fetch memories to find which entities they bridge
+        val memories =
             getByIdsTypedWithTrace<MemoryDocument>(
                 appSearchSession,
                 memoryIds,
                 MemoryDocument.NAMESPACE,
             )
 
-        val memoryEntityIds = result.mapNotNull { it.entityIds }.flatten().toSet().toList()
-        Log.i(TAG, String.format("Start to delete memory IDs: %s", memoryIds.size))
+        val entityIdsToDelete = memories.mapNotNull { it.entityIds }.flatten().toSet().toList()
+        Log.i(
+            TAG,
+            "Deleting ${memoryIds.size} memories and ${entityIdsToDelete.size} associated entities",
+        )
 
+        // 2. Delete the Memory bridges
         AppSearchUtils.deleteByIds(appSearchSession, MemoryDocument.NAMESPACE, memoryIds)
 
-        // Delete memory entities related to the deleted memory.
-        AppSearchUtils.deleteByIds(
-            appSearchSession,
-            MemoryEntityDocument.NAMESPACE,
-            memoryEntityIds,
-        )
+        // 3. Delete the actual pure entities
+        if (entityIdsToDelete.isNotEmpty()) {
+            AppSearchUtils.deleteByIds(
+                appSearchSession,
+                Constants.PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME,
+                entityIdsToDelete,
+            )
+        }
     }
 
     override suspend fun deleteEntityByEntityIDs(entityIds: List<String>) {
@@ -199,6 +254,65 @@ internal constructor(
             )
             .await()
         Log.i(TAG, "Removed all data from AppSearch")
+    }
+
+    /**
+     * Deletes MemoryDocuments and their associated ACE documents based on a specific generationTag.
+     *
+     * @param generationTag The tag to filter MemoryDocuments by.
+     */
+    override suspend fun deleteMemoryByGenerationTag(generationTag: String) {
+        val appSearchSession = getAppSearchSession()
+
+        // Check if VERBATIM_SEARCH is supported
+        if (!appSearchSession.features.isFeatureSupported(Features.VERBATIM_SEARCH)) {
+            Log.e(
+                TAG,
+                "VERBATIM_SEARCH feature is not supported by the current AppSearch backend. Cannot delete by tag.",
+            )
+            return
+        }
+
+        val query = "memoryGenerationTag:\"$generationTag\""
+        val searchSpec =
+            SearchSpec.Builder()
+                .addFilterNamespaces(MemoryDocument.NAMESPACE)
+                .addProjection(MemoryDocument.SCHEMA_NAME, listOf("id"))
+                .setVerbatimSearchEnabled(true)
+                .build()
+
+        val searchResults = appSearchSession.search(query, searchSpec)
+
+        val memoryIdsToDelete = mutableListOf<String>()
+
+        var page: List<SearchResult>
+        searchResults.use { results ->
+            do {
+                try {
+                    page = results.nextPageAsync.await()
+                    for (result in page) {
+                        memoryIdsToDelete.add(result.genericDocument.id)
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error searching for documents to delete", e)
+                    return
+                }
+            } while (page.isNotEmpty())
+        }
+
+        if (memoryIdsToDelete.isNotEmpty()) {
+            Log.i(
+                TAG,
+                "Found ${memoryIdsToDelete.size} memories to delete with tag: $generationTag",
+            )
+            deleteMemory(memoryIdsToDelete)
+            Log.i(
+                TAG,
+                "Finished deleting memories and associated entities with tag: $generationTag",
+            )
+        } else {
+            Log.i(TAG, "No memories found with memoryGenerationTag: $generationTag")
+        }
     }
 
     private suspend inline fun <reified T> getByIdsTypedWithTrace(

@@ -74,6 +74,15 @@ fun MemoryGenerationScreen(viewModel: MemoryGenerationViewModel) {
             }
         }
 
+        Row(
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+        ) {
+            Button(onClick = { viewModel.deleteAllMgData() }, enabled = !state.isLoading) {
+                Text("Delete all MG data")
+            }
+        }
+
         if (state.isLoading) {
             CircularProgressIndicator()
         }

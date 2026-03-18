@@ -36,7 +36,6 @@ java_defaults {
     product_specific: true,
     sdk_version: "system_current",
     privileged: true,
-    required: ["privapp_whitelist_com.android.personalcontext"],
     optimize: {
         enabled: true,
         optimize: true,

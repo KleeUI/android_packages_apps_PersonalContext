@@ -30,6 +30,10 @@ import com.android.personalcontext.task.processor.chatintentclassification.ChatI
 import com.android.personalcontext.task.processor.chatintentclassification.ChatIntentClassificationRequest
 import com.android.personalcontext.task.processor.magicactions.MagicActionsProcessor
 import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskRequest.MagicActionsE2ETaskRequest
+import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskRequest.MagicActionsTokenIntentTaskRequest
+import com.android.personalcontext.task.processor.magicactions.MagicActionsTaskRequest.MagicActionsTokenParamsTaskRequest
+import com.android.personalcontext.task.processor.magicactions.MagicActionsTokenIntentProcessor
+import com.android.personalcontext.task.processor.magicactions.MagicActionsTokenParamsProcessor
 import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallProcessor
 import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskRequest
 import com.android.personalcontext.task.processor.memorygeneration.ConverterMemoryGenerationProcessor
@@ -66,6 +70,13 @@ internal constructor(
         MagicActionsProcessor(preloadModelsRequestsProvider)
     }
 
+    private val magicActionsTokenIntentProcessor: MagicActionsTokenIntentProcessor by lazy {
+        MagicActionsTokenIntentProcessor()
+    }
+    private val magicActionsTokenParamsProcessor: MagicActionsTokenParamsProcessor by lazy {
+        MagicActionsTokenParamsProcessor(preloadModelsRequestsProvider)
+    }
+
     private val converterMemoryGenerationProcessor: ConverterMemoryGenerationProcessor by lazy {
         ConverterMemoryGenerationProcessor(
             documentIdGenerator,
@@ -82,6 +93,10 @@ internal constructor(
             is ChatIntentClassificationRequest ->
                 ProcessorType.CHAT_INTENT_CLASSIFICATION to chatIntentClassificationProcessor
             is MagicActionsE2ETaskRequest -> ProcessorType.MAGIC_ACTIONS to magicActionsProcessor
+            is MagicActionsTokenIntentTaskRequest ->
+                ProcessorType.MAGIC_ACTIONS_TOKEN_INTENT to magicActionsTokenIntentProcessor
+            is MagicActionsTokenParamsTaskRequest ->
+                ProcessorType.MAGIC_ACTIONS_TOKEN_PARAMS to magicActionsTokenParamsProcessor
             is ConverterMemoryGenerationTaskRequest ->
                 ProcessorType.CONVERTER_MEMORY_GENERATION to converterMemoryGenerationProcessor
             else -> null

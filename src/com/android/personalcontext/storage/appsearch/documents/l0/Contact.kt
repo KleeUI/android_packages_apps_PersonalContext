@@ -18,32 +18,50 @@ package com.android.personalcontext.storage.appsearch.documents.l0
 
 import androidx.appsearch.annotation.Document
 
-@Document
+/** Represents a Person in AppSearch. */
+@Document(name = Contact.SCHEMA_TYPE)
 data class Contact(
-    // Schema name.
+    /** The namespace for this document. */
     @Document.Namespace val namespace: String = NAMESPACE,
 
-    // The unique ID for the Contact.
+    /** The unique ID for this Person document. Row id. */
     @Document.Id val id: String,
-    @Document.StringProperty val contactUri: String? = null,
+
+    /** Full display name. */
+    @Document.StringProperty val name: String? = null,
+
+    /** Given name from CP2. */
     @Document.StringProperty val givenName: String? = null,
+
+    /** Middle name from CP2. */
+    @Document.StringProperty val middleName: String? = null,
+
+    /** Family name from CP2. */
     @Document.StringProperty val familyName: String? = null,
-    @Document.StringProperty val birthday: String? = null,
-    @Document.StringProperty val anniversaries: List<String> = emptyList(),
-    @Document.StringProperty val relation: String? = null,
-    @Document.BooleanProperty val isStarred: Boolean? = null,
-    @Document.BooleanProperty val hasCustomRingtone: Boolean? = null,
-    @Document.BooleanProperty val sentToVoicemail: Boolean? = null,
-    @Document.BooleanProperty val hasAvatar: Boolean? = null,
-    @Document.StringProperty val emails: List<String> = emptyList(),
-    @Document.StringProperty val emailLabels: List<String> = emptyList(),
-    @Document.StringProperty val phones: List<String> = emptyList(),
-    @Document.StringProperty val phoneLabels: List<String> = emptyList(),
-    @Document.StringProperty val sourceAccountNames: List<String> = emptyList(),
-    @Document.StringProperty val sourceAccountTypes: List<String> = emptyList(),
-    @Document.LongProperty val creationTimestampMillis: Long? = null,
+
+    /**
+     * Lookup URI from CP2. Example:
+     * content://com.android.contacts/contacts/lookup/1234i4cf25f388e93c7a4/123
+     */
+    @Document.StringProperty val externalUri: String? = null,
+
+    /** Indicates if the contact is important (e.g., starred). */
+    @Document.BooleanProperty val isImportant: Boolean = false,
+
+    /** Nested ContactPoint documents. Phone numbers, emails etc. */
+    @Document.DocumentProperty val contactPoints: List<ContactPoint> = emptyList(),
+
+    /** Relations to this Person (e.g., spouse, father). */
+    @Document.StringProperty val relations: List<String> = emptyList(),
+
+    /** Notes about this Person. */
+    @Document.StringProperty val notes: List<String> = emptyList(),
+
+    /** Internal fingerprint for detecting significant changes. */
+    @Document.BytesProperty val fingerprint: ByteArray? = null,
 ) {
     companion object {
         const val NAMESPACE = "Contact"
+        const val SCHEMA_TYPE = "builtin:Person"
     }
 }

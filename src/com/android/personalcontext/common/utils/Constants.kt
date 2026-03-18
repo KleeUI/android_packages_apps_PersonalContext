@@ -23,6 +23,7 @@ object Constants {
     const val PERSONAL_CONTEXT_PKG_NAME = "com.android.personalcontext"
     const val PERSONAL_CONTEXT_APPSEARCH_DB_NAME = "personal_context_db"
     const val PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME = "ANDROID_CONTEXT_ENGINE"
+    const val MEMORY_GENERATION_TAG = "MEMORY_GENERATION"
     const val MESSAGE_SCHEMA = "Message"
     const val EMAIL_MESSAGE_SCHEMA = "EmailMessage"
 

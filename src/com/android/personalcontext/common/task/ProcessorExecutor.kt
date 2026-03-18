@@ -400,6 +400,12 @@ internal constructor(
                         null
                     }
 
+            runCatching { documentManager.commit() }
+                .onFailure {
+                    Log.w(TAG, "Failed to commit document")
+                    unhandledThrowable.set(true)
+                }
+
             lifecycleObserver.onNodeComplete(
                 responseProcessingNode.nodeName,
                 ResponseProcessingProducerOutput(responseCode),
