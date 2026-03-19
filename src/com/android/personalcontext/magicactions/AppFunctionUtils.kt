@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.magicactions.appfunctions
+package com.android.personalcontext.magicactions
 
 import android.app.PendingIntent
 import android.app.appfunctions.ExecuteAppFunctionRequest as PlatformExecuteAppFunctionRequest
