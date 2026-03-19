@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.app.debug.appsearchloader;
+package com.android.personalcontext.app.debug.appsearchloader
 
 import android.app.appsearch.AppSearchBatchResult
 import android.app.appsearch.AppSearchManager
@@ -24,29 +24,25 @@ import android.app.appsearch.GenericDocument
 import android.app.appsearch.PutDocumentsRequest
 import android.app.appsearch.SetSchemaRequest
 import android.app.appsearch.SetSchemaResponse
+import android.content.Context
+import android.util.Log
 import com.google.android.icing.proto.DocumentProto
 import com.google.android.icing.proto.PutDocumentRequest
 import com.google.android.icing.proto.SchemaProto
-import com.google.android.icing.proto.SchemaTypeConfigProto
-import android.content.Context
-import android.util.Log
-import com.android.personalcontext.app.debug.EntityDebugViewModel.Companion.TAG
 import com.google.protobuf.ExtensionRegistryLite
 import java.io.File
 import java.io.FileInputStream
-import java.util.Arrays
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.runBlocking
 import java.util.concurrent.Executor
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.suspendCancellableCoroutine
 
 /**  */
 object AppSearchDataLoader {
-    var session: AppSearchSession? = null;
-    var schema: SchemaProto? = null;
+    var session: AppSearchSession? = null
+    var schema: SchemaProto? = null
+
     const val TAG = "AppSearchDataLoader"
 
     fun loadSchema(context: Context, databaseName: String, schemaFile: File, executor: Executor) {
@@ -71,14 +67,12 @@ object AppSearchDataLoader {
     private fun createSession(context: Context, databaseName: String, executor: Executor) {
         val searchContext: AppSearchManager.SearchContext =
             AppSearchManager.SearchContext.Builder(databaseName).build()
-        val manager: AppSearchManager? = context.getSystemService(AppSearchManager::class.java);
+        val manager: AppSearchManager? = context.getSystemService(AppSearchManager::class.java)
         if (manager == null) {
             throw RuntimeException("AppSearchManager is null!")
         }
         try {
-            runBlocking {
-                session = createSessionAwait(searchContext, manager, executor)
-            }
+            runBlocking { session = createSessionAwait(searchContext, manager, executor) }
         } catch (e: Exception) {
             throw java.lang.RuntimeException(e)
         }
@@ -87,8 +81,8 @@ object AppSearchDataLoader {
     private suspend fun createSessionAwait(
         searchContext: AppSearchManager.SearchContext,
         manager: AppSearchManager,
-        executor: Executor
-    ) : AppSearchSession {
+        executor: Executor,
+    ): AppSearchSession {
         return suspendCancellableCoroutine { continuation ->
             manager.createSearchSession(searchContext, executor) { result ->
                 val resultValue = result.resultValue
@@ -102,8 +96,7 @@ object AppSearchDataLoader {
     }
 
     private fun setSchema(schema: SchemaProto, session: AppSearchSession, executor: Executor) {
-        val request: SetSchemaRequest =
-            AppSearchDataLoader.convertSchema(schema)
+        val request: SetSchemaRequest = AppSearchDataLoader.convertSchema(schema)
         try {
             val response: SetSchemaResponse = runBlocking {
                 setSchemaAwait(request, session, executor)
@@ -117,7 +110,7 @@ object AppSearchDataLoader {
     private suspend fun setSchemaAwait(
         request: SetSchemaRequest,
         session: AppSearchSession,
-        executor: Executor
+        executor: Executor,
     ): SetSchemaResponse {
         return suspendCancellableCoroutine { continuation ->
             session.setSchema(request, executor, executor) { result ->
@@ -134,26 +127,28 @@ object AppSearchDataLoader {
     private fun createSchemaCache(schema: SchemaProto): SchemaCache {
         val schemaCache: SchemaCache = SchemaCache()
         for (schemaType in schema.getTypesList()) {
-            schemaCache.addToSchemaMap( /* prefix= */"", schemaType)
+            schemaCache.addToSchemaMap(/* prefix= */ "", schemaType)
         }
         return schemaCache
     }
 
     private fun loadDocuments(
-        documentFile: File, schemaCache: SchemaCache, session: AppSearchSession, executor: Executor
+        documentFile: File,
+        schemaCache: SchemaCache,
+        session: AppSearchSession,
+        executor: Executor,
     ) {
-        val documents: MutableList<DocumentProto> =
-            AppSearchDataLoader.parseDocuments(documentFile)
+        val documents: MutableList<DocumentProto> = AppSearchDataLoader.parseDocuments(documentFile)
         val request: PutDocumentsRequest =
-            AppSearchDataLoader.convertDocuments(
-                documents,
-                schemaCache
-            )
+            AppSearchDataLoader.convertDocuments(documents, schemaCache)
         try {
             val response: AppSearchBatchResult<String, java.lang.Void> = runBlocking {
                 putAwait(request, session, executor)
             }
-            Log.i(TAG, "Indexed ${request.genericDocuments.size} documents with response: $response")
+            Log.i(
+                TAG,
+                "Indexed ${request.genericDocuments.size} documents with response: $response",
+            )
         } catch (e: Exception) {
             throw java.lang.RuntimeException(e)
         }
@@ -162,7 +157,7 @@ object AppSearchDataLoader {
     private suspend fun putAwait(
         request: PutDocumentsRequest,
         session: AppSearchSession,
-        executor: Executor
+        executor: Executor,
     ): AppSearchBatchResult<String, java.lang.Void> {
         return suspendCancellableCoroutine { continuation ->
             session.put(request, executor) { result ->
@@ -178,10 +173,7 @@ object AppSearchDataLoader {
     private fun parseSchema(schemaFile: File): SchemaProto {
         try {
             FileInputStream(schemaFile).use { inputStream ->
-                return SchemaProto.parseFrom(
-                    inputStream,
-                    ExtensionRegistryLite.getEmptyRegistry(),
-                )
+                return SchemaProto.parseFrom(inputStream, ExtensionRegistryLite.getEmptyRegistry())
             }
         } catch (e: java.lang.Exception) {
             // Handle exception
@@ -194,10 +186,11 @@ object AppSearchDataLoader {
         var putRequest: PutDocumentRequest
         try {
             FileInputStream(documentFile).use { inputStream ->
-                putRequest = PutDocumentRequest.parseFrom(
-                    inputStream,
-                    ExtensionRegistryLite.getEmptyRegistry(),
-                )
+                putRequest =
+                    PutDocumentRequest.parseFrom(
+                        inputStream,
+                        ExtensionRegistryLite.getEmptyRegistry(),
+                    )
             }
         } catch (e: java.lang.Exception) {
             // Handle exception
@@ -208,8 +201,7 @@ object AppSearchDataLoader {
     }
 
     private fun convertSchema(schema: SchemaProto): SetSchemaRequest {
-        val appsearchSchemas: MutableList<AppSearchSchema> =
-            java.util.ArrayList<AppSearchSchema>()
+        val appsearchSchemas: MutableList<AppSearchSchema> = java.util.ArrayList<AppSearchSchema>()
         for (schemaType in schema.getTypesList()) {
             appsearchSchemas.add(SchemaToProtoConverter.toAppSearchSchema(schemaType))
         }
@@ -217,7 +209,8 @@ object AppSearchDataLoader {
     }
 
     private fun convertDocuments(
-        documents: MutableList<DocumentProto>, schemaCache: SchemaCache
+        documents: MutableList<DocumentProto>,
+        schemaCache: SchemaCache,
     ): PutDocumentsRequest {
         val appsearchDocuments: MutableList<GenericDocument?> =
             java.util.ArrayList<GenericDocument?>()
@@ -226,9 +219,7 @@ object AppSearchDataLoader {
         for (document in documents) {
             try {
                 appsearchDocuments.add(
-                    GenericDocumentToProtoConverter.toGenericDocument(
-                        document, prefix, schemaCache
-                    )
+                    GenericDocumentToProtoConverter.toGenericDocument(document, prefix, schemaCache)
                 )
             } catch (e: java.lang.Exception) {
                 throw java.lang.RuntimeException(e)
