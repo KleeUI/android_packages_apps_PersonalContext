@@ -49,7 +49,6 @@ fun EntityDebugScreen(viewModel: EntityDebugViewModel = viewModel()) {
         modifier = Modifier.fillMaxSize().padding(16.dp),
         horizontalAlignment = Alignment.Start,
     ) {
-        Button(onClick = { viewModel.publishEntities() }) { Text(text = "Publish Sample Entities") }
         TextField(state = query, placeholder = { Text("Search query") })
         Button(onClick = { viewModel.searchEmbeddings(query.text.toString()) }) {
             Text(text = "Embedding Search")

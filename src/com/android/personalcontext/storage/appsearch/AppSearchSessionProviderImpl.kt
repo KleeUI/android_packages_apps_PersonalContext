@@ -26,11 +26,9 @@ import androidx.appsearch.platformstorage.PlatformStorage
 import com.android.personalcontext.common.utils.Constants
 import com.android.personalcontext.dagger.ApplicationContext
 import com.android.personalcontext.dagger.BackgroundExecutor
-import com.android.personalcontext.storage.appsearch.documents.Hotel
 import com.android.personalcontext.storage.appsearch.documents.MemoryDocument
-import com.android.personalcontext.storage.appsearch.documents.PropertyMetadata
-import com.android.personalcontext.storage.appsearch.documents.Transportation
 import com.android.personalcontext.storage.appsearch.documents.l1.Person
+import com.android.personalcontext.storage.appsearch.documents.l1.PropertyMetadata
 import com.android.personalcontext.systrace.SysTraceConstants
 import java.util.concurrent.Executor
 import javax.inject.Inject
@@ -117,8 +115,6 @@ internal constructor(
 
         val documentClasses =
             listOf(
-                Transportation::class.java,
-                Hotel::class.java,
                 PropertyMetadata::class.java,
                 Person::class.java,
                 MemoryDocument::class.java,
