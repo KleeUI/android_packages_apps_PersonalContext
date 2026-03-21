@@ -52,6 +52,10 @@ internal constructor(
     private val _entities = MutableStateFlow<List<String>>(emptyList())
     val entities = _entities.asStateFlow()
 
+    // Note: If your loader uses the Platform AppSearchSession,
+    // ensure types match or use the internal executor.
+    val appsearchDataLoader: AppSearchDataLoader = AppSearchDataLoader
+
     fun readEntities(query: String = "") {
         viewModelScope.launch { readEntitiesFromAppSearch(query) }
     }
@@ -74,16 +78,37 @@ internal constructor(
                     val dataFile = copyAssetToCache(context, "data.binarypb")
                     val executor = MoreExecutors.directExecutor()
 
-                    // Note: If your loader uses the Platform AppSearchSession,
-                    // ensure types match or use the internal executor.
-                    val dataLoader: AppSearchDataLoader = AppSearchDataLoader
-                    dataLoader.loadSchema(context, /* databaseName= */ TAG, schemaFile, executor)
+                    appsearchDataLoader.loadSchema(
+                        context = context,
+                        databaseName = TAG,
+                        schemaFile = schemaFile,
+                        executor = executor
+                    )
                     Log.i(TAG, "Successfully loaded AppSearch schema from assets.")
-                    dataLoader.loadDocuments(dataFile, executor)
+                    appsearchDataLoader.loadDocuments(dataFile, executor)
                     Log.i(TAG, "Successfully loaded AppSearch documents from assets.")
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to load AppSearch data from assets", e)
+            }
+        }
+    }
+
+    /** Clears loaded data from the app's AppSearch database. */
+    fun clearLoadedAppSearchData(context: Context) {
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val executor = MoreExecutors.directExecutor()
+                    appsearchDataLoader.removeDocuments(
+                        context = context,
+                        databaseName = TAG,
+                        queryExpression = "",
+                        executor = executor
+                    )
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to clear AppSearch data", e)
             }
         }
     }

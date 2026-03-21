@@ -17,11 +17,13 @@
 package com.android.personalcontext.app.debug.appsearchloader
 
 import android.app.appsearch.AppSearchBatchResult
+import android.app.appsearch.AppSearchResult
 import android.app.appsearch.AppSearchManager
 import android.app.appsearch.AppSearchSchema
 import android.app.appsearch.AppSearchSession
 import android.app.appsearch.GenericDocument
 import android.app.appsearch.PutDocumentsRequest
+import android.app.appsearch.SearchSpec
 import android.app.appsearch.SetSchemaRequest
 import android.app.appsearch.SetSchemaResponse
 import android.content.Context
@@ -62,6 +64,14 @@ object AppSearchDataLoader {
         }
         val schemaCache: SchemaCache = AppSearchDataLoader.createSchemaCache(localSchema)
         AppSearchDataLoader.loadDocuments(documentFile, schemaCache, session!!, executor)
+    }
+
+    fun removeDocuments(queryExpression: String, context: Context, databaseName: String, executor: Executor) {
+        createSession(context, databaseName, executor)
+        if (session == null) {
+            throw RuntimeException("Session not created!")
+        }
+        AppSearchDataLoader.removeDocuments(queryExpression, session!!, executor)
     }
 
     private fun createSession(context: Context, databaseName: String, executor: Executor) {
@@ -154,6 +164,17 @@ object AppSearchDataLoader {
         }
     }
 
+    private fun removeDocuments(queryExpression: String, session: AppSearchSession, executor: Executor) {
+        try {
+            val response: AppSearchResult<java.lang.Void> = runBlocking {
+                removeAwait(queryExpression, session, executor)
+            }
+            Log.i(TAG, "Removed documents with response: $response")
+        } catch (e: Exception) {
+            throw java.lang.RuntimeException(e)
+        }
+    }
+
     private suspend fun putAwait(
         request: PutDocumentsRequest,
         session: AppSearchSession,
@@ -165,6 +186,22 @@ object AppSearchDataLoader {
                     continuation.resume(result)
                 } else {
                     continuation.resumeWithException(RuntimeException("Put failed!"))
+                }
+            }
+        }
+    }
+
+    private suspend fun removeAwait(
+        queryExpression: String,
+        session: AppSearchSession,
+        executor: Executor
+    ): AppSearchResult<java.lang.Void> {
+        return suspendCancellableCoroutine { continuation ->
+            session.remove(queryExpression, SearchSpec.Builder().build(), executor) { result ->
+                if (result.isSuccess) {
+                    continuation.resume(result)
+                } else {
+                    continuation.resumeWithException(RuntimeException("Remove failed!"))
                 }
             }
         }
@@ -205,7 +242,7 @@ object AppSearchDataLoader {
         for (schemaType in schema.getTypesList()) {
             appsearchSchemas.add(SchemaToProtoConverter.toAppSearchSchema(schemaType))
         }
-        return SetSchemaRequest.Builder().addSchemas(appsearchSchemas).build()
+        return SetSchemaRequest.Builder().addSchemas(appsearchSchemas).setForceOverride(true).build()
     }
 
     private fun convertDocuments(

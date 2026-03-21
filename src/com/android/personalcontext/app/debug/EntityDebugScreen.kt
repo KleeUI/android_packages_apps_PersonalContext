@@ -63,6 +63,9 @@ fun EntityDebugScreen(viewModel: EntityDebugViewModel = viewModel()) {
         Button(onClick = { viewModel.loadAppSearchData(context) }) {
             Text(text = "Load AppSearch Schema+Data")
         }
+        Button(onClick = { viewModel.clearLoadedAppSearchData(context) }) {
+            Text(text = "Clear Loaded AppSearch Schema+Data")
+        }
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             items(items = entities, key = { it }) { entity ->
                 Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
