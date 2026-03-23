@@ -18,13 +18,10 @@ package com.android.personalcontext.app.debug
 
 import android.content.Context
 import android.util.Log
-import androidx.appsearch.app.PutDocumentsRequest
 import androidx.appsearch.app.SearchSpec
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.personalcontext.app.debug.appsearchloader.AppSearchDataLoader
-import com.android.personalcontext.app.debug.sampledata.HotelSampleData
-import com.android.personalcontext.app.debug.sampledata.TransportationSampleData
 import com.android.personalcontext.common.rag.agent.DocumentRetriever
 import com.android.personalcontext.common.rag.agent.RetrieveRequest
 import com.android.personalcontext.common.rag.agent.retrieve.ScoredDocument
@@ -125,11 +122,6 @@ internal constructor(
         return cacheFile
     }
 
-    fun publishEntities() {
-        val entities = listOf(TransportationSampleData.transportation, HotelSampleData.hotel)
-        viewModelScope.launch { publishEntitiesToAppSearch(entities) }
-    }
-
     private suspend fun readEntitiesFromAppSearch(
         query: String,
         namespaces: List<String> = emptyList(),
@@ -182,15 +174,6 @@ internal constructor(
             results
                 .sortedByDescending { it.getEmbeddingMatchScore() }
                 .map { "score: ${it.getEmbeddingMatchScore()}\n${it.document.toDebugString()}" }
-    }
-
-    private suspend fun publishEntitiesToAppSearch(entities: List<Any>) {
-        val appSearchSession = appSearchSessionProvider.getAppSearchSession()
-        val putDocumentsRequestBuilder = PutDocumentsRequest.Builder()
-        for (entity in entities) {
-            putDocumentsRequestBuilder.addDocuments(entity)
-        }
-        appSearchSession.putAsync(putDocumentsRequestBuilder.build()).await()
     }
 
     companion object {

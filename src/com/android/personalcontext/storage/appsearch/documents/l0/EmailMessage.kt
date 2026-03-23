@@ -20,7 +20,7 @@ import androidx.appsearch.annotation.Document
 import androidx.appsearch.app.AppSearchSchema.LongPropertyConfig
 import androidx.appsearch.app.AppSearchSchema.StringPropertyConfig
 import com.android.personalcontext.common.utils.Constants
-import com.android.personalcontext.storage.appsearch.documents.Person
+import com.android.personalcontext.storage.appsearch.documents.l1.Person
 
 /** Schema as a partial copy of [com.google.android.gms.icing.shim.schemas.EmailMessage] */
 // This copy is to decouple PSI from 0p/1p code dependency (see b/404081554). Please update this
