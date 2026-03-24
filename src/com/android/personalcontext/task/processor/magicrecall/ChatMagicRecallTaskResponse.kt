@@ -29,12 +29,20 @@ data class ChatMagicRecallTaskResponse(
     val response: RecallSuggestionResult,
     val recallTaskDetails: RecallTaskDetails,
 ) : LoggableTaskResponse, Cacheable {
-    fun toDisplayInsights(hint: PublishedContextHint): List<DisplayInsight> =
-        listOf(
-            DisplayInsight.Builder(InsightDisplayDetails.Builder(this.response.temp).build())
+    fun toDisplayInsights(hint: PublishedContextHint): List<DisplayInsight> {
+        // TODO: Update once results are returned as list
+        val results: List<String> = if (response.temp == null) {
+             emptyList()
+        } else {
+            listOf(response.temp)
+        }
+
+        return results.map { result ->
+            DisplayInsight.Builder(InsightDisplayDetails.Builder(result).build())
                 .addOriginHint(hint)
                 .build()
-        )
+        }
+    }
 
     override fun isLoggedInEvaluation(): Boolean = true
 
