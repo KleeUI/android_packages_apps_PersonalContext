@@ -16,6 +16,7 @@
 
 package com.android.personalcontext.task.processor.factory
 
+import android.util.Log
 import com.android.personalcontext.common.config.ConfigProvider
 import com.android.personalcontext.common.processor.Processor
 import com.android.personalcontext.common.processor.ProcessorType as IProcessorType
@@ -38,6 +39,8 @@ import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallPro
 import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskRequest
 import com.android.personalcontext.task.processor.memorygeneration.ConverterMemoryGenerationProcessor
 import com.android.personalcontext.task.processor.memorygeneration.ConverterMemoryGenerationTaskRequest
+import com.android.personalcontext.task.processor.memorygeneration.GenericMemoryGenerationProcessor
+import com.android.personalcontext.task.processor.memorygeneration.GenericMemoryGenerationTaskRequest
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -86,6 +89,10 @@ internal constructor(
         )
     }
 
+    private val genericMemoryGenerationProcessor: GenericMemoryGenerationProcessor by lazy {
+        GenericMemoryGenerationProcessor(documentIdGenerator, timeSource, MemoryGenerationConfig())
+    }
+
     fun getProcessor(taskRequest: TaskRequest): Pair<IProcessorType, Processor>? {
         return when (taskRequest) {
             is ChatMagicRecallTaskRequest ->
@@ -99,7 +106,16 @@ internal constructor(
                 ProcessorType.MAGIC_ACTIONS_TOKEN_PARAMS to magicActionsTokenParamsProcessor
             is ConverterMemoryGenerationTaskRequest ->
                 ProcessorType.CONVERTER_MEMORY_GENERATION to converterMemoryGenerationProcessor
-            else -> null
+            is GenericMemoryGenerationTaskRequest ->
+                ProcessorType.GENERIC_MEMORY_GENERATION to genericMemoryGenerationProcessor
+            else -> {
+                Log.e(TAG, "No suitable processor found for: $taskRequest")
+                null
+            }
         }
+    }
+
+    companion object {
+        private const val TAG = "ProdProcessorProvider"
     }
 }

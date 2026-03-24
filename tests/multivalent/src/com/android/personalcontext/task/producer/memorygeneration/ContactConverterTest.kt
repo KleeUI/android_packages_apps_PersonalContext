@@ -18,13 +18,13 @@ package com.android.personalcontext.task.producer.memorygeneration
 
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.personalcontext.common.utils.AceMgEntityWrapper
 import com.android.personalcontext.memorygeneration.annotators.syncer.FakeTimeSource
 import com.android.personalcontext.shared.ProducerErrorCode
 import com.android.personalcontext.storage.appsearch.documents.l0.Contact
 import com.android.personalcontext.storage.appsearch.documents.l0.ContactPoint
 import com.android.personalcontext.storage.appsearch.documents.l0.Message
 import com.android.personalcontext.storage.appsearch.documents.l1.EmailAddress
+import com.android.personalcontext.storage.appsearch.documents.l1.Person
 import com.android.personalcontext.storage.appsearch.documents.l1.PhoneNumber
 import com.android.personalcontext.storage.l0data.ContactL0Data
 import com.android.personalcontext.storage.l0data.MessageL0Data
@@ -51,8 +51,7 @@ class ContactConverterTest {
     @Test
     fun convert_validContact_returnsPopulatedPerson() = runTest {
         val output = contactConverter.convert(CONTACT_L0_DATA)
-        val result = output.mgResultData?.aceEntities?.first() as? AceMgEntityWrapper.PersonEntity
-        val person = result?.person
+        val person = output.mgResultData?.aceEntities?.first() as? Person
 
         assertThat(person).isNotNull()
         assertThat(output.errorCode).isNull()
@@ -93,8 +92,7 @@ class ContactConverterTest {
         val emptyDoc =
             Contact(id = "empty_id", namespace = "", name = null, contactPoints = emptyList())
         val output = contactConverter.convert(ContactL0Data(emptyDoc))
-        val result = output.mgResultData?.aceEntities?.first() as? AceMgEntityWrapper.PersonEntity
-        val person = result?.person
+        val person = output.mgResultData?.aceEntities?.first() as? Person
 
         assertThat(person).isNotNull()
         assertThat(person?.fullName).isNull()

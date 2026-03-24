@@ -74,4 +74,11 @@ interface ProducerModule {
     @IntoMap
     @LazyClassKey(ActionParsingProducerInput::class)
     fun bindActionParsingProducer(actionParamExtractorProducer: ActionParsingProducer): Producer
+
+    @Binds
+    @IntoMap
+    @LazyClassKey(GenericMemoryGenerationProducerInput::class)
+    fun bindMemoryGenerationProducer(
+        memoryGenerationProducer: GenericMemoryGenerationProducer
+    ): Producer
 }

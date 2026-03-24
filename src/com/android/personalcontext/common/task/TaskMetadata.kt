@@ -65,11 +65,6 @@ data class TaskMetadata(
         stateChangeHistory.lastOrNull { COMPLETED_STATES.contains(it.state) }?.timestamp
             ?: Instant.EPOCH
 
-    val useLegion: Boolean
-        get() =
-            sessionMetadata.sessionType == SessionType.MEMORY_GENERATION_LEGION ||
-                sessionMetadata.sessionType == SessionType.MEMORY_GENERATION_LEGION_MANUAL
-
     private companion object {
         val SCHEDULED_STATES = setOf(TaskState.IN_QUEUE, TaskState.STARTED)
         val COMPLETED_STATES = setOf(TaskState.COMPLETED, TaskState.SKIPPED)

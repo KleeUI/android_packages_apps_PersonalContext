@@ -196,7 +196,6 @@ data class MemoryDocument(
                 servingState?.let { stateList ->
                     stateList.map { state -> ServingState.valueOf(state) }
                 } ?: listOf(),
-            useLegion = memoryInfo?.useLegion ?: false,
             groupingKey = memoryInfo?.groupingKey ?: "",
             messageGroup =
                 if (memoryInfo != null && memoryInfo.hasMessageGroup()) {

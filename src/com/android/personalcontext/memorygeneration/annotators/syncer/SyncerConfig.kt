@@ -19,11 +19,10 @@ package com.android.personalcontext.memorygeneration.annotators.syncer
 data class SyncerConfig(
     val queryTimeMs: Long,
     val enableMultiRoundCalendarMg: Boolean,
-    val useLegion: Boolean,
     val maxTryCountForMgFatalError: Int,
 ) {
     fun toDebugString(): String =
-        "SyncerConfig(enableMultiRoundCalendarMg=$enableMultiRoundCalendarMg, useLegion=$useLegion)"
+        "SyncerConfig(enableMultiRoundCalendarMg=$enableMultiRoundCalendarMg"
 }
 
 data class L1UpdateSignal(

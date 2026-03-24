@@ -41,7 +41,6 @@ constructor(
         l1MetadataList: List<MemoryMetadata>,
         syncerConfig: SyncerConfig,
     ): DocumentSnapshotDiff {
-        Log.i(TAG, String.format("groupMessages: useLegion: %s", syncerConfig.useLegion))
         Log.i(TAG, String.format("groupMessages: message ids: %s", messages.map { it.id }))
         Log.i(TAG, String.format("groupMessages: l1MetadataList: %s", l1MetadataList))
         // Fulfill the message grouping metadata for the given L1 metadata.

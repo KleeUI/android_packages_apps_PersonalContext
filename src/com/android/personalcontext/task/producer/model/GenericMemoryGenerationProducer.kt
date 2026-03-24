@@ -206,10 +206,8 @@ internal constructor(
     }
 }
 
-data class GenericMemoryGenerationProducerInput(
-    val l0DataList: List<L0Data>,
-    val useLegion: Boolean = false,
-) : LoggableProducerInput {
+data class GenericMemoryGenerationProducerInput(val l0DataList: List<L0Data>) :
+    LoggableProducerInput {
     override fun isLoggedInEvaluation(): Boolean = true
 }
 

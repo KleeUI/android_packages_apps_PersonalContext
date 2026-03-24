@@ -18,7 +18,6 @@ package com.android.personalcontext.common.utils
 
 import com.android.personalcontext.model.proto.MemoryGenerationProto
 import com.android.personalcontext.model.proto.MemoryGenerationProto.MemoryGenerationResponse
-import com.android.personalcontext.storage.appsearch.documents.l1.Person
 import com.android.personalcontext.storage.proto.GenericDatetimeProto.GenericDatetime
 
 /** Data wrapper for MG result data. */
@@ -27,7 +26,7 @@ data class MgResultData(
     var title: String? = null,
     var summary: String? = null,
     var entities: List<MgEntityData>? = null,
-    var aceEntities: List<AceMgEntityWrapper>? = null,
+    var aceEntities: List<Any>? = null,
 ) {
     fun toDebugString(): String =
         """
@@ -89,11 +88,4 @@ data class MgEntityData(
                 containsPii = if (proto.hasContainsPii()) proto.containsPii else null,
             )
     }
-}
-
-/**
- * A sealed class to wrap the various ACE Document types resulting from on-device MemoryGeneration.
- */
-sealed class AceMgEntityWrapper {
-    data class PersonEntity(val person: Person) : AceMgEntityWrapper()
 }

@@ -21,7 +21,6 @@ import com.android.personalcontext.common.document.CachedDocumentManager
 import com.android.personalcontext.common.processor.ProcessorContext
 import com.android.personalcontext.common.task.ResponseCode
 import com.android.personalcontext.common.task.TaskUtils
-import com.android.personalcontext.common.utils.AceMgEntityWrapper
 import com.android.personalcontext.common.utils.MgEntityData
 import com.android.personalcontext.common.utils.MgResultData
 import com.android.personalcontext.common.utils.TimeSource
@@ -128,7 +127,6 @@ object MgResponseUtils {
         }
         memoryInfoBuilder.annotationState = annotationState
         memoryInfoBuilder.addAllStateReasons(stateReasons)
-        memoryInfoBuilder.useLegion = context.taskMetadata.useLegion
 
         if (isL0DataChanged) {
             memoryInfoBuilder.annotationErrorCount = 0
@@ -179,12 +177,8 @@ object MgResponseUtils {
         // 2. Map ACE schemas (Person, etc.) to GenericDocument
         val aceGenericDocs =
             finalMgResultData.aceEntities?.mapNotNull { entity ->
-                val aceEntity =
-                    when (entity) {
-                        is AceMgEntityWrapper.PersonEntity -> entity.person
-                    }
                 try {
-                    GenericDocument.fromDocumentClass(aceEntity)
+                    GenericDocument.fromDocumentClass(entity)
                 } catch (e: Exception) {
                     Log.e(TAG, "Failed to convert ACE entity to GenericDocument", e)
                     null

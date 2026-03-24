@@ -23,10 +23,6 @@ import com.android.personalcontext.storage.config.DataSource
 /** Memory generation related configs. */
 data class MemoryGenerationConfig(
     val enableMemoryGenerationFaLogging: Boolean = false,
-    val useLegionForMessage: Boolean = false,
-    val useLegionForScreenshot: Boolean = false,
-    val useLegionRestricted: Boolean = false,
-    val legionApiKey: String = "",
     val enableObserverTrigger: Boolean = false,
     val enableMgGatingModel: Boolean = true,
     val enableEmailTypeInMgPrompt: Boolean = true,
@@ -52,14 +48,6 @@ data class MemoryGenerationConfig(
             LlmErrorCode.LLM_ERROR_REQUEST_NOT_SAFE.name,
             LlmErrorCode.LLM_ERROR_RESPONSE_NOT_SAFE.name,
             LlmErrorCode.LLM_ERROR_OUTPUT_FILTERED.name,
-        ),
-    val legionBackoffLlmErrorCodes: List<String> =
-        listOf(
-            LlmErrorCode.LLM_ERROR_GRPC_DEADLINE_EXCEEDED.name,
-            LlmErrorCode.LLM_ERROR_GRPC_RESOURCE_EXHAUSTED.name,
-            LlmErrorCode.LLM_ERROR_GRPC_ABORTED.name,
-            LlmErrorCode.LLM_ERROR_GRPC_UNAVAILABLE.name,
-            LlmErrorCode.LLM_ERROR_GRPC_UNKNOWN.name,
         ),
     val enableMultiRoundCalendarMg: Boolean = true,
     val l0DataReadCap: Int = 5000, // Generic L0 data read cap per data source.
