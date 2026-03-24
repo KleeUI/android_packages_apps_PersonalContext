@@ -51,6 +51,7 @@ import com.android.personalcontext.task.database.TaskDatabaseModule
 import com.android.personalcontext.task.document.DocumentManagerModule as TaskDocumentManagerModule
 import com.android.personalcontext.task.logger.TaskLogDispatcherModule
 import com.android.personalcontext.task.processor.factory.ProdProcessorFactoryModule
+import com.android.personalcontext.task.processor.memorygeneration.entitymappers.AceDocumentMapperModule
 import com.android.personalcontext.task.producer.magicactions.ProducerModule as MagicActionsProducerModule
 import com.android.personalcontext.task.producer.memorygeneration.ProducerModule as MemoryGenerationProducerModule
 import com.android.personalcontext.task.producer.model.ProducerModule as ModelProducerModule
@@ -64,6 +65,7 @@ import javax.inject.Singleton
 @Component(
     modules =
         [
+            AceDocumentMapperModule::class,
             AiCoreModule::class,
             AnnotatorAgentModule::class,
             AppSearchGlobalSearchSessionModule::class,

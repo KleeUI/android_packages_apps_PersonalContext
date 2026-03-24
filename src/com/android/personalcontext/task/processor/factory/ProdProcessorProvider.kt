@@ -37,6 +37,7 @@ import com.android.personalcontext.task.processor.magicactions.MagicActionsToken
 import com.android.personalcontext.task.processor.magicactions.MagicActionsTokenParamsProcessor
 import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallProcessor
 import com.android.personalcontext.task.processor.magicrecall.ChatMagicRecallTaskRequest
+import com.android.personalcontext.task.processor.memorygeneration.AceDocumentConverterImpl
 import com.android.personalcontext.task.processor.memorygeneration.ConverterMemoryGenerationProcessor
 import com.android.personalcontext.task.processor.memorygeneration.ConverterMemoryGenerationTaskRequest
 import com.android.personalcontext.task.processor.memorygeneration.GenericMemoryGenerationProcessor
@@ -55,6 +56,7 @@ internal constructor(
     private val preloadModelsRequestsProvider: PreloadModelsRequestsProvider,
     private val magicRecallRetrievalFlow: MagicRecallRetrievalFlow,
     private val memoryGenerationSanitizer: MemoryGenerationSanitizer,
+    private val aceDocumentConverterImpl: AceDocumentConverterImpl,
 ) {
 
     private val chatMagicRecallProcessor: ChatMagicRecallProcessor by lazy {
@@ -86,11 +88,17 @@ internal constructor(
             timeSource,
             memoryGenerationSanitizer,
             MemoryGenerationConfig(),
+            aceDocumentConverterImpl,
         )
     }
 
     private val genericMemoryGenerationProcessor: GenericMemoryGenerationProcessor by lazy {
-        GenericMemoryGenerationProcessor(documentIdGenerator, timeSource, MemoryGenerationConfig())
+        GenericMemoryGenerationProcessor(
+            documentIdGenerator,
+            timeSource,
+            MemoryGenerationConfig(),
+            aceDocumentConverterImpl,
+        )
     }
 
     fun getProcessor(taskRequest: TaskRequest): Pair<IProcessorType, Processor>? {

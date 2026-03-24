@@ -40,6 +40,7 @@ class GenericMemoryGenerationProcessor(
     private val documentIdGenerator: UuidGenerator<String>,
     private val timeSource: TimeSource,
     private val mgConfigReader: MemoryGenerationConfig,
+    private val aceDocumentConverter: AceDocumentConverter,
 ) : StaticTaskProcessor() {
     override val allNodes: List<Node> =
         listOf(
@@ -84,6 +85,7 @@ class GenericMemoryGenerationProcessor(
             modelVersion = mgLlmNodeOutput?.modelVersion,
             l0DataKey = getTaskRequest(context).l0DataKeys.first(),
             mgConfigReader = mgConfigReader,
+            aceDocumentConverter = aceDocumentConverter,
         )
         return GenericMemoryGenerationTaskResponse(
             errorReasons = processorErrors,

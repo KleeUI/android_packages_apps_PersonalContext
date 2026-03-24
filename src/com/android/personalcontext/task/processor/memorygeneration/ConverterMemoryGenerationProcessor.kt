@@ -41,6 +41,7 @@ class ConverterMemoryGenerationProcessor(
     private val timeSource: TimeSource,
     private val memoryGenerationSanitizer: MemoryGenerationSanitizer,
     private val mgConfigReader: MemoryGenerationConfig,
+    private val aceDocumentConverter: AceDocumentConverter,
 ) : StaticTaskProcessor() {
 
     override val allNodes: List<Node> =
@@ -111,6 +112,7 @@ class ConverterMemoryGenerationProcessor(
             timeSource,
             l0DataKey = getTaskRequest(context).l0DataKeys.first(),
             mgConfigReader = mgConfigReader,
+            aceDocumentConverter = aceDocumentConverter,
         )
 
         return ConverterMemoryGenerationTaskResponse(

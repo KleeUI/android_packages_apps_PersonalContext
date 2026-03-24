@@ -58,6 +58,7 @@ object MgResponseUtils {
         modelVersion: String? = null,
         l0DataKey: L0DataKey,
         mgConfigReader: MemoryGenerationConfig,
+        aceDocumentConverter: AceDocumentConverter,
     ) {
         val l0DataList = getL0DataList(context)
         if (l0DataList.isEmpty()) {
@@ -173,6 +174,13 @@ object MgResponseUtils {
         val legacyEntityDataList =
             finalMgResultData.entities?.map { it.toMemoryEntityData(UUID.randomUUID().toString()) }
                 ?: emptyList()
+
+        finalMgResultData.entities?.let { mgEntities ->
+            val aceEntitiesFromMgEntities =
+                aceDocumentConverter.convertMgEntitiesToAceDocuments(mgEntities)
+            finalMgResultData.aceEntities =
+                (finalMgResultData.aceEntities ?: emptyList()) + aceEntitiesFromMgEntities
+        }
 
         // 2. Map ACE schemas (Person, etc.) to GenericDocument
         val aceGenericDocs =
