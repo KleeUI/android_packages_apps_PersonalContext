@@ -96,6 +96,7 @@ android_library {
 
     static_libs: [
         "PersonalContextProtoLib",
+        "com_android_personalcontext_flags_lib",
         "aicore-lib",
         "androidx.annotation_annotation",
         "androidx.appcompat_appcompat",
@@ -119,6 +120,10 @@ android_library {
         "androidx.appsearch_appsearch-compiler-plugin",
         "androidx.room_room-compiler-plugin",
         "dagger2-compiler",
+    ],
+
+    flags_packages: [
+        "com_android_personalcontext_flags",
     ],
 
     kotlincflags: ["-Xjvm-default=all"],

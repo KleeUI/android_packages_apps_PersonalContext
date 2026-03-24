@@ -20,12 +20,21 @@ plugins {
     id("com.google.protobuf")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.kapt")
+    id("soong-aconfig-plugin")
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.ksp)
 }
 
 val androidTop = extra["ANDROID_TOP"].toString()
 val projectDir = "$androidTop/packages/apps/PersonalContext"
+
+aconfig {
+    aconfigDeclaration {
+        packageName = "com.android.personalcontext"
+        container = "product"
+        srcs = fileTree("$projectDir/aconfig") { include("*.aconfig") }
+    }
+}
 
 android {
     namespace = "com.android.personalcontext"

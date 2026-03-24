@@ -1,0 +1,9 @@
+package: "com.android.personalcontext"
+container: "product"
+
+flag {
+    name: "enable_osi"
+    namespace: "personal_context"
+    description: "Master flag for enabling / disabling OSI features."
+    bug: "479575027"
+}
