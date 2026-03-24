@@ -222,6 +222,39 @@ android_app {
     ],
 }
 
+// PCC Debug Target: Same as Debug, but explicitly enables the PCC sandbox.
+android_app {
+    name: "PersonalContextDebugPcc",
+    defaults: ["PersonalContext_defaults"],
+    overrides: ["PersonalContext"],
+    manifest: "src/com/android/personalcontext/app/debug/AndroidManifest.xml",
+    additional_manifests: ["AndroidManifest.xml"],
+    srcs: [
+        "src/com/android/personalcontext/app/debug/**/*.java",
+        "src/com/android/personalcontext/app/debug/**/*.kt",
+    ],
+    asset_dirs: ["src/main/assets"],
+    resource_dirs: ["overlay/res"],
+    static_libs: [
+        "PersonalContextLib",
+        "androidx.appcompat_appcompat",
+        "androidx.activity_activity-compose",
+        "androidx.compose.material3_material3",
+        "androidx.compose.runtime_runtime",
+        "dagger2",
+        "icing-java-proto-lite",
+        "jsr330",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.ui_ui",
+        "androidx.lifecycle_lifecycle-viewmodel-compose",
+    ],
+    libs: [
+        "framework-appsearch.stubs.system",
+    ],
+    aaptflags: ["--auto-add-overlay"],
+}
+
 // Evaluation Target
 android_app {
     name: "PersonalContextEval",
