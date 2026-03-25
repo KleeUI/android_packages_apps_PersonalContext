@@ -33,9 +33,6 @@ import com.android.personalcontext.understander.helper.InsightCollectionUtils.to
 import com.android.personalcontext.understander.helper.toChatNotificationMessages
 import java.util.concurrent.Executor
 import javax.inject.Inject
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 
 class NotificationUnderstanderService : ContextUnderstanderService() {
@@ -58,49 +55,42 @@ class NotificationUnderstanderService : ContextUnderstanderService() {
     override fun onUnderstand(hints: List<PublishedContextHint>): List<ContextInsight> {
         Log.i(TAG, "Notification onUnderstand: ${hints.size}")
 
-        return runBlocking {
-            val deferredOutputInsights: MutableList<Deferred<List<ContextInsight>>> =
-                mutableListOf<Deferred<List<ContextInsight>>>()
-            val hint = hints.firstOrNull()
-            if (hint == null) {
-                Log.e(TAG, "Empty hints")
-                return@runBlocking emptyList()
-            }
-            val notificationHint = hint.contextHint as NotificationHint
-            val event = notificationHint.notificationEvent
-            if (event !is NotificationEnqueuedEvent) {
-                Log.i(TAG, "Unsupported event type")
-                return@runBlocking emptyList()
-            }
-
-            val sbn = event.statusBarNotification
-            val chatNotificationMessages =
-                runCatching { sbn.toChatNotificationMessages() }
-                    .getOrElse {
-                        Log.w(
-                            TAG,
-                            "Failed to convert SBN to ChatNotificationMessages due to: ${it.message}",
-                        )
-                        return@runBlocking emptyList()
-                    }
-            Log.i(TAG, "chatNotificationMessages=$chatNotificationMessages")
-
-            val notificationSuggestionRequest =
-                NotificationSuggestionRequest.newBuilder()
-                    .setChatNotificationMessages(chatNotificationMessages)
-                    .build()
-            val deferredNotificationSuggestionResponse: Deferred<List<ContextInsight>> = async {
-                notificationHandler
-                    .handleRequest(notificationSuggestionRequest)
-                    .toContextInsights(hint)
-            }
-            deferredOutputInsights.add(deferredNotificationSuggestionResponse)
-
-            val outputInsights: List<ContextInsight> = deferredOutputInsights.awaitAll().flatten()
-            Log.i(TAG, "Posting ${outputInsights.size} insights: $outputInsights")
-            val insightCollection = outputInsights.toInsightCollectionOrNull()
-            return@runBlocking listOfNotNull(insightCollection)
+        val hint =
+            hints.firstOrNull()
+                ?: run {
+                    Log.e(TAG, "Empty hints")
+                    return emptyList()
+                }
+        val notificationHint = hint.contextHint as NotificationHint
+        val event = notificationHint.notificationEvent
+        if (event !is NotificationEnqueuedEvent) {
+            Log.i(TAG, "Unsupported event type")
+            return emptyList()
         }
+
+        val sbn = event.statusBarNotification
+        val chatNotificationMessages =
+            runCatching { sbn.toChatNotificationMessages() }
+                .getOrElse {
+                    Log.w(
+                        TAG,
+                        "Failed to convert SBN to ChatNotificationMessages due to: ${it.message}",
+                    )
+                    return emptyList()
+                }
+        Log.i(TAG, "chatNotificationMessages=$chatNotificationMessages")
+
+        val notificationSuggestionRequest =
+            NotificationSuggestionRequest.newBuilder()
+                .setChatNotificationMessages(chatNotificationMessages)
+                .build()
+        val outputInsights = runBlocking {
+            notificationHandler.handleRequest(notificationSuggestionRequest).toContextInsights(hint)
+        }
+
+        Log.i(TAG, "Posting ${outputInsights.size} insights: $outputInsights")
+        val insightCollection = outputInsights.toInsightCollectionOrNull()
+        return listOfNotNull(insightCollection)
     }
 
     fun NotificationSuggestionResponse.toContextInsights(
