@@ -34,6 +34,7 @@ private const val TAG = "PersonMapper"
 /** Mapper for creating Person documents. */
 object PersonMapper : AceDocumentMapper<Person> {
     override fun map(
+        summary: String,
         entities: List<MgEntityData>,
         documentIdGenerator: UuidGenerator<String>,
     ): Person {
@@ -155,6 +156,7 @@ object PersonMapper : AceDocumentMapper<Person> {
         return Person(
             id = documentIdGenerator.randomUUID(),
             namespace = Constants.PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME,
+            summary = summary,
             fullName = fullName,
             email = email,
             phoneNumber = phoneNumber,
