@@ -52,23 +52,24 @@ class ContextMenuRequestHandler @Inject internal constructor(private val taskMan
                 coroutineContext = currentCoroutineContext(),
             )
 
-        val contextMenuMagicActionsSession =
-            taskManager.submitTask(
-                contextMenuSessionView.sessionId,
-                CONTEXT_MENU_MAGIC_ACTIONS_TOKEN_INTENT_TASK_NAME,
-                onTaskCreate = { _ ->
-                    MagicActionsTokenIntentTaskRequest(
-                        MagicActionsRequestInput(
-                            actionClassificationRequest =
-                                ActionClassificationRequest.newBuilder()
-                                    .setTextSelectionData(request.toTextSelection())
-                                    .build(),
-                            actionGenerationCap = MAX_MAGIC_ACTIONS_GENERATION_COUNT,
-                            surface = Surface.CONTEXT_MENU,
-                        )
+        taskManager.submitTask(
+            contextMenuSessionView.sessionId,
+            CONTEXT_MENU_MAGIC_ACTIONS_TOKEN_INTENT_TASK_NAME,
+            onTaskCreate = { _ ->
+                MagicActionsTokenIntentTaskRequest(
+                    MagicActionsRequestInput(
+                        actionClassificationRequest =
+                            ActionClassificationRequest.newBuilder()
+                                .setTextSelectionData(request.toTextSelection())
+                                .build(),
+                        actionGenerationCap = MAX_MAGIC_ACTIONS_GENERATION_COUNT,
+                        trampolineActivitySessionId = contextMenuSessionView.sessionId,
+                        showShortTitle = true,
+                        surface = Surface.CONTEXT_MENU,
                     )
-                },
-            )
+                )
+            },
+        )
 
         taskManager.submitTask(
             contextMenuSessionView.sessionId,
@@ -106,8 +107,8 @@ class ContextMenuRequestHandler @Inject internal constructor(private val taskMan
             },
         )
 
-        // Using a Trampoline activity, we can return the INTENT task and capture the PARAM task at
-        // a later time for optimization.
+        // TODO: Using a Trampoline activity, we can return the INTENT task and capture the PARAM
+        // task at a later time for optimization.
         val contextMenuMagicActionsTokenParamTaskResponse =
             contextMenuSessionView
                 .waitUntilTaskResponseOccurred(
@@ -115,6 +116,10 @@ class ContextMenuRequestHandler @Inject internal constructor(private val taskMan
                 )
                 ?.let { TaskUtils.cast<MagicActionsTaskResponse>(it) }
 
+        Log.d(
+            TAG,
+            "contextMenuMagicActionsTokenParamTaskResponse: $contextMenuMagicActionsTokenParamTaskResponse",
+        )
         return ContextMenuSuggestionResponse(
             magicActionSuggestion = listOfNotNull(contextMenuMagicActionsTokenParamTaskResponse)
         )

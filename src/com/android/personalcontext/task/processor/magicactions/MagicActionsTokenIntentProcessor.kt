@@ -16,6 +16,7 @@
 
 package com.android.personalcontext.task.processor.magicactions
 
+import android.util.Log
 import com.android.personalcontext.common.document.CachedDocumentManager
 import com.android.personalcontext.common.processor.Node
 import com.android.personalcontext.common.processor.ProcessorContext
@@ -55,9 +56,14 @@ class MagicActionsTokenIntentProcessor : StaticTaskProcessor() {
                 MagicActionsProcessorNodes.MAGIC_ACTIONS_PARSER_PROCESSOR_NODE_NAME,
                 context,
             )
+        Log.e(TAG, "actionParsingOutput: $actionParsingOutput")
         return MagicActionsTaskResponse(
             actionParsingOutput ?: ActionParsingProducerOutput(listOf()),
             ActionTaskDetails(),
         )
+    }
+
+    private companion object {
+        const val TAG = "MagicActionsTokenIntentProcessor"
     }
 }

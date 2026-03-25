@@ -73,6 +73,14 @@
             </intent-filter>
         </service>
 
+        <activity
+            android:name=".magicactions.MagicActionsTrampolineActivity"
+            android:enableOnBackInvokedCallback="false"
+            android:noHistory="true"
+            android:excludeFromRecents="true"
+            android:exported="false"> <!-- android:theme="@style/transparentTheme" -->
+        </activity>
+
         <!-- Don't initialise WorkManager by default at startup -->
         <provider
             android:name="androidx.startup.InitializationProvider"

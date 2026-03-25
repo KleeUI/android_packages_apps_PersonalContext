@@ -30,9 +30,6 @@ import com.android.personalcontext.requesthandler.ContextMenuRequestHandler
 import com.android.personalcontext.understander.helper.InsightCollectionUtils.toInsightCollectionOrNull
 import java.util.concurrent.Executor
 import javax.inject.Inject
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 
 class ContextMenuUnderstanderService : ContextUnderstanderService() {
@@ -50,33 +47,26 @@ class ContextMenuUnderstanderService : ContextUnderstanderService() {
         Log.i(TAG, "ContextMenu onUnderstand: ${hints.size}")
 
         return runBlocking {
-            val deferredOutputInsights: MutableList<Deferred<List<ContextInsight>>> =
-                mutableListOf()
-            for (hint in hints) {
-                val textClassificationHint = hint.contextHint as TextClassificationHint
-                val request = textClassificationHint.textClassificationRequest
-                Log.i(TAG, "onUnderstand: context menu request: $request")
+            val hint = hints.firstOrNull() ?: return@runBlocking emptyList()
+            val textClassificationHint = hint.contextHint as TextClassificationHint
+            val request = textClassificationHint.textClassificationRequest
+            Log.i(TAG, "onUnderstand: context menu request: $request")
 
-                val contextMenuRequestBuilder = ContextMenuSuggestionRequest.newBuilder()
-                contextMenuRequestBuilder.text = request.text.toString()
-                contextMenuRequestBuilder.packageName = request.callingPackageName ?: ""
-                contextMenuRequestBuilder.startIndex = request.startIndex
-                contextMenuRequestBuilder.endIndex = request.endIndex
+            val contextMenuRequestBuilder = ContextMenuSuggestionRequest.newBuilder()
+            contextMenuRequestBuilder.text = request.text.toString()
+            contextMenuRequestBuilder.packageName = request.callingPackageName ?: ""
+            contextMenuRequestBuilder.startIndex = request.startIndex
+            contextMenuRequestBuilder.endIndex = request.endIndex
 
-                val deferredContextMenuSuggestionResponse: Deferred<List<ContextInsight>> = async {
-                    contextMenuHandler
-                        .handleRequest(request = contextMenuRequestBuilder.build())
-                        .magicActionSuggestion
-                        ?.flatMap {
-                            it.toActionableInsights(this@ContextMenuUnderstanderService, hint)
-                        } ?: emptyList()
-                }
-                deferredOutputInsights.add(deferredContextMenuSuggestionResponse)
-            }
+            val response =
+                contextMenuHandler.handleRequest(request = contextMenuRequestBuilder.build())
+            val outputInsights =
+                response.magicActionSuggestion?.flatMap {
+                    it.toActionableInsights(this@ContextMenuUnderstanderService, hint)
+                } ?: emptyList()
 
-            val outputInsights: List<ContextInsight> = deferredOutputInsights.awaitAll().flatten()
-            Log.i(TAG, "Posting insights to understood: $outputInsights")
             val insightCollection = outputInsights.toInsightCollectionOrNull()
+            Log.i(TAG, "Posting insights=$insightCollection")
             return@runBlocking listOfNotNull(insightCollection)
         }
     }
