@@ -299,7 +299,7 @@ internal constructor(
     }
 
     /**
-     * Deletes MemoryDocuments and their associated ACE documents based on a specific generationTag.
+     * Deletes MemoryDocuments and their associated documents based on a specific generationTag.
      *
      * @param generationTag The tag to filter MemoryDocuments by.
      */
@@ -319,42 +319,63 @@ internal constructor(
         val searchSpec =
             SearchSpec.Builder()
                 .addFilterNamespaces(MemoryDocument.NAMESPACE)
-                .addProjection(MemoryDocument.SCHEMA_NAME, listOf("id"))
+                .addProjection(
+                    MemoryDocument.SCHEMA_NAME,
+                    listOf("id", MemoryDocument.ENTITY_IDS_FIELD),
+                )
                 .setVerbatimSearchEnabled(true)
                 .build()
 
-        val searchResults = appSearchSession.search(query, searchSpec)
-
         val memoryIdsToDelete = mutableListOf<String>()
+        val entityIdsToDelete = mutableSetOf<String>()
 
-        var page: List<SearchResult>
-        searchResults.use { results ->
-            do {
-                try {
-                    page = results.nextPageAsync.await()
+        try {
+            appSearchSession.search(query, searchSpec).use { searchResults ->
+                var page = searchResults.nextPageAsync.await()
+                while (page.isNotEmpty()) {
                     for (result in page) {
-                        memoryIdsToDelete.add(result.genericDocument.id)
+                        val doc = result.genericDocument
+                        memoryIdsToDelete.add(doc.id)
+                        // Collect all entity IDs directly from the search result
+                        doc.getPropertyStringArray(MemoryDocument.ENTITY_IDS_FIELD)?.let {
+                            entityIdsToDelete.addAll(it)
+                        }
                     }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error searching for documents to delete", e)
-                    return
+                    page = searchResults.nextPageAsync.await()
                 }
-            } while (page.isNotEmpty())
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error searching for documents to delete", e)
+            return
         }
 
-        if (memoryIdsToDelete.isNotEmpty()) {
-            Log.i(
-                TAG,
-                "Found ${memoryIdsToDelete.size} memories to delete with tag: $generationTag",
-            )
-            deleteMemory(memoryIdsToDelete)
-            Log.i(
-                TAG,
-                "Finished deleting memories and associated entities with tag: $generationTag",
-            )
-        } else {
-            Log.i(TAG, "No memories found with memoryGenerationTag: $generationTag")
+        if (memoryIdsToDelete.isEmpty()) {
+            Log.w(TAG, "No memories found with memoryGenerationTag: $generationTag")
+            return
         }
+
+        Log.i(TAG, "Found ${memoryIdsToDelete.size} memories to delete with tag: $generationTag")
+
+        // 1. Delete the MemoryDocuments
+        AppSearchUtils.deleteByIds(appSearchSession, MemoryDocument.NAMESPACE, memoryIdsToDelete)
+
+        // 2. Delete all associated entities (both MemoryEntity and ACE documents)
+        if (entityIdsToDelete.isNotEmpty()) {
+            val entityIdList = entityIdsToDelete.toList()
+            // MemoryEntityDocuments
+            deleteEntityByEntityIDs(entityIdList)
+            // AceEntityDocuments
+            AppSearchUtils.deleteByIds(
+                appSearchSession,
+                Constants.PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME,
+                entityIdList,
+            )
+        }
+
+        Log.i(
+            TAG,
+            "Finished deleting ${memoryIdsToDelete.size} memories and ${entityIdsToDelete.size} associated entities with tag: $generationTag",
+        )
     }
 
     private suspend inline fun <reified T> getByIdsTypedWithTrace(

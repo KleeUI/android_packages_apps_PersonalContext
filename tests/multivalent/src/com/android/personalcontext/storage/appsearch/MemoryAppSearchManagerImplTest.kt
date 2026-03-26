@@ -143,24 +143,17 @@ class MemoryAppSearchManagerImplTest {
             .thenReturn(Futures.immediateFuture(ImmutableList.of(result3)))
             .thenReturn(Futures.immediateFuture(ImmutableList.of()))
 
-        // Mock getByIdsTyped for deleteMemory so it can successfully extract the entityIds
-        val batchResult =
-            AppSearchBatchResult.Builder<String, GenericDocument>()
-                .setSuccess("mem1", doc1)
-                .setSuccess("mem2", doc2)
-                .setSuccess("mem3", doc3)
-                .build()
-
-        whenever(mockAppSearchSession.getByDocumentIdAsync(any<GetByDocumentIdRequest>()))
-            .thenReturn(Futures.immediateFuture(batchResult))
-
         memoryAppSearchManager.deleteMemoryByGenerationTag(testTag)
 
         // Verify search was called correctly
         verify(mockAppSearchSession).search(eq(query), searchSpecCaptor.capture())
         val spec = searchSpecCaptor.firstValue
         assertThat(spec.filterNamespaces).containsExactly(MemoryDocument.NAMESPACE)
-        assertThat(spec.getProjections()).containsExactly(MemoryDocument.SCHEMA_NAME, listOf("id"))
+        assertThat(spec.getProjections())
+            .containsExactly(
+                MemoryDocument.SCHEMA_NAME,
+                listOf("id", MemoryDocument.ENTITY_IDS_FIELD),
+            )
         assertThat(spec.isVerbatimSearchEnabled).isTrue()
 
         // Verify deleteMemory calls (MemoryDocuments + bridged entities)
