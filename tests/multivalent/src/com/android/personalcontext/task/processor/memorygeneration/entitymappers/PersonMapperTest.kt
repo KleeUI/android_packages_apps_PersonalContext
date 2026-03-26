@@ -38,7 +38,7 @@ class PersonMapperTest {
 
     @Test
     fun map_emptyEntities_returnsPersonWithNulls() {
-        val person = mapper.map(emptyList(), documentIdGenerator)
+        val person = mapper.map("", emptyList(), documentIdGenerator)
 
         assertThat(person).isNotNull()
         assertThat(person.id).isEqualTo(PERSON_ID)
@@ -99,12 +99,13 @@ class PersonMapperTest {
                 ),
             )
 
-        val person = mapper.map(entities, documentIdGenerator)
+        val person = mapper.map("Jane Smith", entities, documentIdGenerator)
 
         assertThat(person).isNotNull()
         assertThat(person.id).isEqualTo(PERSON_ID)
         assertThat(person.namespace).isEqualTo(Constants.PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME)
         assertThat(person.fullName).isEqualTo("Jane Smith")
+        assertThat(person.summary).isEqualTo("Jane Smith")
 
         assertThat(person.email).isNotNull()
         assertThat(person.email?.emailAddress).isEqualTo("jane.smith@example.com")
@@ -144,7 +145,7 @@ class PersonMapperTest {
                     entityTag = "tag",
                 ),
             )
-        val person = mapper.map(entities, documentIdGenerator)
+        val person = mapper.map("", entities, documentIdGenerator)
         assertThat(person.email?.emailAddress).isEqualTo("first@example.com")
     }
 
@@ -163,7 +164,7 @@ class PersonMapperTest {
                     entityTag = "tag",
                 ),
             )
-        val person = mapper.map(entities, documentIdGenerator)
+        val person = mapper.map("", entities, documentIdGenerator)
         assertThat(person.phoneNumber?.phoneNumber).isEqualTo("111-2222")
     }
 
@@ -182,7 +183,7 @@ class PersonMapperTest {
                     entityTag = "tag",
                 ),
             )
-        val person = mapper.map(entities, documentIdGenerator)
+        val person = mapper.map("", entities, documentIdGenerator)
         assertThat(person.address).hasSize(2)
         assertThat(person.address.map { it.formattedAddress }).containsExactly("Addr 1", "Addr 2")
     }
@@ -197,7 +198,7 @@ class PersonMapperTest {
                     entityTag = "tag",
                 )
             )
-        val person = mapper.map(entities, documentIdGenerator)
+        val person = mapper.map("", entities, documentIdGenerator)
         assertThat(person.birthday).isNull()
     }
 
@@ -216,7 +217,7 @@ class PersonMapperTest {
                     entityTag = "tag",
                 ),
             )
-        val person = mapper.map(entities, documentIdGenerator)
+        val person = mapper.map("", entities, documentIdGenerator)
         assertThat(person.fullName).isEqualTo("Only Name")
         // No fields should be populated from EVENT_NAME
     }

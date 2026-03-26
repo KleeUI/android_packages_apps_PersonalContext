@@ -25,5 +25,9 @@ import com.android.personalcontext.common.uuidgenerator.UuidGenerator
  */
 interface AceDocumentMapper<out T : Any> {
     /** Maps the list of MgEntityData to the document type T. */
-    fun map(entities: List<MgEntityData>, documentIdGenerator: UuidGenerator<String>): T?
+    fun map(
+        summary: String,
+        entities: List<MgEntityData>,
+        documentIdGenerator: UuidGenerator<String>,
+    ): T?
 }

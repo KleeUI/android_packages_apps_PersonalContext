@@ -28,7 +28,7 @@ import javax.inject.Provider
 import javax.inject.Singleton
 
 interface AceDocumentConverter {
-    fun convertMgEntitiesToAceDocuments(mgEntities: List<MgEntityData>): List<Any>
+    fun convertMgEntitiesToAceDocuments(summary: String, mgEntities: List<MgEntityData>): List<Any>
 }
 
 /**
@@ -41,7 +41,10 @@ constructor(
     private val mappers: Map<MapperType, @JvmSuppressWildcards Provider<AceDocumentMapper<Any>>>,
     private val documentIdGenerator: UuidGenerator<String>,
 ) : AceDocumentConverter {
-    override fun convertMgEntitiesToAceDocuments(mgEntities: List<MgEntityData>): List<Any> {
+    override fun convertMgEntitiesToAceDocuments(
+        summary: String,
+        mgEntities: List<MgEntityData>,
+    ): List<Any> {
         if (mgEntities.isEmpty()) return emptyList()
 
         val entitiesByTag = mgEntities.groupBy { it.entityTag }
@@ -66,11 +69,11 @@ constructor(
             if (mapperProvider != null) {
                 val mapper = mapperProvider.get()
                 try {
-                    mapper.map(entitiesInGroup, documentIdGenerator)?.let { document ->
+                    mapper.map(summary, entitiesInGroup, documentIdGenerator)?.let { document ->
                         aceDocuments.add(document)
                         Log.d(
                             TAG,
-                            "Successfully mapped entities for tag: $tag to ${document::class.simpleName}",
+                            "Successfully mapped entities for tag: $tag to ${document::class.simpleName}. Document: $document",
                         )
                     }
                         ?: Log.w(
@@ -98,6 +101,11 @@ constructor(
             }
         ) {
             return MapperType.PERSON
+        }
+        if (
+            entityTypes.any { it.name.startsWith("RESERVATION_") || it.name.startsWith("HOTEL_") }
+        ) {
+            return MapperType.RESERVATION
         }
         return null
     }

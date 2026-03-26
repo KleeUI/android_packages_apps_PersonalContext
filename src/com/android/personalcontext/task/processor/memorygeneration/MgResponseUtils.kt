@@ -177,7 +177,10 @@ object MgResponseUtils {
 
         finalMgResultData.entities?.let { mgEntities ->
             val aceEntitiesFromMgEntities =
-                aceDocumentConverter.convertMgEntitiesToAceDocuments(mgEntities)
+                aceDocumentConverter.convertMgEntitiesToAceDocuments(
+                    summary = finalMgResultData.summary ?: "",
+                    mgEntities = mgEntities,
+                )
             finalMgResultData.aceEntities =
                 (finalMgResultData.aceEntities ?: emptyList()) + aceEntitiesFromMgEntities
         }

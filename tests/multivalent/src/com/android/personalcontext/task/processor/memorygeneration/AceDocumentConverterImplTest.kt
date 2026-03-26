@@ -40,7 +40,7 @@ class AceDocumentConverterImplTest {
 
     @Test
     fun convertMgEntitiesToAceDocuments_emptyList_returnsEmpty() {
-        val result = converter.convertMgEntitiesToAceDocuments(emptyList())
+        val result = converter.convertMgEntitiesToAceDocuments("", emptyList())
 
         assertThat(result).isEmpty()
     }
@@ -49,7 +49,7 @@ class AceDocumentConverterImplTest {
     fun convertMgEntitiesToAceDocuments_noSuitableMapper_returnsEmpty() {
         val entities = listOf(MgEntityData("UNKNOWN_TYPE", "some value", entityTag = "tag1"))
 
-        val result = converter.convertMgEntitiesToAceDocuments(entities)
+        val result = converter.convertMgEntitiesToAceDocuments("", entities)
 
         assertThat(result).isEmpty()
     }
@@ -58,7 +58,7 @@ class AceDocumentConverterImplTest {
     fun convertMgEntitiesToAceDocuments_blankTag_isSkipped() {
         val entities = listOf(MgEntityData("PERSON_NAME", "Test User", entityTag = "  "))
 
-        val result = converter.convertMgEntitiesToAceDocuments(entities)
+        val result = converter.convertMgEntitiesToAceDocuments("", entities)
 
         assertThat(result).isEmpty()
     }
@@ -67,9 +67,14 @@ class AceDocumentConverterImplTest {
     fun convertMgEntitiesToAceDocuments_personEntities_usesPersonMapper() {
         val entities = listOf(MgEntityData("PERSON_NAME", "Test User", entityTag = "p1"))
         val expectedPerson =
-            Person(id = PERSON_ID, namespace = "ANDROID_CONTEXT_ENGINE", fullName = "Test User")
+            Person(
+                id = PERSON_ID,
+                namespace = "ANDROID_CONTEXT_ENGINE",
+                fullName = "Test User",
+                summary = "Test User",
+            )
 
-        val result = converter.convertMgEntitiesToAceDocuments(entities)
+        val result = converter.convertMgEntitiesToAceDocuments("Test User", entities)
 
         assertThat(result).containsExactly(expectedPerson)
     }

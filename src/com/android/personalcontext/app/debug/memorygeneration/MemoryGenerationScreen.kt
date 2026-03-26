@@ -124,9 +124,9 @@ fun AnnotatorOverallUi(state: MgUiState, viewModel: MemoryGenerationViewModel) {
             OutlinedButton(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                 colors = ButtonDefaults.buttonColors(),
-                onClick = { viewModel.processAll(listOf(DataSource.CONTACT)) },
+                onClick = { viewModel.processAll(listOf(DataSource.CONTACT, DataSource.MESSAGE)) },
             ) {
-                Text(text = "Process contacts")
+                Text(text = "Process all")
             }
         }
     }
