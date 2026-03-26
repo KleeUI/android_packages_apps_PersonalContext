@@ -82,7 +82,7 @@ class ProcessorUtilsTest {
                 requiredSignals =
                     listOf(MemoryGenerationConstants.LOAD_L0_DATA_DOCUMENT_COMPLETION),
                 buildInput = { context ->
-                    GenericMemoryGenerationProducerInput(l0DataList = listOf(), useLegion = false)
+                    GenericMemoryGenerationProducerInput(l0DataList = listOf())
                 },
             )
         val validationResultGenericUnsafe =
@@ -137,7 +137,7 @@ class ProcessorUtilsTest {
                 requiredSignals =
                     listOf(MemoryGenerationConstants.LOAD_L0_DATA_DOCUMENT_COMPLETION),
                 buildInput = { context ->
-                    GenericMemoryGenerationProducerInput(l0DataList = listOf(), useLegion = false)
+                    GenericMemoryGenerationProducerInput(l0DataList = listOf())
                 },
             )
         val validationResult =
@@ -170,7 +170,7 @@ class ProcessorUtilsTest {
                 requiredSignals =
                     listOf(MemoryGenerationConstants.LOAD_L0_DATA_DOCUMENT_COMPLETION),
                 buildInput = { context ->
-                    GenericMemoryGenerationProducerInput(l0DataList = listOf(), useLegion = false)
+                    GenericMemoryGenerationProducerInput(l0DataList = listOf())
                 },
             )
         val validationResult =

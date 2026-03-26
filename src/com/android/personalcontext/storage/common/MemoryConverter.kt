@@ -116,9 +116,9 @@ object MemoryConverter {
 
         val builder =
             GenericDocument.Builder<GenericDocument.Builder<*>>(
-                entity.id.ifEmpty { UUID.randomUUID().toString() },
-                MemoryDocument.NAMESPACE,
-                "MemoryEntityDocument", // Legacy generic schema type for fallback entities
+                /* namespace = */ MemoryDocument.NAMESPACE,
+                /* id = */ entity.id.ifEmpty { UUID.randomUUID().toString() },
+                /* schemaType = */ "MemoryEntityDocument",
             )
 
         entity.sourceNamespace?.let { builder.setPropertyString("sourceNamespace", it) }

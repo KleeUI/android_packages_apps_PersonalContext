@@ -52,28 +52,29 @@ class ContextMenuRequestHandler @Inject internal constructor(private val taskMan
                 coroutineContext = currentCoroutineContext(),
             )
 
-        val contextMenuMagicActionsSession =
-            taskManager.submitTask(
-                contextMenuSessionView.sessionId,
-                CONTEXT_MENU_MAGIC_ACTIONS_TOKEN_INTENT_TASK_NAME,
-                onTaskCreate = { _ ->
-                    MagicActionsTokenIntentTaskRequest(
-                        MagicActionsRequestInput(
-                            actionClassificationRequest =
-                                ActionClassificationRequest.newBuilder()
-                                    .setTextSelectionData(request.toTextSelection())
-                                    .build(),
-                            actionGenerationCap = MAX_MAGIC_ACTIONS_GENERATION_COUNT,
-                            surface = Surface.CONTEXT_MENU,
-                        )
+        taskManager.submitTask(
+            contextMenuSessionView.sessionId,
+            CONTEXT_MENU_MAGIC_ACTIONS_TOKEN_INTENT_TASK_NAME,
+            onTaskCreate = { _ ->
+                MagicActionsTokenIntentTaskRequest(
+                    MagicActionsRequestInput(
+                        actionClassificationRequest =
+                            ActionClassificationRequest.newBuilder()
+                                .setTextSelectionData(request.toTextSelection())
+                                .build(),
+                        actionGenerationCap = MAX_MAGIC_ACTIONS_GENERATION_COUNT,
+                        trampolineActivitySessionId = contextMenuSessionView.sessionId,
+                        showShortTitle = true,
+                        surface = Surface.CONTEXT_MENU,
                     )
-                },
-            )
+                )
+            },
+        )
 
         taskManager.submitTask(
             contextMenuSessionView.sessionId,
             CONTEXT_MENU_MAGIC_ACTIONS_TOKEN_PARAM_TASK_NAME,
-            requiredEvents = setOf(CONTEXT_MENU_MAGIC_ACTIONS_TOKEN_PARAM_TASK_COMPLETE_EVENT_KEY),
+            requiredEvents = setOf(CONTEXT_MENU_MAGIC_ACTIONS_TOKEN_INTENT_TASK_COMPLETE_EVENT_KEY),
             onTaskCreate = { sessionResults ->
                 val actions: List<ActionData> =
                     sessionResults
@@ -106,15 +107,21 @@ class ContextMenuRequestHandler @Inject internal constructor(private val taskMan
             },
         )
 
-        val contextMenuMagicActionsTokenIntentTaskResponse =
+        // TODO: Using a Trampoline activity, we can return the INTENT task and capture the PARAM
+        // task at a later time for optimization.
+        val contextMenuMagicActionsTokenParamTaskResponse =
             contextMenuSessionView
                 .waitUntilTaskResponseOccurred(
                     CONTEXT_MENU_MAGIC_ACTIONS_TOKEN_PARAM_TASK_COMPLETE_EVENT_KEY
                 )
                 ?.let { TaskUtils.cast<MagicActionsTaskResponse>(it) }
 
+        Log.d(
+            TAG,
+            "contextMenuMagicActionsTokenParamTaskResponse: $contextMenuMagicActionsTokenParamTaskResponse",
+        )
         return ContextMenuSuggestionResponse(
-            magicActionSuggestion = listOfNotNull(contextMenuMagicActionsTokenIntentTaskResponse)
+            magicActionSuggestion = listOfNotNull(contextMenuMagicActionsTokenParamTaskResponse)
         )
     }
 
@@ -142,6 +149,10 @@ class ContextMenuRequestHandler @Inject internal constructor(private val taskMan
             TaskName("ContextMenuMagicActionsTokenIntentTask")
         val CONTEXT_MENU_MAGIC_ACTIONS_TOKEN_PARAM_TASK_NAME =
             TaskName("ContextMenuMagicActionsTokenParamTask")
+        val CONTEXT_MENU_MAGIC_ACTIONS_TOKEN_INTENT_TASK_COMPLETE_EVENT_KEY =
+            SessionEventKey.SessionTaskCompleteEventKey(
+                taskName = CONTEXT_MENU_MAGIC_ACTIONS_TOKEN_INTENT_TASK_NAME
+            )
         val CONTEXT_MENU_MAGIC_ACTIONS_TOKEN_PARAM_TASK_COMPLETE_EVENT_KEY =
             SessionEventKey.SessionTaskCompleteEventKey(
                 taskName = CONTEXT_MENU_MAGIC_ACTIONS_TOKEN_PARAM_TASK_NAME

@@ -311,7 +311,6 @@ constructor(
         val syncerConfig =
             SyncerConfig(
                 queryTimeMs = timeSource.instant().toEpochMilli(),
-                useLegion = false,
                 enableMultiRoundCalendarMg = mgConfigReader.enableMultiRoundCalendarMg,
                 maxTryCountForMgFatalError = mgConfigReader.maxTryCountForMgFatalError,
             )

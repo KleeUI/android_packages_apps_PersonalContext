@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package com.android.personalcontext.magicactions.actions
+package com.android.personalcontext.magicactions
 
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity

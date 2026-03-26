@@ -100,7 +100,6 @@ class MessageGrouperImplTest {
                             annotationFatalErrorCount = 0,
                             stateReasons = listOf(),
                             servingState = listOf(),
-                            useLegion = false,
                         )
                     ),
                 syncerConfig = SYNCER_CONFIG,
@@ -132,7 +131,6 @@ class MessageGrouperImplTest {
                             annotationFatalErrorCount = 0,
                             stateReasons = listOf(),
                             servingState = listOf(),
-                            useLegion = false,
                         )
                     ),
                 syncerConfig = SYNCER_CONFIG,
@@ -186,7 +184,6 @@ class MessageGrouperImplTest {
                             annotationFatalErrorCount = 0,
                             stateReasons = listOf(),
                             servingState = listOf(),
-                            useLegion = false,
                             messageGroup =
                                 MessageGroupMetadata(
                                     conversationId = "conversation_2",
@@ -210,7 +207,6 @@ class MessageGrouperImplTest {
                             annotationFatalErrorCount = 0,
                             stateReasons = listOf(),
                             servingState = listOf(),
-                            useLegion = false,
                             messageGroup =
                                 MessageGroupMetadata(
                                     conversationId = "conversation_2",
@@ -341,7 +337,6 @@ class MessageGrouperImplTest {
             SyncerConfig(
                 queryTimeMs = NOW_MS,
                 enableMultiRoundCalendarMg = false,
-                useLegion = false,
                 maxTryCountForMgFatalError = 3,
             )
     }

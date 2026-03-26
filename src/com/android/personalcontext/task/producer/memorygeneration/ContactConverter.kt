@@ -17,7 +17,6 @@
 package com.android.personalcontext.task.producer.memorygeneration
 
 import androidx.core.net.toUri
-import com.android.personalcontext.common.utils.AceMgEntityWrapper
 import com.android.personalcontext.common.utils.Constants
 import com.android.personalcontext.common.utils.MgResultData
 import com.android.personalcontext.common.utils.TimeSource
@@ -147,9 +146,7 @@ class ContactConverter @Inject constructor(private val timeSource: TimeSource) {
                 externalUri = doc.externalUri?.toUri(),
             )
 
-        return MgConverterOutput(
-            MgResultData(aceEntities = listOf(AceMgEntityWrapper.PersonEntity(person)))
-        )
+        return MgConverterOutput(MgResultData(aceEntities = listOf(person)))
     }
 
     private fun mapToPhoneNumberType(label: String?): Pair<String, String?> {

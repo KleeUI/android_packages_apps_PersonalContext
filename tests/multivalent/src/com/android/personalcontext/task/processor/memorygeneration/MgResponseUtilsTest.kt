@@ -16,6 +16,7 @@
 
 package com.android.personalcontext.task.processor.memorygeneration
 
+import androidx.appsearch.app.GenericDocument
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.personalcontext.common.document.CachedDocumentManager
 import com.android.personalcontext.common.processor.ProcessorContext
@@ -23,10 +24,15 @@ import com.android.personalcontext.common.shared.FakeTimeSource
 import com.android.personalcontext.common.task.ResponseCode
 import com.android.personalcontext.common.task.TaskRequest
 import com.android.personalcontext.common.task.testing.FakeTaskMetadata
+import com.android.personalcontext.common.utils.Constants
 import com.android.personalcontext.common.utils.MgEntityData
 import com.android.personalcontext.common.utils.MgResultData
+import com.android.personalcontext.common.uuidgenerator.UuidGenerator
 import com.android.personalcontext.config.memorygeneration.MemoryGenerationConfig
 import com.android.personalcontext.shared.proto.EntityTypeProto.MemoryEntityType.EntityType
+import com.android.personalcontext.storage.appsearch.documents.l1.Person
+import com.android.personalcontext.storage.appsearch.documents.l1.PhoneNumber
+import com.android.personalcontext.storage.appsearch.documents.l1.PhoneNumber.Companion.PHONE_NUMBER_TYPE_MOBILE
 import com.android.personalcontext.storage.common.MemoryData
 import com.android.personalcontext.storage.common.MemoryEntityData
 import com.android.personalcontext.storage.common.MemoryWrapperData
@@ -44,9 +50,12 @@ import com.android.personalcontext.storage.proto.MemoryProto.MessageGroupInfo
 import com.android.personalcontext.storage.proto.MemoryProto.ServingState
 import com.android.personalcontext.storage.utils.TestUtils
 import com.android.personalcontext.task.processor.ProcessorErrorReason
+import com.android.personalcontext.task.processor.memorygeneration.entitymappers.MapperType
+import com.android.personalcontext.task.processor.memorygeneration.entitymappers.PersonMapper
 import com.android.personalcontext.task.producer.memorygeneration.LoadL0DataProducerOutput
 import com.google.common.truth.Truth.assertThat
 import java.time.Instant
+import javax.inject.Provider
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -65,6 +74,13 @@ class MgResponseUtilsTest {
     private val documentManager: CachedDocumentManager = mock()
     private lateinit var timeSource: FakeTimeSource
     private val mgConfigReader = MemoryGenerationConfig()
+    private val aceDocumentConverter =
+        AceDocumentConverterImpl(
+            mapOf(MapperType.PERSON to Provider { PersonMapper }),
+            object : UuidGenerator<String> {
+                override fun randomUUID(): String = PERSON_ID
+            },
+        )
 
     @Before
     fun setUp() {
@@ -192,6 +208,7 @@ class MgResponseUtilsTest {
                 timeSource = timeSource,
                 l0DataKey = emailL0Data.key(),
                 mgConfigReader = mgConfigReader,
+                aceDocumentConverter = aceDocumentConverter,
             )
 
         verify(documentManager, never()).updateDocument(anyDocument(), any())
@@ -233,6 +250,8 @@ class MgResponseUtilsTest {
                             )
                     ),
             )
+        val entityTag = "sender_name"
+        val entityValue = "1234567890"
         val unused =
             MgResponseUtils.updateL1Memory(
                 responseCode = ResponseCode.CODE_SUCCESS,
@@ -245,9 +264,9 @@ class MgResponseUtilsTest {
                             listOf(
                                 MgEntityData(
                                     entityType = EntityType.PERSON_PHONE.name,
-                                    entityValue = "1234567890",
+                                    entityValue = entityValue,
                                     entityDescription = "person phone",
-                                    entityTag = "sender_name",
+                                    entityTag = entityTag,
                                     entityTimeMs = DEFAULT_TIMEMS,
                                 )
                             ),
@@ -258,14 +277,23 @@ class MgResponseUtilsTest {
                 modelVersion = "model_version",
                 l0DataKey = contactL0Data.key(),
                 mgConfigReader = mgConfigReader,
+                aceDocumentConverter = aceDocumentConverter,
             )
 
-        // Capture the actual update payload so we can extract the dynamically generated UUID
         val memoryWrapperDataCaptor = argumentCaptor<MemoryWrapperData>()
         verify(documentManager, times(1)).updateDocument(memoryWrapperDataCaptor.capture())
 
         val actualMemoryWrapper = memoryWrapperDataCaptor.firstValue
         val generatedEntityId = actualMemoryWrapper.memoryEntityDataList.firstOrNull()?.id ?: ""
+        val actualAceEntities = actualMemoryWrapper.aceEntities ?: emptyList()
+        assertThat(actualAceEntities).hasSize(1)
+
+        val actualPersonDoc = actualAceEntities[0]
+        val actualPhoneNumberDocs = actualPersonDoc.getPropertyDocumentArray("phoneNumber")
+        assertThat(actualPhoneNumberDocs).hasLength(1)
+
+        val actualPhoneNumberDoc = actualPhoneNumberDocs!![0]
+        val generatedPhoneNumberId = actualPhoneNumberDoc.id
 
         // Verify updated memory.
         val expectedMemoryInfo =
@@ -280,13 +308,30 @@ class MgResponseUtilsTest {
 
         val expectedEntityData =
             MemoryEntityData(
-                id = generatedEntityId, // Use the dynamically generated UUID
+                id = generatedEntityId,
                 entityType = EntityType.PERSON_PHONE,
-                entityText = "1234567890",
+                entityText = entityValue,
                 entityDescription = "person phone",
-                entityTag = "sender_name",
+                entityTag = entityTag,
                 entityTimeMs = DEFAULT_TIMEMS,
                 entityInfo = MemoryEntityInfo.newBuilder().build(),
+            )
+
+        val expectedPhoneNumberDoc =
+            PhoneNumber(
+                namespace = Constants.PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME,
+                id = generatedPhoneNumberId,
+                phoneNumber = entityValue,
+                type = PHONE_NUMBER_TYPE_MOBILE,
+            )
+
+        val expectedPersonDoc =
+            GenericDocument.fromDocumentClass(
+                Person(
+                    namespace = Constants.PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME,
+                    id = PERSON_ID,
+                    phoneNumber = expectedPhoneNumberDoc,
+                )
             )
 
         val expectedUpdatedMemory =
@@ -305,12 +350,25 @@ class MgResponseUtilsTest {
                         memoryContent = null,
                         memoryInfo = expectedMemoryInfo,
                         servingState = listOf(ServingState.STATE_MR_OK),
-                        entityIds = listOf(generatedEntityId),
+                        entityIds = listOf(generatedEntityId, PERSON_ID),
                     ),
                 memoryEntityDataList = listOf(expectedEntityData),
+                aceEntities = listOf(expectedPersonDoc),
             )
 
-        assertThat(actualMemoryWrapper).isEqualTo(expectedUpdatedMemory)
+        assertThat(actualMemoryWrapper.memoryData).isEqualTo(expectedUpdatedMemory.memoryData)
+        assertThat(actualMemoryWrapper.memoryEntityDataList)
+            .isEqualTo(expectedUpdatedMemory.memoryEntityDataList)
+        assertThat(actualAceEntities).hasSize(expectedUpdatedMemory.aceEntities.size)
+
+        assertThat(actualPersonDoc.id).isEqualTo(expectedPersonDoc.id)
+        assertThat(actualPersonDoc.schemaType).isEqualTo(expectedPersonDoc.schemaType)
+
+        val expectedPhoneDoc = expectedPersonDoc.getPropertyDocumentArray("phoneNumber")!![0]
+        assertThat(actualPhoneNumberDoc?.id).isEqualTo(expectedPhoneDoc.id)
+        assertThat(actualPhoneNumberDoc?.schemaType).isEqualTo(expectedPhoneDoc.schemaType)
+        assertThat(actualPhoneNumberDoc?.getPropertyString("phoneNumber"))
+            .isEqualTo(expectedPhoneDoc.getPropertyString("phoneNumber"))
     }
 
     @Test
@@ -375,6 +433,7 @@ class MgResponseUtilsTest {
                 timeSource = timeSource,
                 l0DataKey = messageL0Data1.key(),
                 mgConfigReader = mgConfigReader,
+                aceDocumentConverter = aceDocumentConverter,
             )
 
         val expectedMemoryInfo =
@@ -423,6 +482,7 @@ class MgResponseUtilsTest {
         const val DEFAULT_TIMEMS = 1709019499517L
         val TASK_REQUEST = object : TaskRequest {}
         val FAKE_NOW: Instant = Instant.ofEpochMilli(DEFAULT_TIMEMS + 5000L)
+        const val PERSON_ID = "PERSON_ID"
 
         /**
          * A custom matcher to work around the error:

@@ -110,7 +110,6 @@ data class MemoryData(
             annotationFatalErrorCount = memoryInfo?.annotationFatalErrorCount ?: 0,
             stateReasons = memoryInfo?.stateReasonsList ?: emptyList(),
             servingState = servingState ?: listOf(),
-            useLegion = memoryInfo?.useLegion ?: false,
             groupingKey = memoryInfo?.groupingKey ?: "",
             messageGroup =
                 if (memoryInfo != null && memoryInfo.hasMessageGroup()) {
@@ -214,7 +213,7 @@ data class EntityWrapperData(
     val entityData: L1Data,
     val propertyMetadata: List<PropertyMetadata> = emptyList(),
 ) {
-  fun toDebugString(): String =
+    fun toDebugString(): String =
         """
     EntityWrapperData:
     entityData: ${entityData.toDebugString()}.
@@ -222,7 +221,7 @@ data class EntityWrapperData(
     """
             .trimIndent()
 
-  fun toNonPiiDebugString(): String =
+    fun toNonPiiDebugString(): String =
         """
     EntityWrapperData:
     entityData: ${entityData.toNonPiiDebugString()}.
@@ -230,7 +229,6 @@ data class EntityWrapperData(
     """
             .trimIndent()
 }
-
 
 /**
  * Memory wrapper data, shall keep in sync with
@@ -251,6 +249,7 @@ data class MemoryWrapperData(
     MemoryWrapperData:
     memoryData: ${memoryData.toDebugString()}.
     memoryEntityData: ${memoryEntityDataList.map { it.toDebugString() }}.
+    aceEntities: $aceEntities,
     """
             .trimIndent()
 

@@ -104,7 +104,7 @@ internal constructor(
                 _uiState.update { it.copy(isLoading = true) }
 
                 val result = runCatching {
-                    withTimeout(30 * 1000) {
+                    withTimeout(60 * 1000) {
                         Log.i(TAG, "Starting annotateForAll.")
 
                         val (l0Docs, stats) = dataSyncer.syncL0Data(dataSources)

@@ -227,6 +227,6 @@ internal constructor(
 
         private const val REGEX_FLAG = Pattern.CASE_INSENSITIVE or Pattern.DOTALL
         private val MG_GENERIC_RESULT_PATTERN: Pattern =
-            Pattern.compile("""Info\{text=(.*)\}""", REGEX_FLAG)
+            Pattern.compile("""Info\(text=(?s)(.*)\)""", REGEX_FLAG)
     }
 }

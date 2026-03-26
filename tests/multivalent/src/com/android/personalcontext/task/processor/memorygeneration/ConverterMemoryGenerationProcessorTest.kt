@@ -43,6 +43,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.kotlin.mock
 
 @RunWith(AndroidJUnit4::class)
 class ConverterMemoryGenerationProcessorTest : StaticTaskProcessorBaseTest {
@@ -52,6 +53,7 @@ class ConverterMemoryGenerationProcessorTest : StaticTaskProcessorBaseTest {
     private val genericDatetimeHelper = GenericDatetimeHelperImpl(timeSource)
     private val memoryGenerationSanitizer =
         MemoryGenerationSanitizer(genericDatetimeHelper, airportTimezoneRepo)
+    private val aceDocumentConverter: AceDocumentConverter = mock()
 
     private lateinit var processorInstance: ConverterMemoryGenerationProcessor
     override val processor: StaticTaskProcessor
@@ -71,6 +73,7 @@ class ConverterMemoryGenerationProcessorTest : StaticTaskProcessorBaseTest {
                 timeSource,
                 memoryGenerationSanitizer,
                 MemoryGenerationConfig(),
+                aceDocumentConverter,
             )
         graphInstance = ProcessorGraph().also { processorInstance.buildGraph(it) }
     }

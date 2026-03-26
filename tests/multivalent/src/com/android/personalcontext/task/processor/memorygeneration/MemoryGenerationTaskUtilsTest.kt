@@ -347,7 +347,6 @@ class MemoryGenerationTaskUtilsTest {
         val syncerConfig =
             SyncerConfig(
                 queryTimeMs = DEFAULT_TIMEMS,
-                useLegion = false,
                 enableMultiRoundCalendarMg = false,
                 maxTryCountForMgFatalError = 3,
             )
@@ -369,12 +368,6 @@ class MemoryGenerationTaskUtilsTest {
                 l1Meta = messageL1Metadata.copy(sourceDataHashes = listOf(0L)),
                 syncerConfig = syncerConfig,
             )
-        val l1NeedToBeUpdatedPrivateInference =
-            MemoryGenerationTaskUtils.doesL1NeedToBeUpdated(
-                l0Docs = listOf(messageL0Data),
-                l1Meta = messageL1Metadata,
-                syncerConfig = syncerConfig.copy(useLegion = true),
-            )
         val l1NeedToBeUpdatedNoNeedToUpdate =
             MemoryGenerationTaskUtils.doesL1NeedToBeUpdated(
                 l0Docs = listOf(messageL0Data),
@@ -385,8 +378,6 @@ class MemoryGenerationTaskUtilsTest {
         assertThat(l1NeedToBeUpdatedEmptyL0DocViews).isEqualTo(L1UpdateSignal(needToUpdate = false))
         assertThat(l1NeedToBeUpdatedPreload).isEqualTo(L1UpdateSignal(needToUpdate = false))
         assertThat(l1NeedToBeUpdatedL0DataChanged).isEqualTo(L1UpdateSignal(needToUpdate = true))
-        assertThat(l1NeedToBeUpdatedPrivateInference)
-            .isEqualTo(L1UpdateSignal(needToUpdate = false))
         assertThat(l1NeedToBeUpdatedNoNeedToUpdate).isEqualTo(L1UpdateSignal(needToUpdate = false))
     }
 

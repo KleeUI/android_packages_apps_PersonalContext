@@ -186,7 +186,7 @@ data class ActionInput(
 
 object TrampolineActivityUtils {
     private const val TRAMPOLINE_ACTIVITY =
-        "com.google.android.apps.pixel.psi.magicactions.MagicActionsTrampolineActivity"
+        "com.android.personalcontext.magicactions.MagicActionsTrampolineActivity"
     private const val ASTREA_PACKAGE_NAME = "com.google.android.as.oss"
     private const val ASTREA_ACTION_LAUNCHER_ACTIVITY =
         "com.google.android.apps.miphone.astrea.actionlauncher.ActionLauncherActivity"

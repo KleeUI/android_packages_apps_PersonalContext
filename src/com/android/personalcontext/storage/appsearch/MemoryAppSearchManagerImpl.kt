@@ -364,7 +364,7 @@ internal constructor(
         )
         val result = appSearchSession.putAsync(putRequest).await()
         if (result.failures.isNotEmpty()) {
-            Log.i(TAG, String.format("Failed to put documents to AppSearch: %s", result.failures))
+            Log.e(TAG, String.format("Failed to put documents to AppSearch: %s", result.failures))
         } else {
             Log.i(TAG, "Successfully put documents to AppSearch")
         }
