@@ -24,39 +24,19 @@ import com.android.personalcontext.common.document.DocumentType
 /** MemoryItem that contains MemoryDocument and a list of associated AppSearch entity documents */
 data class MemoryWrapperDocument(
     val memoryDocument: MemoryDocument,
-    // Contains all pure entities (Person, Reservation) as GenericDocuments
-    val memoryEntityDocuments: List<GenericDocument>,
+    val memoryEntityDocuments: List<MemoryEntityDocument> = listOf(),
+    // Contains all ACE entities (Person, Reservation) as GenericDocuments
+    val aceEntityDocuments: List<GenericDocument>,
     override val documentId: DocumentId<MemoryWrapperDocument> = TYPE.createId(memoryDocument.id),
 ) : Document<MemoryWrapperDocument> {
     fun toDebugString(): String =
         """
         MemoryWrapperDocument:
         memoryDocument: ${memoryDocument.toDebugString()}.
-        entities: ${memoryEntityDocuments.map { "{Schema: ${it.schemaType}, Id: ${it.id}}" }}.
+        memoryEntityDocuments: ${memoryEntityDocuments.map { it.toDebugString() }}.
+        aceEntityDocuments: ${aceEntityDocuments.map { "{Schema: ${it.schemaType}, Id: ${it.id}}" }}.
         """
             .trimIndent()
-
-    fun toNonPiiDebugString(): String =
-        """
-        MemoryWrapperDocument:
-        memoryDocument: ${memoryDocument.toNonPiiDebugString()}.
-        entities: ${memoryEntityDocuments.map { "{Schema: ${it.schemaType}, Id: ${it.id}}" }}.
-        """
-            .trimIndent()
-
-    /**
-     * Returns a copy of the MemoryWrapperDocument with the memory entity documents' IDs sorted by
-     * the order of entity IDs in the memory document.
-     */
-    fun withSortedEntities(): MemoryWrapperDocument {
-        val orderedEntityIds = this.memoryDocument.entityIds
-        if (orderedEntityIds.isNullOrEmpty()) {
-            return this
-        }
-        val entityMap = this.memoryEntityDocuments.associateBy { it.id }
-        val reorderedEntities = orderedEntityIds.mapNotNull { id -> entityMap[id] }
-        return this.copy(memoryEntityDocuments = reorderedEntities)
-    }
 
     companion object {
         val TYPE: DocumentType<MemoryWrapperDocument> =

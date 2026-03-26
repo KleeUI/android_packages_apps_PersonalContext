@@ -78,8 +78,16 @@ internal constructor(
         // 1. Collect all entity IDs bridged by the fetched memories
         val allEntityIds = memories.mapNotNull { it.entityIds }.flatten().distinct()
 
-        // 2. Fetch the specific entities from ANDROID_CONTEXT_ENGINE
-        val allEntities =
+        // 2. Fetch the MemoryEntityDocuments
+        val memoryEntitiesByMemoryIds =
+            AppSearchUtils.getAllTyped<MemoryEntityDocument>(
+                    appSearchSession,
+                    namespace = MemoryEntityDocument.NAMESPACE,
+                )
+                .groupBy { it.parentMemoryId }
+
+        // 3. Fetch the specific entities from ANDROID_CONTEXT_ENGINE
+        val aceEntities =
             if (allEntityIds.isNotEmpty()) {
                 AppSearchUtils.getByIds(
                     appSearchSession,
@@ -91,11 +99,17 @@ internal constructor(
             }
 
         // 3. Map the entities back to their parent MemoryDocument based on the ID lists
-        val entityMap = allEntities.associateBy { it.id }
+        val aceEntityMap = aceEntities.associateBy { it.id }
 
         return memories.map { memory ->
-            val bridgedEntities = memory.entityIds?.mapNotNull { entityMap[it] } ?: emptyList()
-            MemoryWrapperDocument(memoryDocument = memory, memoryEntityDocuments = bridgedEntities)
+            val memoryEntityDocuments = memoryEntitiesByMemoryIds[memory.id] ?: emptyList()
+            val aceEntityDocuments =
+                memory.entityIds?.mapNotNull { aceEntityMap[it] } ?: emptyList()
+            MemoryWrapperDocument(
+                memoryDocument = memory,
+                memoryEntityDocuments = memoryEntityDocuments,
+                aceEntityDocuments = aceEntityDocuments,
+            )
         }
     }
 
@@ -154,8 +168,22 @@ internal constructor(
                 )
                 .firstOrNull() ?: return null
 
-        // TODO(b/492087610): look up ace entity
-        return MemoryWrapperDocument(memory, emptyList())
+        val memoryEntityIds = memory.entityIds ?: emptyList()
+        val memoryEntities =
+            getByIdsTypedWithTrace<MemoryEntityDocument>(
+                appSearchSession,
+                memoryEntityIds,
+                MemoryEntityDocument.NAMESPACE,
+            )
+
+        val aceEntities =
+            getByIdsTypedWithTrace<GenericDocument>(
+                appSearchSession,
+                memoryEntityIds,
+                Constants.PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME,
+            )
+
+        return MemoryWrapperDocument(memory, memoryEntities, aceEntities)
     }
 
     override suspend fun getByIdV2(id: String): MemoryWrapperData? {
@@ -163,49 +191,60 @@ internal constructor(
     }
 
     override suspend fun insertMemory(memoryWrapperDocument: MemoryWrapperDocument) {
-        val appSearchSession = getAppSearchSession()
         val originalMemoryDocument = memoryWrapperDocument.memoryDocument
 
         // 1. Delete any existing memory with the same ID and associated entities.
-        deleteMemory(listOf(originalMemoryDocument.id))
+        if (originalMemoryDocument.id.isNotEmpty()) {
+            deleteMemory(listOf(originalMemoryDocument.id))
+        }
 
-        // 2. Fill in IDs if unset, populate fields that link between the memory and entities.
+        // 2. Establish common identity and context for the memory and its children
         val parentId = originalMemoryDocument.id.ifEmpty { idGenerator.randomUUID() }
+        val sourceNamespace = originalMemoryDocument.sourceNamespace
 
-        // 3. Extract entities, assign IDs if needed, and track them
-        val memoryEntityIds = mutableListOf<String>()
-        val entitiesToPut = mutableListOf<GenericDocument>()
-        memoryWrapperDocument.memoryEntityDocuments.forEach { doc ->
-            val entityId = doc.id.ifEmpty { idGenerator.randomUUID() }
+        // 3. Process Memory Entities: Fill in IDs and link back to the parent memory
+        val memoryEntityDocuments =
+            memoryWrapperDocument.memoryEntityDocuments.map { entity ->
+                entity.copy(
+                    id = entity.id.ifEmpty { idGenerator.randomUUID() },
+                    parentMemoryId = parentId,
+                    sourceNamespace = sourceNamespace,
+                    memoryQualifiedId = MemoryEntityDocument.createQualifiedId(parentId),
+                )
+            }
 
-            val finalizedDoc =
+        // 4. Process ACE Entities: Ensure they have IDs and reside in the correct ACE namespace
+        val aceEntityDocuments =
+            memoryWrapperDocument.aceEntityDocuments.map { doc ->
                 if (
                     doc.id.isEmpty() ||
                         doc.namespace != Constants.PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME
                 ) {
                     GenericDocument.Builder<GenericDocument.Builder<*>>(doc)
-                        .setId(entityId)
+                        .setId(doc.id.ifEmpty { idGenerator.randomUUID() })
                         .setNamespace(Constants.PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME)
                         .build()
                 } else {
                     doc
                 }
+            }
 
-            memoryEntityIds.add(entityId)
-            entitiesToPut.add(finalizedDoc)
-        }
+        // 5. The MemoryDocument acts as the associative bridge, tracking all child entity IDs
+        val memoryDocument =
+            originalMemoryDocument.copy(
+                id = parentId,
+                entityIds = memoryEntityDocuments.map { it.id } + aceEntityDocuments.map { it.id },
+            )
 
-        // 3. The MemoryDocument acts as the associative bridge
-        val memoryDocument = originalMemoryDocument.copy(id = parentId, entityIds = memoryEntityIds)
-
-        // 4. Store them
+        // 6. Persist
         val putRequest =
             PutDocumentsRequest.Builder()
                 .addDocuments(memoryDocument)
-                .addGenericDocuments(entitiesToPut)
+                .addDocuments(memoryEntityDocuments)
+                .addGenericDocuments(aceEntityDocuments)
                 .build()
 
-        insertWithTrace(appSearchSession, putRequest)
+        insertWithTrace(getAppSearchSession(), putRequest)
     }
 
     override suspend fun deleteMemory(memoryIds: List<String>) {
@@ -225,11 +264,14 @@ internal constructor(
             "Deleting ${memoryIds.size} memories and ${entityIdsToDelete.size} associated entities",
         )
 
-        // 2. Delete the Memory bridges
+        // 2. Delete the Memories
         AppSearchUtils.deleteByIds(appSearchSession, MemoryDocument.NAMESPACE, memoryIds)
 
         // 3. Delete the actual pure entities
         if (entityIdsToDelete.isNotEmpty()) {
+            // MemoryEntityDocuments
+            deleteEntityByEntityIDs(entityIdsToDelete)
+            // AceEntityDocuments
             AppSearchUtils.deleteByIds(
                 appSearchSession,
                 Constants.PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME,

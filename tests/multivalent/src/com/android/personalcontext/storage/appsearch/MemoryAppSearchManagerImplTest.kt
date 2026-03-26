@@ -22,6 +22,7 @@ import androidx.appsearch.app.Features
 import androidx.appsearch.app.GenericDocument
 import androidx.appsearch.app.GetByDocumentIdRequest
 import androidx.appsearch.app.GlobalSearchSession
+import androidx.appsearch.app.PutDocumentsRequest
 import androidx.appsearch.app.RemoveByDocumentIdRequest
 import androidx.appsearch.app.SearchResult
 import androidx.appsearch.app.SearchResults
@@ -30,6 +31,8 @@ import androidx.appsearch.exceptions.AppSearchException
 import com.android.personalcontext.common.utils.Constants
 import com.android.personalcontext.common.uuidgenerator.UuidGenerator
 import com.android.personalcontext.storage.appsearch.documents.MemoryDocument
+import com.android.personalcontext.storage.appsearch.documents.MemoryEntityDocument
+import com.android.personalcontext.storage.appsearch.documents.MemoryWrapperDocument
 import com.google.common.collect.ImmutableList
 import com.google.common.truth.Truth.assertThat
 import com.google.common.util.concurrent.Futures
@@ -161,8 +164,8 @@ class MemoryAppSearchManagerImplTest {
         assertThat(spec.isVerbatimSearchEnabled).isTrue()
 
         // Verify deleteMemory calls (MemoryDocuments + bridged entities)
-        // Called exactly 2 times: once for Memories, once for all child Entities
-        verify(mockAppSearchSession, times(2)).removeAsync(removeByIdRequestCaptor.capture())
+        // Called exactly 3 times for: MemoryDocument, MemoryEntityDocument and AceEntityDocument
+        verify(mockAppSearchSession, times(3)).removeAsync(removeByIdRequestCaptor.capture())
 
         val memoryIdsToDelete = listOf("mem1", "mem2", "mem3")
         val entityIdsToDelete = listOf("entity1", "person1", "person2")
@@ -175,9 +178,11 @@ class MemoryAppSearchManagerImplTest {
         assertThat(removeByIdRequestCaptor.allValues[0].namespace)
             .isEqualTo(MemoryDocument.NAMESPACE)
 
-        // Assert Entities deletion (mix of generic entities and Person docs)
+        // Assert Entities deletion
         assertThat(removedEntityIds).containsExactlyElementsIn(entityIdsToDelete)
         assertThat(removeByIdRequestCaptor.allValues[1].namespace)
+            .isEqualTo(MemoryEntityDocument.NAMESPACE)
+        assertThat(removeByIdRequestCaptor.allValues[2].namespace)
             .isEqualTo(Constants.PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME)
     }
 
@@ -195,5 +200,83 @@ class MemoryAppSearchManagerImplTest {
 
         verify(mockAppSearchSession).search(eq(query), any())
         verify(mockAppSearchSession, never()).removeAsync(any<RemoveByDocumentIdRequest>())
+    }
+
+    @Test
+    fun insertMemory_successfullyInserts() = runTest {
+        val memoryId = "memId1"
+        val entityId = "entityId1"
+        val aceEntityId = "aceEntityId1"
+        val sourceNamespace = "MESSAGES"
+
+        val memoryDocument = MemoryDocument(id = memoryId, sourceNamespace = sourceNamespace)
+        val memoryEntityDocument =
+            MemoryEntityDocument(
+                id = entityId,
+                parentMemoryId = memoryId,
+                sourceNamespace = sourceNamespace,
+            )
+        val aceEntityDocument =
+            GenericDocument.Builder<GenericDocument.Builder<*>>(
+                    Constants.PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME,
+                    aceEntityId,
+                    "AceSchema",
+                )
+                .build()
+
+        val memoryWrapperDocument =
+            MemoryWrapperDocument(
+                memoryDocument = memoryDocument,
+                memoryEntityDocuments = listOf(memoryEntityDocument),
+                aceEntityDocuments = listOf(aceEntityDocument),
+            )
+
+        // Mock getByIdsTyped for deleteMemory (called within insertMemory)
+        val batchResult =
+            AppSearchBatchResult.Builder<String, GenericDocument>()
+                .setSuccess(
+                    memoryId,
+                    createMockGenericDocument(memoryId, listOf(entityId, aceEntityId)),
+                )
+                .build()
+        whenever(mockAppSearchSession.getByDocumentIdAsync(any<GetByDocumentIdRequest>()))
+            .thenReturn(Futures.immediateFuture(batchResult))
+
+        // Mock putAsync
+        val putResult = AppSearchBatchResult.Builder<String, Void>().build()
+        whenever(mockAppSearchSession.putAsync(any()))
+            .thenReturn(Futures.immediateFuture(putResult))
+
+        memoryAppSearchManager.insertMemory(memoryWrapperDocument)
+
+        // Verify deleteMemory was called for the existing memory
+        verify(mockAppSearchSession, times(3)).removeAsync(any<RemoveByDocumentIdRequest>())
+
+        // Verify putAsync was called with the correct documents
+        val putRequestCaptor = argumentCaptor<PutDocumentsRequest>()
+        verify(mockAppSearchSession).putAsync(putRequestCaptor.capture())
+        val putRequest = putRequestCaptor.firstValue
+
+        val documents = putRequest.genericDocuments
+        assertThat(documents).hasSize(3)
+
+        val putMemoryDoc = documents.find { it.schemaType == MemoryDocument.SCHEMA_NAME }!!
+        val putMemoryEntityDoc =
+            documents.find { it.schemaType == MemoryEntityDocument.SCHEMA_NAME }!!
+        val putAceEntityDoc = documents.find { it.schemaType == "AceSchema" }!!
+
+        assertThat(putMemoryDoc.id).isEqualTo(memoryId)
+        assertThat(putMemoryDoc.namespace).isEqualTo(MemoryDocument.NAMESPACE)
+        assertThat(putMemoryDoc.getPropertyStringArray("entityIds"))
+            .asList()
+            .containsExactly(entityId, aceEntityId)
+
+        assertThat(putMemoryEntityDoc.id).isEqualTo(entityId)
+        assertThat(putMemoryEntityDoc.namespace).isEqualTo(MemoryEntityDocument.NAMESPACE)
+        assertThat(putMemoryEntityDoc.getPropertyString("parentMemoryId")).isEqualTo(memoryId)
+
+        assertThat(putAceEntityDoc.id).isEqualTo(aceEntityId)
+        assertThat(putAceEntityDoc.namespace)
+            .isEqualTo(Constants.PERSONAL_CONTEXT_APPSEARCH_CONTEXT_NAME)
     }
 }
