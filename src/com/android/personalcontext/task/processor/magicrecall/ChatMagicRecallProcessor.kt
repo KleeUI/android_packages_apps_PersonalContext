@@ -182,7 +182,7 @@ class ChatMagicRecallProcessor(
 
         return ChatMagicRecallTaskResponse(
             RecallSuggestionResult(
-                magicRecallRetrievalResponse?.results?.firstOrNull()?.resultText ?: ""
+                magicRecallRetrievalResponse?.results?.firstOrNull()?.resultText ?: null
             ),
             RecallTaskDetails(
                 memorySearchProducerErrorCode =
