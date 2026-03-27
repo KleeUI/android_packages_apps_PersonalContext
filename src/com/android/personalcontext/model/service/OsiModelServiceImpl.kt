@@ -71,7 +71,7 @@ internal constructor(
     private val miniResponseGenerationModel: MiniResponseGenerationModel,
 ) : OsiModelService {
 
-    private val personalContextManager by lazy {
+    private val personalContextManager: PersonalContextManager? by lazy {
         context.getSystemService(PersonalContextManager::class.java)
     }
     private val workManager by lazy { WorkManager.getInstance(context) }
@@ -257,12 +257,12 @@ internal constructor(
             }
             LlmModelType.MODEL_TYPE_MINI_RESPONSE_GENERATION -> {
                 val baseModelName = miniResponseGenerationModel.getBaseModelName()
-                val modelResponse = LlmModelResponse.MiniResponseGeneration(
-                    miniResponseGenerationModel.runInference(
-                        (request.modelRequest as LlmModelRequest.MiniResponseGeneration)
-                            .request
+                val modelResponse =
+                    LlmModelResponse.MiniResponseGeneration(
+                        miniResponseGenerationModel.runInference(
+                            (request.modelRequest as LlmModelRequest.MiniResponseGeneration).request
+                        )
                     )
-                )
                 InferenceResponse(
                     requestId = request.requestId,
                     modelType = request.modelType,
@@ -284,9 +284,13 @@ internal constructor(
     }
 
     override suspend fun downloadModels(request: LoadModelsRequest) {
-        val isEnabled = personalContextManager.isEnabled()
-        if (!isEnabled) {
-            Log.w(TAG, "PersonalContextManager is NOT enabled.")
+        val manager = personalContextManager
+        if (manager == null) {
+            Log.e(TAG, "PersonalContextManager is null.")
+            return
+        }
+        if (!manager.isEnabled()) {
+            Log.e(TAG, "PersonalContextManager is NOT enabled.")
             return
         }
 
@@ -332,18 +336,18 @@ internal constructor(
     }
 
     private fun getRunner(modelType: ModelType): GenericModelInferenceRunner? {
-        if(modelType.hasNonllmModel()) {
-          return when (modelType.nonllmModel) {
-              NonLlmModelType.INTENT_CLASSIFICATION -> intentClassifier
-              NonLlmModelType.ACTION_CLASSIFICATION -> actionClassifier
-              NonLlmModelType.INTENT_QUERY_GENERATION -> intentQueryGenerator
-              NonLlmModelType.ACTION_PARAM_EXTRACTION -> actionParamExtraction
-              NonLlmModelType.INTENT_KEYWORD_EXTRACTION -> intentKeywordExtraction
-              NonLlmModelType.NON_INTERACTIVE_EMBEDDING,
-              NonLlmModelType.INTERACTIVE_EMBEDDING -> embedding
-              NonLlmModelType.TEXT_CLASSIFIER -> textClassifier
-              else -> null
-          }
+        if (modelType.hasNonllmModel()) {
+            return when (modelType.nonllmModel) {
+                NonLlmModelType.INTENT_CLASSIFICATION -> intentClassifier
+                NonLlmModelType.ACTION_CLASSIFICATION -> actionClassifier
+                NonLlmModelType.INTENT_QUERY_GENERATION -> intentQueryGenerator
+                NonLlmModelType.ACTION_PARAM_EXTRACTION -> actionParamExtraction
+                NonLlmModelType.INTENT_KEYWORD_EXTRACTION -> intentKeywordExtraction
+                NonLlmModelType.NON_INTERACTIVE_EMBEDDING,
+                NonLlmModelType.INTERACTIVE_EMBEDDING -> embedding
+                NonLlmModelType.TEXT_CLASSIFIER -> textClassifier
+                else -> null
+            }
         } else {
             return when (modelType.llmModel) {
                 LlmModelType.MODEL_TYPE_MEMORY_GENERATION -> memoryGenerationModel
