@@ -36,6 +36,7 @@
 
         <receiver
             android:name=".app.receiver.InitializationReceiver"
+            android:privateComputeCore="@bool/enable_personal_context_pcc"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -47,7 +48,8 @@
             android:name=".understander.ChatUnderstanderService"
             android:enabled="true"
             android:exported="true"
-            android:permission="android.permission.BIND_CONTEXT_COMPONENT_SERVICE">
+            android:permission="android.permission.BIND_CONTEXT_COMPONENT_SERVICE"
+            android:privateComputeCore="@bool/enable_personal_context_pcc">
             <intent-filter>
                 <action android:name="android.service.personalcontext.UnderstanderService" />
             </intent-filter>
@@ -57,7 +59,8 @@
             android:name=".understander.NotificationUnderstanderService"
             android:enabled="true"
             android:exported="true"
-            android:permission="android.permission.BIND_CONTEXT_COMPONENT_SERVICE">
+            android:permission="android.permission.BIND_CONTEXT_COMPONENT_SERVICE"
+            android:privateComputeCore="@bool/enable_personal_context_pcc">
             <intent-filter>
                 <action android:name="android.service.personalcontext.UnderstanderService" />
             </intent-filter>
@@ -67,7 +70,8 @@
             android:name=".understander.ContextMenuUnderstanderService"
             android:enabled="true"
             android:exported="true"
-            android:permission="android.permission.BIND_CONTEXT_COMPONENT_SERVICE">
+            android:permission="android.permission.BIND_CONTEXT_COMPONENT_SERVICE"
+            android:privateComputeCore="@bool/enable_personal_context_pcc">
             <intent-filter>
                 <action android:name="android.service.personalcontext.UnderstanderService" />
             </intent-filter>
@@ -86,12 +90,34 @@
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"
             android:exported="false"
+            android:privateComputeCore="@bool/enable_personal_context_pcc"
             tools:node="merge">
             <meta-data
                 android:name="androidx.work.WorkManagerInitializer"
                 android:value="androidx.startup"
                 tools:node="remove" />
         </provider>
+
+        <receiver
+            android:name="androidx.work.impl.background.systemalarm.RescheduleReceiver"
+            android:directBootAware="false"
+            android:enabled="false"
+            android:exported="false"
+            android:privateComputeCore="@bool/enable_personal_context_pcc"
+            tools:node="merge">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name="androidx.work.impl.background.systemjob.SystemJobService"
+            android:directBootAware="false"
+            android:enabled="@bool/enable_system_job_service_default"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:privateComputeCore="@bool/enable_personal_context_pcc"
+            tools:node="merge" />
 
     </application>
 
