@@ -384,7 +384,7 @@ internal object MagicActionsProcessorNodes {
         }
     }
 
-    // TODO(b/476271157): implement node execution once Sian schema is figured out.
+    // TODO(b/476271157): implement node execution once OS Agent Cache schema is figured out.
     // The node is added but skipped for now as it's required for text
     // classification & parsing
     fun getMagicActionsPersonalContextProcessorNode(pipelineType: PipelineType): Node =
@@ -459,7 +459,8 @@ internal object MagicActionsProcessorNodes {
                                     .skipPersonalContextQueries
                         }
 
-                    // TODO(b/476271157): implement node execution once Sian schema is figured out.
+                    // TODO(b/476271157): implement node execution once OS Agent Cache schema is
+                    // figured out.
                     // The node is added but skipped for now as it's required for text
                     // classification & parsing
                     if (

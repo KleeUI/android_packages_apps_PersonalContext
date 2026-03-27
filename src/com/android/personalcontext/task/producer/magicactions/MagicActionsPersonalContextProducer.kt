@@ -26,13 +26,11 @@ import com.android.personalcontext.common.task.TaskEvent
 import com.android.personalcontext.common.task.TaskUtils
 import com.android.personalcontext.common.utils.TimeSource
 import com.android.personalcontext.config.OsiConfig
-import com.android.personalcontext.model.inference.actionparamextraction.datetimeconverter.toFormattedString
 import com.android.personalcontext.model.proto.ActionParamExtractionProto
 import com.android.personalcontext.model.proto.ActionParamExtractionProto.ActionParamExtractionResponse
 import com.android.personalcontext.model.proto.IntentKeywordExtractionProto.IntentKeywordExtractionResponse
-import com.android.personalcontext.search.EntitySearchResult
-import com.android.personalcontext.search.EntityTypeUtils
 import com.android.personalcontext.search.EntityRelatedInfo
+import com.android.personalcontext.search.EntitySearchResult
 import com.android.personalcontext.search.MemorySearchRequest
 import com.android.personalcontext.search.QuerySearchInfo
 import com.android.personalcontext.search.magicaction.MagicActionRetrievalAgent
@@ -54,7 +52,7 @@ import com.android.personalcontext.task.LoggableProducerOutput
 import javax.inject.Inject
 import kotlin.math.abs
 
-// TODO(b/476271157): implement node execution once Sian schema is figured out.
+// TODO(b/476271157): implement node execution once OS Agent Cache schema is figured out.
 class MagicActionsPersonalContextProducer
 @Inject
 internal constructor(
@@ -177,7 +175,7 @@ internal constructor(
             val resultsSourceData: List<SourceData> = emptyList()
 
             // For email search, the response contains additionalResult instead of results.
-            // TODO: Update with email specific fields once sian schema is figured out.
+            // TODO: Update with email specific fields once OS Agent Cache schema is figured out.
             val additionalResultsSourceData: List<SourceData> = listOf()
 
             resultsSourceData + additionalResultsSourceData
@@ -515,7 +513,7 @@ internal constructor(
             }
 
         // Set the email title after querying the email link.
-        // TODO(vigneshsuresh): Add email title once sian schema is figured out.
+        // TODO(vigneshsuresh): Add email title once OS Agent Cache schema is figured out.
         val emailTitle = ""
         Log.d(TAG, "emailTitle: $emailTitle")
 
@@ -527,7 +525,7 @@ internal constructor(
             }
 
         return PersonalContextResult(
-            // TODO: Add deeplink for email once sian schema is figured out.
+            // TODO: Add deeplink for email once OS Agent Cache schema is figured out.
             text = "",
             containsPii = true,
             relatedParameterUpdates = relatedUpdates,

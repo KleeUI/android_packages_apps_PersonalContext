@@ -119,7 +119,8 @@ class ContactConverter @Inject constructor(private val timeSource: TimeSource) {
                     //     append(" This contact is noted as their '$relation.'")
                     // }
 
-                    // TODO: This field isn't in Sian schema and so is only added to the summary
+                    // TODO: This field isn't in OS Agent Cache schema and so is only added to the
+                    // summary
                     if (doc.isImportant) {
                         append(" This contact is marked as a favorite/starred.")
                     }
@@ -133,10 +134,10 @@ class ContactConverter @Inject constructor(private val timeSource: TimeSource) {
                 fullName = doc.name,
                 givenName = doc.givenName,
                 familyName = doc.familyName,
-                // TODO(b/490323647): Map to list when Sian schema updated
+                // TODO(b/490323647): Map to list when OS Agent Cache schema updated
                 email = emailAddresses.firstOrNull(),
                 // birthday = TimeUtils.parseBirthdayToDateTime(doc.birthday),
-                // TODO(b/490323647): Map to list when Sian schema updated
+                // TODO(b/490323647): Map to list when OS Agent Cache schema updated
                 phoneNumber = phoneNumbers.firstOrNull(),
                 // relationshipType = relation,
                 summary = summary,
