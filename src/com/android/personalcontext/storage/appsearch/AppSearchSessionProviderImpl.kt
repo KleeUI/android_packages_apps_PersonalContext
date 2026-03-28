@@ -31,6 +31,7 @@ import com.android.personalcontext.storage.appsearch.documents.MemoryEntityDocum
 import com.android.personalcontext.storage.appsearch.documents.l1.Person
 import com.android.personalcontext.storage.appsearch.documents.l1.PropertyMetadata
 import com.android.personalcontext.storage.appsearch.documents.l1.Reservation
+import com.android.personalcontext.storage.appsearch.documents.l1.Transportation
 import com.android.personalcontext.systrace.SysTraceConstants
 import java.util.concurrent.Executor
 import javax.inject.Inject
@@ -122,6 +123,7 @@ internal constructor(
                 MemoryEntityDocument::class.java,
                 Person::class.java,
                 Reservation::class.java,
+                Transportation::class.java,
             )
         val setSchemaRequestBuilder =
             SetSchemaRequest.Builder()

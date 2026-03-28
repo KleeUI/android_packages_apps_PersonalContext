@@ -107,6 +107,10 @@ constructor(
         ) {
             return MapperType.RESERVATION
         }
+
+        if (entityTypes.any { it.name.startsWith("TRANSPORTATION_") }) {
+            return MapperType.TRANSPORTATION
+        }
         return null
     }
 

@@ -30,6 +30,7 @@ import com.android.personalcontext.common.rag.agent.retrieve.search
 import com.android.personalcontext.storage.L1Data
 import com.android.personalcontext.storage.appsearch.AppSearchSessionProvider
 import com.android.personalcontext.storage.appsearch.documents.MemoryDocument
+import com.android.personalcontext.storage.appsearch.documents.MemoryEntityDocument
 import com.google.common.util.concurrent.MoreExecutors
 import java.io.File
 import javax.inject.Inject
@@ -58,7 +59,12 @@ internal constructor(
     }
 
     fun readMemoryGeneratedEntities(query: String = "") {
-        viewModelScope.launch { readEntitiesFromAppSearch(query, listOf(MemoryDocument.NAMESPACE)) }
+        viewModelScope.launch {
+            readEntitiesFromAppSearch(
+                query,
+                listOf(MemoryDocument.NAMESPACE, MemoryEntityDocument.NAMESPACE),
+            )
+        }
     }
 
     fun searchEmbeddings(query: String = "") {
@@ -79,7 +85,7 @@ internal constructor(
                         context = context,
                         databaseName = TAG,
                         schemaFile = schemaFile,
-                        executor = executor
+                        executor = executor,
                     )
                     Log.i(TAG, "Successfully loaded AppSearch schema from assets.")
                     appsearchDataLoader.loadDocuments(dataFile, executor)
@@ -101,7 +107,7 @@ internal constructor(
                         context = context,
                         databaseName = TAG,
                         queryExpression = "",
-                        executor = executor
+                        executor = executor,
                     )
                 }
             } catch (e: Exception) {

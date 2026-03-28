@@ -18,16 +18,16 @@ package com.android.personalcontext.storage.common
 
 import androidx.appsearch.app.EmbeddingVector
 import androidx.appsearch.app.GenericDocument
-import com.android.personalcontext.shared.proto.EntityTypeProto.MemoryEntityType.EntityType
+import com.android.personalcontext.common.rag.shared.EmbeddingData.Companion.toEmbeddingData
+import com.android.personalcontext.search.EntityTypeUtils
 import com.android.personalcontext.storage.appsearch.documents.MemoryDocument
+import com.android.personalcontext.storage.appsearch.documents.MemoryEntityDocument
 import com.android.personalcontext.storage.appsearch.documents.MemoryWrapperDocument
 import com.android.personalcontext.storage.config.L0DataNamespace
 import com.android.personalcontext.storage.config.L0DataTypeUtils
 import com.android.personalcontext.storage.proto.EmbeddingProto
 import com.android.personalcontext.storage.proto.MemoryProto.MemoryEntity
-import com.android.personalcontext.storage.proto.MemoryProto.MemoryEntityInfo
 import com.android.personalcontext.storage.proto.MemoryProto.ServingState
-import java.util.UUID
 
 object MemoryConverter {
     fun MemoryDocument.toData(): MemoryData {
@@ -59,38 +59,58 @@ object MemoryConverter {
 
         return MemoryWrapperDocument(
             memoryDocument = this,
-            memoryEntityDocuments = legacyEmbeddedEntities + aceEntities,
+            memoryEntityDocuments = legacyEmbeddedEntities,
+            aceEntityDocuments = aceEntities,
         )
     }
 
     fun MemoryWrapperData.toDocument(): MemoryWrapperDocument =
         MemoryWrapperDocument(
             memoryDocument = this@toDocument.memoryData.toDocument(),
-            // Merge both the legacy entities and the new ACE entities into one list for AppSearch
-            memoryEntityDocuments =
-                this@toDocument.memoryEntityDataList.map { it.toDocument() } +
-                    this@toDocument.aceEntities,
+            memoryEntityDocuments = this@toDocument.memoryEntityDataList.map { it.toDocument() },
+            aceEntityDocuments = this@toDocument.aceEntities,
         )
 
-    fun MemoryWrapperDocument.toData(): MemoryWrapperData {
-        val legacyEntities = mutableListOf<MemoryEntityData>()
-        val aceDocs = mutableListOf<GenericDocument>()
+    fun MemoryEntityData.toDocument(
+        sourceNamespace: L0DataNamespace? = null
+    ): MemoryEntityDocument =
+        MemoryEntityDocument(
+            id = this@toDocument.id,
+            parentMemoryId = this@toDocument.parentMemoryId ?: "",
+            sourceNamespace = sourceNamespace?.name,
+            entityType = this@toDocument.entityType.name,
+            entityText = this@toDocument.entityText,
+            entityDescription = this@toDocument.entityDescription,
+            entityTag = this@toDocument.entityTag,
+            entityTimeMs = this@toDocument.entityTimeMs,
+            containsPii = this@toDocument.containsPii,
+            entityInfoBytes = this@toDocument.entityInfo?.toByteArray(),
+            contentEmbeddings = this@toDocument.contentEmbeddings?.map { it.toEmbeddingVector() },
+        )
 
-        // Split them back apart based on their Schema Type when reading from AppSearch
-        this@toData.memoryEntityDocuments.forEach { doc ->
-            if (doc.schemaType == "MemoryEntityDocument") {
-                legacyEntities.add(doc.toEntityData())
-            } else {
-                aceDocs.add(doc)
-            }
-        }
-
-        return MemoryWrapperData(
+    fun MemoryWrapperDocument.toData(): MemoryWrapperData =
+        MemoryWrapperData(
             memoryData = this@toData.memoryDocument.toData(),
-            memoryEntityDataList = legacyEntities,
-            aceEntities = aceDocs,
+            memoryEntityDataList = this@toData.memoryEntityDocuments.map { it.toData() },
+            aceEntities = this@toData.aceEntityDocuments,
         )
-    }
+
+    fun MemoryEntityDocument.toData(): MemoryEntityData =
+        MemoryEntityData(
+            id = this@toData.id,
+            parentMemoryId = this@toData.parentMemoryId,
+            sourceDataType = this@toData.sourceDataType,
+            sourceNamespace =
+                L0DataNamespace.safeValueOf(this@toData.sourceNamespace ?: "").toString(),
+            entityType = EntityTypeUtils.getNonNullEntityType(this@toData.entityType),
+            entityText = this@toData.entityText,
+            entityDescription = this@toData.entityDescription,
+            entityTag = this@toData.entityTag,
+            entityTimeMs = this@toData.entityTimeMs,
+            containsPii = this@toData.containsPii,
+            entityInfo = this@toData.entityInfo,
+            contentEmbeddings = this@toData.contentEmbeddings?.map { it.toEmbeddingData() },
+        )
 
     fun MemoryData.toDocument(): MemoryDocument {
         val memory = this@toDocument
@@ -111,113 +131,30 @@ object MemoryConverter {
         )
     }
 
-    fun MemoryEntityData.toDocument(): GenericDocument {
-        val entity = this@toDocument
-
-        val builder =
-            GenericDocument.Builder<GenericDocument.Builder<*>>(
-                /* namespace = */ MemoryDocument.NAMESPACE,
-                /* id = */ entity.id.ifEmpty { UUID.randomUUID().toString() },
-                /* schemaType = */ "MemoryEntityDocument",
-            )
-
-        entity.sourceNamespace?.let { builder.setPropertyString("sourceNamespace", it) }
-
-        if (entity.entityType != EntityType.ENTITY_TYPE_UNKNOWN) {
-            builder.setPropertyString("entityType", entity.entityType.name)
-        }
-
-        entity.entityText?.let { builder.setPropertyString("entityText", it) }
-        entity.entityDescription?.let { builder.setPropertyString("entityDescription", it) }
-        entity.entityTag?.let { builder.setPropertyString("entityTag", it) }
-
-        entity.entityTimeMs?.let { builder.setPropertyLong("entityTimeMs", it) }
-        entity.containsPii?.let { builder.setPropertyBoolean("containsPii", it) }
-
-        entity.entityInfo?.let { builder.setPropertyBytes("entityInfoBytes", it.toByteArray()) }
-
-        entity.contentEmbeddings?.let { embeddings ->
-            if (embeddings.isNotEmpty()) {
-                val embeddingsArray = embeddings.map { it.toEmbeddingVector() }.toTypedArray()
-                builder.setPropertyEmbedding("contentEmbeddings", *embeddingsArray)
-            }
-        }
-
-        return builder.build()
-    }
-
-    fun GenericDocument.toEntityData(): MemoryEntityData {
-        val doc = this@toEntityData
-
-        val timeMsArray = doc.getPropertyLongArray("entityTimeMs")
-        val containsPiiArray = doc.getPropertyBooleanArray("containsPii")
-        val infoBytesArray = doc.getPropertyBytesArray("entityInfoBytes")
-
-        return MemoryEntityData(
-            id = doc.id,
-            parentMemoryId = doc.getPropertyString("parentMemoryId") ?: "",
-            sourceNamespace = doc.getPropertyString("sourceNamespace"),
-            entityType = getEntityTypeFromString(doc.getPropertyString("entityType")),
-            entityText = doc.getPropertyString("entityText"),
-            entityDescription = doc.getPropertyString("entityDescription"),
-            entityTag = doc.getPropertyString("entityTag"),
-            entityTimeMs =
-                if (timeMsArray != null && timeMsArray.isNotEmpty()) timeMsArray[0] else null,
-            containsPii =
-                if (containsPiiArray != null && containsPiiArray.isNotEmpty()) containsPiiArray[0]
-                else null,
-            entityInfo =
-                if (!infoBytesArray.isNullOrEmpty()) MemoryEntityInfo.parseFrom(infoBytesArray[0])
-                else null,
-        )
-    }
-
     fun MemoryEntity.toDocument(
         defaultEntityId: String = "",
+        relatedMemoryId: String = "",
         sourceNamespace: String? = null,
-    ): GenericDocument {
+    ): MemoryEntityDocument {
         val entity = this@toDocument
-
-        val builder =
-            GenericDocument.Builder<GenericDocument.Builder<*>>(
-                entity.entityId.ifEmpty { defaultEntityId },
-                MemoryDocument.NAMESPACE,
-                "MemoryEntityDocument", // Legacy generic schema type for fallback entities
-            )
-
-        sourceNamespace?.let { builder.setPropertyString("sourceNamespace", it) }
-
-        builder.setPropertyString("entityType", entity.entityType)
-        builder.setPropertyString("entityText", entity.entityValue)
-        builder.setPropertyString("entityDescription", entity.entityDescription)
-        builder.setPropertyString("entityTag", entity.entityTag)
-
-        if (entity.entityTimeMs != 0L) {
-            builder.setPropertyLong("entityTimeMs", entity.entityTimeMs)
-        }
-
-        builder.setPropertyBoolean("containsPii", entity.containsPii)
-
-        if (entity.hasEntityInfo()) {
-            builder.setPropertyBytes("entityInfoBytes", entity.entityInfo.toByteArray())
-        }
-
-        if (entity.contentEmbeddingsList.isNotEmpty()) {
-            val embeddingsArray =
-                entity.contentEmbeddingsList.map { it.toEmbeddingVector() }.toTypedArray()
-            builder.setPropertyEmbedding("contentEmbeddings", *embeddingsArray)
-        }
-
-        return builder.build()
-    }
-
-    private fun getEntityTypeFromString(typeStr: String?): EntityType {
-        if (typeStr.isNullOrEmpty()) return EntityType.ENTITY_TYPE_UNKNOWN
-        return try {
-            EntityType.valueOf(typeStr)
-        } catch (e: IllegalArgumentException) {
-            EntityType.ENTITY_TYPE_UNKNOWN
-        }
+        return MemoryEntityDocument(
+            id = entity.entityId.ifEmpty { defaultEntityId },
+            parentMemoryId = relatedMemoryId,
+            sourceNamespace = sourceNamespace,
+            entityType = entity.entityType,
+            entityText = entity.entityValue,
+            entityDescription = entity.entityDescription,
+            entityTag = entity.entityTag,
+            entityTimeMs = entity.entityTimeMs,
+            containsPii = entity.containsPii,
+            entityInfoBytes = if (entity.hasEntityInfo()) entity.entityInfo.toByteArray() else null,
+            contentEmbeddings =
+                if (entity.contentEmbeddingsList.isNotEmpty()) {
+                    entity.contentEmbeddingsList.map { it.toEmbeddingVector() }
+                } else {
+                    null
+                },
+        )
     }
 
     private fun EmbeddingProto.Embedding.toEmbeddingVector(): EmbeddingVector =
@@ -225,13 +162,6 @@ object MemoryConverter {
             this@toEmbeddingVector.valuesList.toFloatArray(),
             this@toEmbeddingVector.modelSignature,
         )
-
-    private fun EmbeddingVector.toProto(): EmbeddingProto.Embedding {
-        return EmbeddingProto.Embedding.newBuilder()
-            .addAllValues(this.values.toList())
-            .setModelSignature(this.modelSignature)
-            .build()
-    }
 
     private fun getServingStateFromString(servingStateText: String) =
         try {
