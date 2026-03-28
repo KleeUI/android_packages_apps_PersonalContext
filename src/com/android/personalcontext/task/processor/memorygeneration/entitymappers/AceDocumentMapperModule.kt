@@ -33,12 +33,18 @@ object AceDocumentMapperModule {
     @IntoMap
     @DocumentMapperKey(MapperType.RESERVATION)
     fun provideReservationMapper(): AceDocumentMapper<Any> = ReservationMapper
+
+    @Provides
+    @IntoMap
+    @DocumentMapperKey(MapperType.TRANSPORTATION)
+    fun provideTransportationMapper(): AceDocumentMapper<Any> = TransportationMapper
 }
 
 /** Enum representing the type of document mapper. */
 enum class MapperType {
     PERSON,
     RESERVATION,
+    TRANSPORTATION,
 }
 
 /** Custom Dagger MapKey for binding AceDocumentMappers. */

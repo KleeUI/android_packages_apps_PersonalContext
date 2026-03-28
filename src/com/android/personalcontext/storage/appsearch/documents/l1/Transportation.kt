@@ -29,7 +29,7 @@ import androidx.appsearch.app.EmbeddingVector
 
 /* A transportation entity. */
 @Document
-class Transportation(
+data class Transportation(
   @Document.Id val id: String,
   @Document.Namespace val namespace: String,
 
