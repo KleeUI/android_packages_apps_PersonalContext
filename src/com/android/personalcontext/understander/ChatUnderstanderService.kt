@@ -34,9 +34,6 @@ import com.android.personalcontext.shared.proto.ChatDataProto.ChatMessage
 import com.android.personalcontext.understander.helper.InsightCollectionUtils.toInsightCollectionOrNull
 import java.util.concurrent.Executor
 import javax.inject.Inject
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 
 class ChatUnderstanderService : ContextUnderstanderService() {
@@ -62,59 +59,49 @@ class ChatUnderstanderService : ContextUnderstanderService() {
     override fun onUnderstand(hints: List<PublishedContextHint>): List<ContextInsight> {
         Log.i(TAG, "onUnderstand: ${hints.size}")
 
-        return runBlocking {
-            val deferredOutputInsights: MutableList<Deferred<List<ContextInsight>?>> =
-                mutableListOf<Deferred<List<ContextInsight>?>>()
+        val hint = hints.firstOrNull() ?: return emptyList()
+        val conversationHint = hint.contextHint as ContentCaptureConversationHint
+        val conversationEvent = conversationHint.conversationEvent
+        Log.i(TAG, "conversationEvent=$conversationEvent")
 
-            for (hint in hints) {
-                val conversationHint = hint.contextHint as ContentCaptureConversationHint
-                val conversationEvent = conversationHint.conversationEvent
-                Log.i(TAG, "conversationEvent=$conversationEvent")
-
-                if (conversationEvent is ContentCaptureConversationEvent.ConversationExitEvent) {
-                    Log.i(TAG, "Handle ConversationExitEvent")
-                    deferredOutputInsights.add(
-                        async { listOf(BundleInsight.Builder().addOriginHint(hint).build()) }
-                    )
-                    continue
-                }
-
-                if (conversationEvent !is ContentCaptureConversationEvent.ConversationUpdateEvent) {
-                    Log.i(TAG, "Unsupported event type")
-                    continue
-                }
-
-                // chatMessages is the only field we handled in a conversationData for now
-                val conversationData = conversationEvent.conversationData
-                val chatMessagesProtoList = mutableListOf<ChatMessage>()
-                for (chatMessage in conversationData.chatMessages) {
-                    val chatMessageProto = toMessage(chatMessage)
-                    chatMessagesProtoList.add(chatMessageProto)
-                }
-
-                // MR
-                val deferredMRInsight: Deferred<List<ContextInsight>?> = async {
-                    magicRecallHandler.handleRequest(chatMessagesProtoList)?.toDisplayInsights(hint)
-                }
-                deferredOutputInsights.add(deferredMRInsight)
-
-                // MA
-                val deferredMAInsight: Deferred<List<ContextInsight>?> = async {
-                    magicActionHandler
-                        .handleRequest(chatMessagesProtoList)
-                        ?.toActionableInsights(this@ChatUnderstanderService, hint)
-                }
-                deferredOutputInsights.add(deferredMAInsight)
-            }
-
-            val outputInsights = deferredOutputInsights.awaitAll().filterNotNull().flatten()
-            Log.i(
-                TAG,
-                "Posting insights to understood: ${outputInsights.size}/${deferredOutputInsights.size} $outputInsights",
-            )
-            val insightCollection = outputInsights.toInsightCollectionOrNull()
-            return@runBlocking listOfNotNull(insightCollection)
+        if (conversationEvent is ContentCaptureConversationEvent.ConversationExitEvent) {
+            Log.i(TAG, "Handle ConversationExitEvent")
+            val exitInsight = listOf(BundleInsight.Builder().addOriginHint(hint).build())
+            val insightCollection = exitInsight.toInsightCollectionOrNull()
+            return listOfNotNull(insightCollection)
         }
+
+        if (conversationEvent !is ContentCaptureConversationEvent.ConversationUpdateEvent) {
+            Log.i(TAG, "Unsupported event type")
+            return emptyList()
+        }
+
+        // chatMessages is the only field we handled in a conversationData for now
+        val conversationData = conversationEvent.conversationData
+        val chatMessagesProtoList = mutableListOf<ChatMessage>()
+        for (chatMessage in conversationData.chatMessages) {
+            val chatMessageProto = toMessage(chatMessage)
+            chatMessagesProtoList.add(chatMessageProto)
+        }
+
+        val outputInsights = runBlocking {
+            // MR
+            val mrInsights =
+                magicRecallHandler.handleRequest(chatMessagesProtoList)?.toDisplayInsights(hint)
+                    ?: emptyList()
+
+            // MA
+            val maInsights =
+                magicActionHandler
+                    .handleRequest(chatMessagesProtoList)
+                    ?.toActionableInsights(this@ChatUnderstanderService, hint) ?: emptyList()
+
+            mrInsights + maInsights
+        }
+
+        Log.i(TAG, "Posting insights to understood: ${outputInsights.size} $outputInsights")
+        val insightCollection = outputInsights.toInsightCollectionOrNull()
+        return listOfNotNull(insightCollection)
     }
 
     private fun toMessage(chatMessageData: ChatMessageData): ChatMessage {

@@ -187,9 +187,6 @@ data class ActionInput(
 object TrampolineActivityUtils {
     private const val TRAMPOLINE_ACTIVITY =
         "com.android.personalcontext.magicactions.MagicActionsTrampolineActivity"
-    private const val ASTREA_PACKAGE_NAME = "com.google.android.as.oss"
-    private const val ASTREA_ACTION_LAUNCHER_ACTIVITY =
-        "com.google.android.apps.miphone.astrea.actionlauncher.ActionLauncherActivity"
 
     fun buildTrampolineActivityIntentWithStringExtras(
         appContext: Context,
@@ -215,18 +212,6 @@ object TrampolineActivityUtils {
                 for ((key, value) in longExtras) {
                     putExtra(key, value)
                 }
-            }
-        return intent
-    }
-
-    fun buildAstreaActionLauncherActivityIntentWithExtras(
-        appContext: Context,
-        extras: Bundle,
-    ): Intent {
-        val intent =
-            Intent().apply {
-                setClassName(ASTREA_PACKAGE_NAME, ASTREA_ACTION_LAUNCHER_ACTIVITY)
-                putExtras(extras)
             }
         return intent
     }

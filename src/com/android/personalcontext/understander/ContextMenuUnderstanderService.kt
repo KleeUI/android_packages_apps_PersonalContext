@@ -46,29 +46,28 @@ class ContextMenuUnderstanderService : ContextUnderstanderService() {
     override fun onUnderstand(hints: List<PublishedContextHint>): List<ContextInsight> {
         Log.i(TAG, "ContextMenu onUnderstand: ${hints.size}")
 
-        return runBlocking {
-            val hint = hints.firstOrNull() ?: return@runBlocking emptyList()
-            val textClassificationHint = hint.contextHint as TextClassificationHint
-            val request = textClassificationHint.textClassificationRequest
-            Log.i(TAG, "onUnderstand: context menu request: $request")
+        val hint = hints.firstOrNull() ?: return emptyList()
+        val textClassificationHint = hint.contextHint as TextClassificationHint
+        val request = textClassificationHint.textClassificationRequest
+        Log.i(TAG, "onUnderstand: context menu request: $request")
 
-            val contextMenuRequestBuilder = ContextMenuSuggestionRequest.newBuilder()
-            contextMenuRequestBuilder.text = request.text.toString()
-            contextMenuRequestBuilder.packageName = request.callingPackageName ?: ""
-            contextMenuRequestBuilder.startIndex = request.startIndex
-            contextMenuRequestBuilder.endIndex = request.endIndex
+        val contextMenuRequestBuilder = ContextMenuSuggestionRequest.newBuilder()
+        contextMenuRequestBuilder.text = request.text.toString()
+        contextMenuRequestBuilder.packageName = request.callingPackageName ?: ""
+        contextMenuRequestBuilder.startIndex = request.startIndex
+        contextMenuRequestBuilder.endIndex = request.endIndex
 
+        val outputInsights = runBlocking {
             val response =
                 contextMenuHandler.handleRequest(request = contextMenuRequestBuilder.build())
-            val outputInsights =
-                response.magicActionSuggestion?.flatMap {
-                    it.toActionableInsights(this@ContextMenuUnderstanderService, hint)
-                } ?: emptyList()
-
-            val insightCollection = outputInsights.toInsightCollectionOrNull()
-            Log.i(TAG, "Posting insights=$insightCollection")
-            return@runBlocking listOfNotNull(insightCollection)
+            response.magicActionSuggestion?.flatMap {
+                it.toActionableInsights(this@ContextMenuUnderstanderService, hint)
+            } ?: emptyList()
         }
+
+        val insightCollection = outputInsights.toInsightCollectionOrNull()
+        Log.i(TAG, "Posting insights=$insightCollection")
+        return listOfNotNull(insightCollection)
     }
 
     override fun onInitializeFilter(): HintFilter {
